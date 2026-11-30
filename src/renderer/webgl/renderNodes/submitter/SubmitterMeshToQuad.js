@@ -250,11 +250,12 @@ var SubmitterMeshToQuad = new Class({
             drawingContext,
             gameObject.texture.source[texturePage].glTexture,
 
-            // Combined quad in order TL, BL, TR, BR:
-            xA, yA, xB, yB, xC, yC, xD, yD,
+            // batchWithUV takes TL, BL, TR, BR and writes BL, TL, BR, TR.
+            // Submit B, A, D, C to write A, B, C, D and keep B and C as the shared edge.
+            xB, yB, xA, yA, xD, yD, xC, yC,
 
             // Texture coordinates in order TL, BL, TR, BR:
-            uA, vA, uB, vB, uC, vC, uD, vD,
+            uB, vB, uA, vA, uD, vD, uC, vC,
 
             tintEffect,
 
