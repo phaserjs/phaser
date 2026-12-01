@@ -29,10 +29,13 @@ var Intersection = function (rectA, rectB, out)
 
     if (Intersects(rectA, rectB))
     {
-        out.x = Math.max(rectA.x, rectB.x);
-        out.y = Math.max(rectA.y, rectB.y);
-        out.width = Math.min(rectA.right, rectB.right) - out.x;
-        out.height = Math.min(rectA.bottom, rectB.bottom) - out.y;
+        var x = Math.max(rectA.x, rectB.x);
+        var y = Math.max(rectA.y, rectB.y);
+
+        out.width = Math.min(rectA.right, rectB.right) - x;
+        out.height = Math.min(rectA.bottom, rectB.bottom) - y;
+        out.x = x;
+        out.y = y;
     }
     else
     {
