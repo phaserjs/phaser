@@ -1303,7 +1303,13 @@ var Body = new Class({
 
         if (this.allowRotation && gameObject)
         {
-            gameObject.angle += this.deltaZ();
+            var dz = this.deltaZ();
+
+            //  Setting the angle wraps it, which is expensive, so skip it if the body didn't rotate
+            if (dz !== 0)
+            {
+                gameObject.angle += dz;
+            }
         }
 
         this._tx = dx;
