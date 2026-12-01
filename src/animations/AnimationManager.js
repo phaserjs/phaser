@@ -1024,10 +1024,14 @@ var AnimationManager = new Class({
      * Returns the Animation data as JavaScript object based on the given key.
      * Or, if no key is defined, it will return the data of all animations as array of objects.
      *
+     * This method is also called by `JSON.stringify` when the Animation Manager is serialized,
+     * in which case the key is the name of the property being serialized. If the key doesn't
+     * match an existing animation, the data of all animations is returned.
+     *
      * @method Phaser.Animations.AnimationManager#toJSON
      * @since 3.0.0
      *
-     * @param {string} [key] - The animation to get the JSONAnimation data from. If not provided, all animations are returned as an array.
+     * @param {string} [key] - The animation to get the JSONAnimation data from. If not provided, or no animation exists with this key, all animations are returned as an array.
      *
      * @return {Phaser.Types.Animations.JSONAnimations} The resulting JSONAnimations formatted object.
      */
@@ -1038,7 +1042,9 @@ var AnimationManager = new Class({
             globalTimeScale: this.globalTimeScale
         };
 
-        if (key !== undefined && key !== '')
+        //  JSON.stringify calls toJSON with the property key (i.e. 'anims' or '0'),
+        //  so only treat it as an animation key if a matching animation exists
+        if (key !== undefined && key !== '' && this.anims.has(key))
         {
             output.anims.push(this.anims.get(key).toJSON());
         }

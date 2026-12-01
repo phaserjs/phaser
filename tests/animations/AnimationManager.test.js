@@ -434,6 +434,30 @@ describe('AnimationManager', function ()
             expect(result.anims.length).toBe(1);
             expect(result.anims[0].key).toBe('idle');
         });
+
+        it('should return all animations when the key does not match an animation', function ()
+        {
+            manager.anims.set('idle', createMockAnim('idle'));
+            manager.anims.set('run', createMockAnim('run'));
+            var result = manager.toJSON('jump');
+            expect(result.anims.length).toBe(2);
+        });
+
+        it('should serialize all animations when stringified inside an array', function ()
+        {
+            manager.anims.set('idle', createMockAnim('idle'));
+            manager.anims.set('run', createMockAnim('run'));
+            var result = JSON.parse(JSON.stringify([ manager ]));
+            expect(result[0].anims.length).toBe(2);
+        });
+
+        it('should serialize all animations when stringified as an object property', function ()
+        {
+            manager.anims.set('idle', createMockAnim('idle'));
+            manager.anims.set('run', createMockAnim('run'));
+            var result = JSON.parse(JSON.stringify({ anims: manager }));
+            expect(result.anims.anims.length).toBe(2);
+        });
     });
 
     // -------------------------------------------------------------------------
