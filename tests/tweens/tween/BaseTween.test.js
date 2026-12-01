@@ -718,79 +718,102 @@ describe('BaseTween', function ()
 
     describe('updateStartCountdown', function ()
     {
-        it('should decrease countdown by delta', function ()
+        it('should decrease startDelay by delta', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 1000;
+            tween.startDelay = 1000;
             tween.updateStartCountdown(200);
 
-            expect(tween.countdown).toBeCloseTo(800);
+            expect(tween.startDelay).toBeCloseTo(800);
         });
 
-        it('should return the delta unchanged when countdown is still positive', function ()
+        it('should return the delta unchanged when startDelay is still positive', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 1000;
+            tween.startDelay = 1000;
             var result = tween.updateStartCountdown(200);
 
             expect(result).toBe(200);
         });
 
-        it('should set state to ACTIVE (via setActiveState which resets hasStarted) when countdown expires', function ()
+        it('should set hasStarted to true after setActiveState when startDelay expires', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 100;
+            tween.startDelay = 100;
             tween.updateStartCountdown(100);
 
-            //  setActiveState() is called internally and resets hasStarted to false
-            expect(tween.hasStarted).toBe(false);
+            //  setActiveState() resets hasStarted to false, so it must be set afterwards
+            expect(tween.hasStarted).toBe(true);
             expect(tween.state).toBe(TWEEN_CONST.ACTIVE);
         });
 
-        it('should set state to ACTIVE when countdown expires', function ()
+        it('should set state to ACTIVE when startDelay expires', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 100;
+            tween.startDelay = 100;
             tween.updateStartCountdown(100);
 
             expect(tween.state).toBe(TWEEN_CONST.ACTIVE);
         });
 
-        it('should return zero delta when countdown expires', function ()
+        it('should return zero delta when startDelay expires', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 100;
+            tween.startDelay = 100;
             var result = tween.updateStartCountdown(100);
 
             expect(result).toBe(0);
         });
 
-        it('should dispatch a start event when countdown expires', function ()
+        it('should dispatch a start event when startDelay expires', function ()
         {
             var tween = createTween();
             var dispatched = false;
 
-            tween.countdown = 100;
+            tween.startDelay = 100;
             tween.dispatchEvent = function () { dispatched = true; };
             tween.updateStartCountdown(100);
 
             expect(dispatched).toBe(true);
         });
 
-        it('should not set hasStarted when countdown is still positive', function ()
+        it('should not dispatch a start event when startDelay is still positive', function ()
+        {
+            var tween = createTween();
+            var dispatched = false;
+
+            tween.startDelay = 500;
+            tween.dispatchEvent = function () { dispatched = true; };
+            tween.updateStartCountdown(100);
+
+            expect(dispatched).toBe(false);
+        });
+
+        it('should not set hasStarted when startDelay is still positive', function ()
         {
             var tween = createTween();
 
-            tween.countdown = 500;
+            tween.startDelay = 500;
             tween.hasStarted = false;
             tween.updateStartCountdown(100);
 
             expect(tween.hasStarted).toBe(false);
+        });
+
+        it('should not change countdown', function ()
+        {
+            var tween = createTween();
+
+            tween.startDelay = 500;
+            tween.countdown = 1000;
+            tween.updateStartCountdown(100);
+
+            expect(tween.countdown).toBe(1000);
         });
     });
 
