@@ -439,6 +439,11 @@ var Pointer = new Class({
          * The pointerId property of the Pointer as set by the DOM event when this Pointer is started.
          * The browser can and will recycle this value.
          *
+         * This is only set for touch input, if the browser provides it. It is `null` for the mouse,
+         * because Phaser uses mouse events for it, which don't have a pointerId. If you need the id
+         * for the mouse, such as to call `setPointerCapture`, listen for the DOM `pointerdown` event
+         * on the canvas and use its `pointerId` instead.
+         *
          * @name Phaser.Input.Pointer#pointerId
          * @type {number}
          * @since 3.10.0
