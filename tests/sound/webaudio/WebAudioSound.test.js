@@ -592,6 +592,30 @@ describe('WebAudioSound', function ()
             expect(sound.spatialNode.positionZ.value).toBe(-15);
         });
 
+        it('should follow x and y coordinates of zero', function ()
+        {
+            var target = { x: 10, y: 20, z: 0 };
+
+            sound.play({ source: { follow: target } });
+            sound.update();
+
+            target.x = 0;
+            target.y = 0;
+            sound.update();
+
+            expect(sound.spatialNode.positionX.value).toBe(0);
+            expect(sound.spatialNode.positionY.value).toBe(0);
+        });
+
+        it('should return the spatial x and y positions as numbers', function ()
+        {
+            sound.play({ source: { follow: { x: 10, y: 20, z: 0 } } });
+            sound.update();
+
+            expect(sound.x).toBe(10);
+            expect(sound.y).toBe(20);
+        });
+
         it('should follow a z coordinate of zero', function ()
         {
             sound.spatialNode.positionZ.value = 30;

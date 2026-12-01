@@ -557,7 +557,7 @@ var WebAudioSound = new Class({
         {
             if (this.spatialNode)
             {
-                return this.spatialNode.positionX;
+                return this.spatialNode.positionX.value;
             }
             else
             {
@@ -595,7 +595,7 @@ var WebAudioSound = new Class({
         {
             if (this.spatialNode)
             {
-                return this.spatialNode.positionY;
+                return this.spatialNode.positionY.value;
             }
             else
             {
@@ -628,11 +628,12 @@ var WebAudioSound = new Class({
             var y = GetFastValue(this.spatialSource, 'y', null);
             var z = GetFastValue(this.spatialSource, 'z', null);
 
-            if (x && x !== this._spatialx)
+            //  Check against null, rather than the value, so a position of 0 is applied
+            if (x !== null && x !== this._spatialx)
             {
                 this._spatialx = this.spatialNode.positionX.value = x;
             }
-            if (y && y !== this._spatialy)
+            if (y !== null && y !== this._spatialy)
             {
                 this._spatialy = this.spatialNode.positionY.value = y;
             }

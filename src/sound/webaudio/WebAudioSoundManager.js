@@ -445,11 +445,12 @@ var WebAudioSoundManager = new Class({
 
         if (listener && listener.positionX !== undefined)
         {
-            if (x && x !== this._spatialx)
+            //  Check against null, rather than the value, so a position of 0 is applied
+            if (x !== null && x !== this._spatialx)
             {
                 this._spatialx = listener.positionX.value = x;
             }
-            if (y && y !== this._spatialy)
+            if (y !== null && y !== this._spatialy)
             {
                 this._spatialy = listener.positionY.value = y;
             }
@@ -459,11 +460,11 @@ var WebAudioSoundManager = new Class({
         // falling back on AudioListener.prototype.setPosition() method. @see https://developer.mozilla.org/en-US/docs/Web/API/AudioListener/setPosition
         else if (listener)
         {
-            if (x && x !== this._spatialx)
+            if (x !== null && x !== this._spatialx)
             {
                 this._spatialx = x;
             }
-            if (y && y !== this._spatialy)
+            if (y !== null && y !== this._spatialy)
             {
                 this._spatialy = y;
             }
