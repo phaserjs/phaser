@@ -62,6 +62,23 @@ describe('Phaser.Physics.Arcade.Components.OverlapRect', function ()
         expect(searched).toBe(false);
     });
 
+    it('should call intersects on the World when useTree is false, as it uses this for circular bodies', function ()
+    {
+        var body = { id: 'circle', isCircle: true };
+        var context = null;
+
+        world = makeWorld({
+            useTree: false,
+            bodies: new Set([ body ]),
+            intersects: function () { context = this; return true; }
+        });
+
+        var result = OverlapRect(world, 0, 0, 100, 100);
+
+        expect(context).toBe(world);
+        expect(result).toContain(body);
+    });
+
     it('should set treeMinMax based on x, y, width, height', function ()
     {
         OverlapRect(world, 10, 20, 200, 150);

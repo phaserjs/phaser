@@ -1,4 +1,5 @@
 var World = require('../../../src/physics/arcade/World');
+var StaticBody = require('../../../src/physics/arcade/StaticBody');
 var CONST = require('../../../src/physics/arcade/const');
 var Vector2 = require('../../../src/math/Vector2');
 var Events = require('../../../src/physics/arcade/events');
@@ -361,6 +362,86 @@ describe('Phaser.Physics.Arcade.World', function ()
 
             expect(world.staticBodies.has(body)).toBe(true);
             expect(body.enable).toBe(true);
+        });
+
+        it('should only add a static body to the static tree once if it is added more than once', function ()
+        {
+            var world = createWorld();
+            var body = createMockStaticBody({ enable: false });
+
+            world.add(body);
+            world.add(body);
+
+            expect(world.staticTree.all().length).toBe(1);
+        });
+
+        it('should keep a static body in the World and the static tree once when it is given a new Game Object', function ()
+        {
+            var world = createWorld();
+
+            var makeGameObject = function (x, y)
+            {
+                return {
+                    x: x,
+                    y: y,
+                    displayWidth: 64,
+                    displayHeight: 64,
+                    frame: { realWidth: 64, realHeight: 64 },
+                    hasTransformComponent: true,
+                    getCenter: function () {},
+                    getTopLeft: function (out)
+                    {
+                        out.x = this.x;
+                        out.y = this.y;
+
+                        return out;
+                    }
+                };
+            };
+
+            var gameObjectA = makeGameObject(0, 0);
+            var gameObjectB = makeGameObject(200, 200);
+            var body = new StaticBody(world, gameObjectA);
+
+            gameObjectA.body = body;
+
+            world.add(body);
+
+            body.setGameObject(gameObjectB);
+
+            expect(world.staticBodies.has(body)).toBe(true);
+            expect(world.staticTree.all().length).toBe(1);
+            expect(body.enable).toBe(true);
+        });
+
+        it('should remove a static body from the static tree when it is given a new Game Object and not enabled', function ()
+        {
+            var world = createWorld();
+
+            var gameObject = {
+                x: 0,
+                y: 0,
+                displayWidth: 64,
+                displayHeight: 64,
+                frame: { realWidth: 64, realHeight: 64 },
+                hasTransformComponent: true,
+                getCenter: function () {},
+                getTopLeft: function (out)
+                {
+                    out.x = this.x;
+                    out.y = this.y;
+
+                    return out;
+                }
+            };
+
+            var body = new StaticBody(world);
+
+            body.setGameObject(gameObject, true, false);
+
+            expect(world.staticBodies.has(body)).toBe(false);
+            expect(world.staticTree.all().length).toBe(0);
+            expect(body.enable).toBe(false);
         });
 
         it('should return the body', function ()

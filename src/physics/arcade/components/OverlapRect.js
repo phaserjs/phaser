@@ -62,13 +62,12 @@ var OverlapRect = function (world, x, y, width, height, includeDynamic, includeS
             isCircle: false
         };
 
-        var intersects = world.intersects;
-
         for (var i = 0; i < bodies.length; i++)
         {
             var target = bodies[i];
 
-            if (intersects(target, fakeBody))
+            //  Called on the World, as intersects uses `this` for circular bodies
+            if (world.intersects(target, fakeBody))
             {
                 dynamicBodies.push(target);
             }

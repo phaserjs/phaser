@@ -567,7 +567,18 @@ var StaticBody = new Class({
             this.updateFromGameObject();
         }
 
-        this.enable = enable;
+        //  world.disable removed this body from the World, so add it back again.
+        //  Otherwise, it was left in the static tree, but not in the World.
+        if (enable)
+        {
+            world.add(this);
+        }
+        else
+        {
+            world.staticTree.remove(this);
+
+            this.enable = false;
+        }
 
         return this;
     },

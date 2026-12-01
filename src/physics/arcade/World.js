@@ -562,6 +562,9 @@ var World = new Class({
         {
             this.staticBodies.add(body);
 
+            //  Remove it first, in case it's already in the tree, such as when enableBody
+            //  is called on an enabled body, so it's never in the tree more than once
+            this.staticTree.remove(body);
             this.staticTree.insert(body);
         }
 
