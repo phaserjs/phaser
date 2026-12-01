@@ -25,7 +25,7 @@ var point = new Vector2();
  * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to use when calculating the tile index from the world values.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to act upon.
  *
- * @return {Phaser.Tilemaps.Tile} The Tile object that was created or added to this map.
+ * @return {?Phaser.Tilemaps.Tile} The Tile object that was created or added to this map, or `null` if the coordinates were outside of the layer.
  */
 var PutTileAtWorldXY = function (tile, worldX, worldY, recalculateFaces, camera, layer)
 {

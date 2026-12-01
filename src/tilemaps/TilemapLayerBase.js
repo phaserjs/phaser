@@ -627,7 +627,7 @@ var TilemapLayerBase = new Class({
      * @param {number} tileY - The y coordinate, in tiles, not pixels.
      * @param {boolean} [recalculateFaces=true] - `true` if the faces data should be recalculated.
      *
-     * @return {Phaser.Tilemaps.Tile} The Tile object that was inserted at the given coordinates.
+     * @return {?Phaser.Tilemaps.Tile} The Tile object that was inserted at the given coordinates, or `null` if the coordinates were outside of the layer.
      */
     putTileAt: function (tile, tileX, tileY, recalculateFaces)
     {
@@ -649,7 +649,7 @@ var TilemapLayerBase = new Class({
      * @param {boolean} [recalculateFaces] - `true` if the faces data should be recalculated.
      * @param {Phaser.Cameras.Scene2D.Camera} [camera] - The Camera to use when calculating the tile index from the world values.
      *
-     * @return {Phaser.Tilemaps.Tile} The Tile object that was inserted at the given coordinates.
+     * @return {?Phaser.Tilemaps.Tile} The Tile object that was inserted at the given coordinates, or `null` if the coordinates were outside of the layer.
      */
     putTileAtWorldXY: function (tile, worldX, worldY, recalculateFaces, camera)
     {

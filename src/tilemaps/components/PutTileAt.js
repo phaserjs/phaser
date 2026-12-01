@@ -24,7 +24,7 @@ var SetTileCollision = require('./SetTileCollision');
  * @param {boolean} recalculateFaces - `true` if the faces data should be recalculated.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to act upon.
  *
- * @return {Phaser.Tilemaps.Tile} The Tile object that was created or added to this map.
+ * @return {?Phaser.Tilemaps.Tile} The Tile object that was created or added to this map, or `null` if the coordinates were outside of the layer.
  */
 var PutTileAt = function (tile, tileX, tileY, recalculateFaces, layer)
 {

@@ -18,7 +18,7 @@ var GetTileAt = require('./GetTileAt');
  * @param {number} tileY - The y coordinate of the tile in tile grid coordinates.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to act upon.
  *
- * @return {Phaser.Tilemaps.Tile} The tile at the given coordinates, or `null` if no tile exists there.
+ * @return {?Phaser.Tilemaps.Tile} The tile at the given coordinates, or `null` if no tile exists there.
  */
 var CalculateFacesAt = function (tileX, tileY, layer)
 {
