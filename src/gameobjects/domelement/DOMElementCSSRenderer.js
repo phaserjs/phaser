@@ -64,9 +64,6 @@ var DOMElementCSSRenderer = function (renderer, src, camera, parentMatrix)
     var dx = src.width * src.originX;
     var dy = src.height * src.originY;
 
-    var tx = '0%';
-    var ty = '0%';
-
     camMatrix.copyWithScrollFactorFrom(
         camera.matrix,
         camera.scrollX, camera.scrollY,
@@ -76,16 +73,7 @@ var DOMElementCSSRenderer = function (renderer, src, camera, parentMatrix)
     if (parentMatrix)
     {
         camMatrix.multiply(parentMatrix);
-        dx *= src.scaleX;
-        dy *= src.scaleY;
     }
-    else
-    {
-        tx = (100 * src.originX) + '%';
-        ty = (100 * src.originY) + '%';
-    }
-
-    camMatrix.translate(-dx, -dy);
 
     srcMatrix.applyITRS(
         src.x, src.y,
@@ -106,12 +94,16 @@ var DOMElementCSSRenderer = function (renderer, src, camera, parentMatrix)
 
     // https://developer.mozilla.org/en-US/docs/Web/CSS/transform
 
+    //  The origin offset is applied last, in the local space of the element, so it is
+    //  zoomed, rotated, scaled and skewed along with it, and the element always pivots on its origin.
+
     style.transform =
         calcMatrix.getCSSMatrix() +
         ' skew(' + src.skewX + 'rad, ' + src.skewY + 'rad)' +
-        ' rotate3d(' + src.rotate3d.x + ',' + src.rotate3d.y + ',' + src.rotate3d.z + ',' + src.rotate3d.w + src.rotate3dAngle + ')';
+        ' rotate3d(' + src.rotate3d.x + ',' + src.rotate3d.y + ',' + src.rotate3d.z + ',' + src.rotate3d.w + src.rotate3dAngle + ')' +
+        ' translate(' + -dx + 'px, ' + -dy + 'px)';
 
-    style.transformOrigin = tx + ' ' + ty;
+    style.transformOrigin = '0% 0%';
 };
 
 module.exports = DOMElementCSSRenderer;

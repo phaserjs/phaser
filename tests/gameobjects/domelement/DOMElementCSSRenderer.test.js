@@ -455,14 +455,14 @@ describe('DOMElementCSSRenderer', function ()
 
     describe('style.transformOrigin', function ()
     {
-        it('should set transformOrigin to 50% 50% when originX and originY are 0.5 with no parentMatrix', function ()
+        it('should set transformOrigin to 0% 0% when originX and originY are 0.5 with no parentMatrix', function ()
         {
             var src = makeSrc({ originX: 0.5, originY: 0.5 });
             var camera = makeCamera();
 
             DOMElementCSSRenderer(renderer, src, camera);
 
-            expect(src.node.style.transformOrigin).toBe('50% 50%');
+            expect(src.node.style.transformOrigin).toBe('0% 0%');
         });
 
         it('should set transformOrigin to 0% 0% when origins are 0 and no parentMatrix', function ()
@@ -475,24 +475,14 @@ describe('DOMElementCSSRenderer', function ()
             expect(src.node.style.transformOrigin).toBe('0% 0%');
         });
 
-        it('should set transformOrigin to 100% 100% when origins are 1 and no parentMatrix', function ()
-        {
-            var src = makeSrc({ originX: 1, originY: 1 });
-            var camera = makeCamera();
-
-            DOMElementCSSRenderer(renderer, src, camera);
-
-            expect(src.node.style.transformOrigin).toBe('100% 100%');
-        });
-
-        it('should set transformOrigin to 25% 75% when originX is 0.25 and originY is 0.75', function ()
+        it('should set transformOrigin to 0% 0% when originX is 0.25 and originY is 0.75', function ()
         {
             var src = makeSrc({ originX: 0.25, originY: 0.75 });
             var camera = makeCamera();
 
             DOMElementCSSRenderer(renderer, src, camera);
 
-            expect(src.node.style.transformOrigin).toBe('25% 75%');
+            expect(src.node.style.transformOrigin).toBe('0% 0%');
         });
 
         it('should set transformOrigin to 0% 0% when parentMatrix is provided', function ()
@@ -504,6 +494,58 @@ describe('DOMElementCSSRenderer', function ()
             DOMElementCSSRenderer(renderer, src, camera, parentMatrix);
 
             expect(src.node.style.transformOrigin).toBe('0% 0%');
+        });
+    });
+
+    describe('origin offset', function ()
+    {
+        it('should end style.transform with a translation by the origin offset', function ()
+        {
+            var src = makeSrc({ width: 200, height: 100, originX: 0.25, originY: 0.75 });
+            var camera = makeCamera();
+
+            DOMElementCSSRenderer(renderer, src, camera);
+
+            expect(src.node.style.transform).toMatch(/ translate\(-50px, -75px\)$/);
+        });
+
+        it('should not scale the origin offset, as it is applied in the local space of the element', function ()
+        {
+            var src = makeSrc({ width: 100, height: 100, originX: 0.5, originY: 0.5, scaleX: 2, scaleY: 3 });
+            var camera = makeCamera();
+
+            DOMElementCSSRenderer(renderer, src, camera);
+
+            expect(src.node.style.transform).toMatch(/ translate\(-50px, -50px\)$/);
+        });
+
+        it('should not include the origin offset in the matrix when the camera is zoomed', function ()
+        {
+            var src = makeSrc({ x: 100, y: 50, originX: 0.5, originY: 0.5 });
+            var camera = makeCamera();
+
+            camera.matrix.scale(2, 2);
+
+            DOMElementCSSRenderer(renderer, src, camera);
+
+            expect(src.node.style.transform.indexOf('matrix(2,0,0,2,200,100)')).toBe(0);
+        });
+
+        it('should not include the origin offset in the matrix when parentMatrix is provided', function ()
+        {
+            var src = makeSrc({ x: 10, y: 20, originX: 0.5, originY: 0.5, rotation: Math.PI / 2 });
+            var camera = makeCamera();
+            var parentMatrix = new TransformMatrix();
+
+            parentMatrix.translate(100, 200);
+
+            DOMElementCSSRenderer(renderer, src, camera, parentMatrix);
+
+            var values = src.node.style.transform.match(/^matrix\(([^)]+)\)/)[1].split(',').map(Number);
+
+            expect(values[4]).toBeCloseTo(110);
+            expect(values[5]).toBeCloseTo(220);
+            expect(src.node.style.transform).toMatch(/ translate\(-50px, -50px\)$/);
         });
     });
 
