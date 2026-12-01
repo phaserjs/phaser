@@ -98,6 +98,18 @@ describe('Phaser.Utils.Array.RemoveRandomElement', function ()
         expect(seen['c']).toBe(true);
     });
 
+    it('should only select from the start index to the end of the array when length is not provided', function ()
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var array = [ 'a', 'b', 'c', 'd', 'e' ];
+            var result = RemoveRandomElement(array, 3);
+
+            expect([ 'd', 'e' ]).toContain(result);
+            expect(array.length).toBe(4);
+        }
+    });
+
     it('should work with object elements', function ()
     {
         var obj1 = { id: 1 };
