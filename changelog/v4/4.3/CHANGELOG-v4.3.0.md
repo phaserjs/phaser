@@ -5,6 +5,20 @@
 ### Breaking Changes
 
 - **The Matter Physics resting thresholds have changed, which will change how existing games that use Matter behave.** The default `restingThresh` and `restingThreshTangent` values in the Matter World config are now 2 and the square root of 6 (about 2.449), to match Matter, rather than 4 and 6. Collisions slower than `restingThresh` are treated as resting contacts, which keep stacked bodies stable, but don't bounce. The old values were set when Matter compared them against the squared velocity, but since Phaser upgraded to Matter 0.19 they have been compared against the velocity itself, so far more impacts were treated as resting contacts than intended, and bodies stopped bouncing too early. As a result, bodies with `restitution` now bounce for much longer: in testing, a ball with a `restitution` of 0.9 bounced 13 times, rather than 3. Stacks of bodies settle slightly differently, too. If you need the previous behaviour, set the old values in your game config: `physics: { matter: { restingThresh: 4, restingThreshTangent: 6 } }`.
+- Ported the compound body inertia fix from Matter (2ad61a4). The moment of inertia of a compound body now includes the distance of each part from the centre of mass, so compound and concave bodies rotate more realistically and are more stable. `Body.scale` uses the same calculation. This changes how compound bodies behave (thanks @liabru)
+- The Matter body `gravityScale` property had no effect since the upgrade to Matter 0.19, as the per-body multiply was dropped from `Engine._bodiesApplyGravity`. It is now applied again. If you set `gravityScale` on any bodies while it had no effect, they will now fall at a different speed, so check they still behave as you expect.
+- Camera follow lerp is now framerate independent. The `lerp` values set via `startFollow`, `setLerp` or the `lerp` property are now treated as the amount the camera moves towards its target each frame at 60 fps, and are scaled by the frame delta, so the camera tracks at the same speed at any frame rate. Previously, the camera tracked twice as fast on a 120Hz display as on a 60Hz one, and more slowly whenever the frame rate dropped. This also applies when using a deadzone. Games running at 60 fps are unchanged, but if you tuned your lerp values on a high refresh rate display, the camera will now track more slowly than it did. Fix #7352 (thanks @seltzerfish)
+- The Loader now waits before retrying a file that failed to load, doubling the delay after each attempt, starting at 100ms, up to a maximum of 5 seconds. Previously, files were retried immediately, so a brief network drop could use up all of the retries. The default `maxRetries` has been increased from 2 to 5, giving about 3 seconds to recover, so a file that can't be loaded now takes longer to emit `FILE_LOAD_ERROR`. The new `FILE_LOAD_RETRY` event (`loadretry`) is emitted each time a file is retried, `FILE_LOAD_ERROR` now also receives the DOM event that caused the error, and `maxRetries` can now be set for a single file in its `xhrSettings`. `File.retries` is a new property that counts how many times the file has been retried. To keep the previous number of retries, set `loader: { maxRetries: 2 }` in your game config (thanks @pavle-goloskokovic)
+- Arcade Physics collisions may now be separated in a slightly different order. A Physics Group colliding with itself now uses the dynamic tree, and the dynamic tree is now built after any earlier colliders in the step have run, rather than at the start of each step. Overlap checks find the same pairs as before, but when several bodies collide at once, the results of separating them can differ slightly from previous versions. See the Arcade Physics entries under Changes for details.
+
+The effect of the new Matter resting thresholds, measured over 10 seconds of game time with the `physics/matterjs/matter resting thresholds` example:
+
+| | Before 4.3 (4 and 6) | 4.3 (2 and the square root of 6) |
+|---|---|---|
+| Bounces of a ball with a `restitution` of 0.9 | 3 | 13 |
+| Movement of the settled bodies (lower is calmer) | 1.70 | 2.27 |
+| Maximum overlap between bodies, in pixels | 2.89 | 2.41 |
+| Drift of the top of a tower of 12 boxes, in pixels | 0 | 0 |
 
 ### New Features
 
@@ -25,10 +39,7 @@
 - Matter Physics static bodies are now skipped when the velocity of every body is recalculated at the end of each Engine update, as their velocity is zeroed when they are made static. This is the static part of Matter PR #1355. In testing, a scene of 3000 static and 100 dynamic bodies updated about 10% faster, and the simulation is unchanged (thanks @alexreardon)
 - Matter `Body.update` no longer calculates `speed` and `angularSpeed`, which were overwritten later in the same Engine update, saving a square root for every awake body every step. If you read them during a collision event, they now come from the end of the previous step, as they do in Matter itself.
 - The Matter World collision event handlers no longer create an array every step via `pairs.map`, or event data for both bodies in every collision pair. The `onCollide`, `onCollideActive` and `onCollideEnd` body events are now only triggered for bodies that are listening for them.
-- Ported the compound body inertia fix from Matter (2ad61a4). The moment of inertia of a compound body now includes the distance of each part from the centre of mass, so compound and concave bodies rotate more realistically and are more stable. `Body.scale` uses the same calculation. This changes how compound bodies behave (thanks @liabru)
-- Camera follow lerp is now framerate independent. The `lerp` values set via `startFollow`, `setLerp` or the `lerp` property are now treated as the amount the camera moves towards its target each frame at 60 fps, and are scaled by the frame delta, so the camera tracks at the same speed at any frame rate. Previously, the camera tracked twice as fast on a 120Hz display as on a 60Hz one, and more slowly whenever the frame rate dropped. This also applies when using a deadzone. Games running at 60 fps are unchanged, but if you tuned your lerp values on a high refresh rate display, the camera will now track more slowly than it did. Fix #7352 (thanks @seltzerfish)
 - `Clock.addEvent` now logs a warning if you give it a Timer Event that has been destroyed. The Clock destroys Timer Events when they finish, which removes their callback, so adding one again did nothing. To reuse a finished Timer Event, call its `reset` method with a new config before adding it. The new read-only `TimerEvent.isDestroyed` property is set when a Timer Event is destroyed and cleared when it is reset. Fix #7314 (thanks @unstoppablecarl)
-- The Loader now waits before retrying a file that failed to load, doubling the delay after each attempt, starting at 100ms, up to a maximum of 5 seconds. Previously, files were retried immediately, so a brief network drop could use up all of the retries. The default `maxRetries` has been increased from 2 to 5, giving about 3 seconds to recover, so a file that can't be loaded now takes longer to emit `FILE_LOAD_ERROR`. The new `FILE_LOAD_RETRY` event (`loadretry`) is emitted each time a file is retried, `FILE_LOAD_ERROR` now also receives the DOM event that caused the error, and `maxRetries` can now be set for a single file in its `xhrSettings`. `File.retries` is a new property that counts how many times the file has been retried (thanks @pavle-goloskokovic)
 - `Display.Color.GetColor32` now returns an unsigned 32-bit integer. Previously, colors with an alpha value of 128 or above returned a negative number, which caused `IntegerToRGB` and `ColorToRGBA` to lose the alpha value. This also changes the value of `Color.color32` for these colors. Fix #7305 (thanks @samme @TheOnlyJason)
 - `Structs.Map.merge` now respects its `override` argument, as documented. Previously, entries that already existed in the Map were always replaced, even if `override` was `false` (thanks @Daytonrad)
 - `Tilemap.createFromObjects` now positions objects on isometric maps the same way that Tiled does, and Tile objects are aligned bottom-center. Previously, positions were only correct for 2:1 tiles and were always half a tile to the left. If you were manually correcting the positions of objects created from isometric maps, you should remove that code. Fix #6790 (thanks @ddanushkin @vtxe02023274)
@@ -39,6 +50,33 @@
 - `DynamicBitmapText` now applies `lineSpacing` when rendering, in both WebGL and Canvas. Previously, it was included in the text bounds, but ignored by the renderers, so multi-line text didn't match its bounds or a `BitmapText` with the same settings. If you set `lineSpacing` on a `DynamicBitmapText`, it will now take effect.
 - The ESLint configuration has been migrated to the flat config format, in `eslint.config.mjs`, as ESLint 10 no longer supports `.eslintrc.json`. All existing rules are preserved and `npm run lint` works again. The remaining lint errors in the source have been fixed. Fix #7303 (thanks @niklas-e)
 - Updated webpack to 5.113.0 and webpack-cli to 7.3.1.
+
+### Performance
+
+The results of the Arcade Physics, RTree and Matter Physics optimizations in this release.
+
+Arcade Physics, in milliseconds of physics per frame, measured in Chrome by running 200 World updates in a loop with the new `physics/arcade/arcade collision benchmark` example:
+
+| Scenario | Before | 4.3 | Speed-up |
+|---|---|---|---|
+| A Group of 500 bodies colliding with itself | 1.71 | 0.32 | 5.4x |
+| A Group of 1000 bodies colliding with itself | 7.29 | 0.44 | 16.5x |
+| A Group of 2000 bodies colliding with itself | 29.85 | 0.92 | 32x |
+| 2000 bodies colliding with a Static Group | 0.68 | 0.33 | 2.1x |
+| 5000 bodies colliding with a Static Group | 1.93 | 0.79 | 2.5x |
+| A pool of 5000 bodies, 90% of them disabled, colliding with a Static Group | 1.41 | 0.23 | 6x |
+
+`Structs.RTree.load` with 5000 items, measured in Node.js, builds an identical tree in 139 microseconds, rather than 846. This is part of the Arcade Physics results above.
+
+Matter Physics:
+
+| Scenario | Before | 4.3 | Change |
+|---|---|---|---|
+| `Engine.update` with 3000 static and 100 dynamic bodies, in Node.js | 0.343 ms | 0.307 ms | About 10% faster |
+| World update with 800 bodies in a pile, in Chrome | 1.47 ms | 1.40 ms | About 5% faster |
+| World update with 1600 bodies in a pile, in Chrome | 4.53 ms | 4.11 ms | About 9% faster |
+
+The two Chrome results are approximate, as the runs didn't start from exactly the same state. They were measured with the new `physics/matterjs/matter collision events benchmark` example.
 
 ### Fixes
 
@@ -73,7 +111,6 @@
 - If a Timer Event callback removed an event from the Clock, such as by removing itself or re-adding itself with `addEvent`, the Clock skipped the next Timer Event that frame (thanks @Richman-Tan)
 - Global plugins with a `mapping` were not added to Scenes when using the `HEADLESS` renderer, because the Plugin Manager booted before the Game had finished being created. The Plugin Manager now boots on the Game `BOOT` event for every renderer type. If the Texture Manager is ready during the `BOOT` event, as happens in jsdom, the Game now waits for the event to finish before starting the Scenes, so they can't start before the other global systems, such as the Plugin Manager, have booted. Fix #7348 (thanks @TJ09 @bagel786)
 - When using `setPollAlways`, Pointers that hadn't been used, such as the spare touch Pointer, or the mouse Pointer on a touch device, were still hit tested every frame at 0x0, emitting over and out events for Game Objects there without any input. Inactive Pointers are now skipped, as is the mouse Pointer if it has never received an event and is still at 0x0 (thanks @Antriel)
-- The Matter body `gravityScale` property had no effect since the upgrade to Matter 0.19, as the per-body multiply was dropped from `Engine._bodiesApplyGravity`. It is now applied again.
 - Calling `setSleepEvents(false, false)`, `setSleepStartEvent(false)` or `setSleepEndEvent(false)` on a Matter body that had never had an event added threw an error, because `Events.off` read from `body.events`, which is `null` until an event is added (thanks @Daytonrad)
 - Matter `Common.extend` now skips `__proto__`, `constructor` and `prototype` keys, so untrusted data passed as body or engine options can't change object prototypes (thanks @gnsehfvlr)
 - The frame delta smoothing in the Matter World and Runner sorted the frame history as strings rather than numbers, and averaged a window of the unsorted history, so outliers were never removed from the smoothed delta.
