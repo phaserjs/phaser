@@ -369,15 +369,34 @@ var Game = new Class({
 
         AddToDOM(this.canvas, this.config.parent);
 
-        //  The Texture Manager has to wait on a couple of non-blocking events before it's fully ready.
-        //  So it will emit this internal event when done:
-        this.textures.once(TextureEvents.READY, this.texturesReady, this);
+        //  The Texture Manager has to wait on a couple of non-blocking events before it's fully ready,
+        //  so it will emit this internal event when done. In some environments, such as jsdom, it can be
+        //  ready during the BOOT event, before the other global systems, such as the Plugin Manager, have
+        //  booted. If so, we wait for the BOOT event to finish before starting the Scenes.
+        var readyDuringBoot = false;
+
+        var onReadyDuringBoot = function ()
+        {
+            readyDuringBoot = true;
+        };
+
+        this.textures.once(TextureEvents.READY, onReadyDuringBoot);
 
         this.events.emit(Events.BOOT);
 
         if (typeof WEBGL_DEBUG && window)
         {
             window.PHASER_GAME = this;
+        }
+
+        if (readyDuringBoot)
+        {
+            this.texturesReady();
+        }
+        else
+        {
+            this.textures.off(TextureEvents.READY, onReadyDuringBoot);
+            this.textures.once(TextureEvents.READY, this.texturesReady, this);
         }
     },
 
