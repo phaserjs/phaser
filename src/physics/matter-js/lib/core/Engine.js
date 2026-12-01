@@ -294,9 +294,9 @@ var Body = require('../body/Body');
             if (body.ignoreGravity || body.isStatic || body.isSleeping)
                 continue;
 
-            // add the resultant force of gravity
-            body.force.y += body.mass * gravity.y * gravityScale;
-            body.force.x += body.mass * gravity.x * gravityScale;
+            // add the resultant force of gravity, scaled by the Phaser gravityScale of the body
+            body.force.y += body.mass * gravity.y * gravityScale * body.gravityScale.y;
+            body.force.x += body.mass * gravity.x * gravityScale * body.gravityScale.x;
         }
     };
 
@@ -330,7 +330,16 @@ var Body = require('../body/Body');
         var bodiesLength = bodies.length;
 
         for (var i = 0; i < bodiesLength; i++) {
-            Body.updateVelocities(bodies[i]);
+            var body = bodies[i];
+
+            // a static body doesn't move, so its velocity was zeroed when it was made static
+            // (see Body.setStatic), and doesn't need to be recalculated. Sleeping bodies are
+            // still updated, as their velocity is used by the Resolver in the step they fall asleep
+            if (body.isStatic) {
+                continue;
+            }
+
+            Body.updateVelocities(body);
         }
     };
 

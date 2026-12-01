@@ -43,6 +43,11 @@ var Common = require('./Common');
      * @param {function} callback
      */
     Events.off = function(object, eventNames, callback) {
+        // nothing to remove if no events have been added to the object, such as a new body
+        if (!object.events) {
+            return;
+        }
+
         if (!eventNames) {
             object.events = {};
             return;

@@ -641,46 +641,53 @@ var World = new Class({
             var bodyA;
             var bodyB;
 
-            if (pairs.length > 0)
+            for (var i = 0; i < pairs.length; i++)
             {
-                pairs.map(function (pair)
+                var pair = pairs[i];
+
+                bodyA = pair.bodyA;
+                bodyB = pair.bodyB;
+
+                if (bodyA.gameObject)
                 {
-                    bodyA = pair.bodyA;
-                    bodyB = pair.bodyB;
+                    bodyA.gameObject.emit('collide', bodyA, bodyB, pair);
+                }
 
-                    if (bodyA.gameObject)
-                    {
-                        bodyA.gameObject.emit('collide', bodyA, bodyB, pair);
-                    }
+                if (bodyB.gameObject)
+                {
+                    bodyB.gameObject.emit('collide', bodyB, bodyA, pair);
+                }
 
-                    if (bodyB.gameObject)
-                    {
-                        bodyB.gameObject.emit('collide', bodyB, bodyA, pair);
-                    }
-
+                //  Only create the event data if the body is listening for this event
+                if (bodyA.events && bodyA.events.onCollide)
+                {
                     MatterEvents.trigger(bodyA, 'onCollide', { pair: pair });
+                }
+
+                if (bodyB.events && bodyB.events.onCollide)
+                {
                     MatterEvents.trigger(bodyB, 'onCollide', { pair: pair });
+                }
 
-                    if (bodyA.onCollideCallback)
-                    {
-                        bodyA.onCollideCallback(pair);
-                    }
+                if (bodyA.onCollideCallback)
+                {
+                    bodyA.onCollideCallback(pair);
+                }
 
-                    if (bodyB.onCollideCallback)
-                    {
-                        bodyB.onCollideCallback(pair);
-                    }
+                if (bodyB.onCollideCallback)
+                {
+                    bodyB.onCollideCallback(pair);
+                }
 
-                    if (bodyA.onCollideWith[bodyB.id])
-                    {
-                        bodyA.onCollideWith[bodyB.id](bodyB, pair);
-                    }
+                if (bodyA.onCollideWith[bodyB.id])
+                {
+                    bodyA.onCollideWith[bodyB.id](bodyB, pair);
+                }
 
-                    if (bodyB.onCollideWith[bodyA.id])
-                    {
-                        bodyB.onCollideWith[bodyA.id](bodyA, pair);
-                    }
-                });
+                if (bodyB.onCollideWith[bodyA.id])
+                {
+                    bodyB.onCollideWith[bodyA.id](bodyA, pair);
+                }
             }
 
             _this.emit(Events.COLLISION_START, event, bodyA, bodyB);
@@ -692,36 +699,43 @@ var World = new Class({
             var bodyA;
             var bodyB;
 
-            if (pairs.length > 0)
+            for (var i = 0; i < pairs.length; i++)
             {
-                pairs.map(function (pair)
+                var pair = pairs[i];
+
+                bodyA = pair.bodyA;
+                bodyB = pair.bodyB;
+
+                if (bodyA.gameObject)
                 {
-                    bodyA = pair.bodyA;
-                    bodyB = pair.bodyB;
+                    bodyA.gameObject.emit('collideActive', bodyA, bodyB, pair);
+                }
 
-                    if (bodyA.gameObject)
-                    {
-                        bodyA.gameObject.emit('collideActive', bodyA, bodyB, pair);
-                    }
+                if (bodyB.gameObject)
+                {
+                    bodyB.gameObject.emit('collideActive', bodyB, bodyA, pair);
+                }
 
-                    if (bodyB.gameObject)
-                    {
-                        bodyB.gameObject.emit('collideActive', bodyB, bodyA, pair);
-                    }
-
+                //  Only create the event data if the body is listening for this event
+                if (bodyA.events && bodyA.events.onCollideActive)
+                {
                     MatterEvents.trigger(bodyA, 'onCollideActive', { pair: pair });
+                }
+
+                if (bodyB.events && bodyB.events.onCollideActive)
+                {
                     MatterEvents.trigger(bodyB, 'onCollideActive', { pair: pair });
+                }
 
-                    if (bodyA.onCollideActiveCallback)
-                    {
-                        bodyA.onCollideActiveCallback(pair);
-                    }
+                if (bodyA.onCollideActiveCallback)
+                {
+                    bodyA.onCollideActiveCallback(pair);
+                }
 
-                    if (bodyB.onCollideActiveCallback)
-                    {
-                        bodyB.onCollideActiveCallback(pair);
-                    }
-                });
+                if (bodyB.onCollideActiveCallback)
+                {
+                    bodyB.onCollideActiveCallback(pair);
+                }
             }
 
             _this.emit(Events.COLLISION_ACTIVE, event, bodyA, bodyB);
@@ -733,36 +747,43 @@ var World = new Class({
             var bodyA;
             var bodyB;
 
-            if (pairs.length > 0)
+            for (var i = 0; i < pairs.length; i++)
             {
-                pairs.map(function (pair)
+                var pair = pairs[i];
+
+                bodyA = pair.bodyA;
+                bodyB = pair.bodyB;
+
+                if (bodyA.gameObject)
                 {
-                    bodyA = pair.bodyA;
-                    bodyB = pair.bodyB;
+                    bodyA.gameObject.emit('collideEnd', bodyA, bodyB, pair);
+                }
 
-                    if (bodyA.gameObject)
-                    {
-                        bodyA.gameObject.emit('collideEnd', bodyA, bodyB, pair);
-                    }
+                if (bodyB.gameObject)
+                {
+                    bodyB.gameObject.emit('collideEnd', bodyB, bodyA, pair);
+                }
 
-                    if (bodyB.gameObject)
-                    {
-                        bodyB.gameObject.emit('collideEnd', bodyB, bodyA, pair);
-                    }
-
+                //  Only create the event data if the body is listening for this event
+                if (bodyA.events && bodyA.events.onCollideEnd)
+                {
                     MatterEvents.trigger(bodyA, 'onCollideEnd', { pair: pair });
+                }
+
+                if (bodyB.events && bodyB.events.onCollideEnd)
+                {
                     MatterEvents.trigger(bodyB, 'onCollideEnd', { pair: pair });
+                }
 
-                    if (bodyA.onCollideEndCallback)
-                    {
-                        bodyA.onCollideEndCallback(pair);
-                    }
+                if (bodyA.onCollideEndCallback)
+                {
+                    bodyA.onCollideEndCallback(pair);
+                }
 
-                    if (bodyB.onCollideEndCallback)
-                    {
-                        bodyB.onCollideEndCallback(pair);
-                    }
-                });
+                if (bodyB.onCollideEndCallback)
+                {
+                    bodyB.onCollideEndCallback(pair);
+                }
             }
 
             _this.emit(Events.COLLISION_END, event, bodyA, bodyB);
@@ -1201,11 +1222,14 @@ var World = new Class({
             runner.frameDeltaHistory.push(frameDelta);
             runner.frameDeltaHistory = runner.frameDeltaHistory.slice(-runner.frameDeltaHistorySize);
 
-            // sort frame delta history
-            var deltaHistorySorted = runner.frameDeltaHistory.slice(0).sort();
+            // sort frame delta history, as numbers rather than strings
+            var deltaHistorySorted = runner.frameDeltaHistory.slice(0).sort(function (a, b)
+            {
+                return a - b;
+            });
 
-            // sample a central window to limit outliers
-            var deltaHistoryWindow = runner.frameDeltaHistory.slice(
+            // sample a central window of the sorted history to limit outliers
+            var deltaHistoryWindow = deltaHistorySorted.slice(
                 deltaHistorySorted.length * MatterRunner._smoothingLowerBound,
                 deltaHistorySorted.length * MatterRunner._smoothingUpperBound
             );

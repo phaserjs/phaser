@@ -42,6 +42,11 @@ module.exports = Common;
 
             if (source) {
                 for (var prop in source) {
+                    // skip keys that would change the prototype of the object, such as from untrusted JSON
+                    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') {
+                        continue;
+                    }
+
                     if (deepClone && source[prop] && source[prop].constructor === Object) {
                         if (!obj[prop] || obj[prop].constructor === Object) {
                             obj[prop] = obj[prop] || {};

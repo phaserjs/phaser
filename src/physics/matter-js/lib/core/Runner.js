@@ -104,10 +104,11 @@ var Common = require('./Common');
             // optimistically filter delta over a few frames, to improve stability
             runner.frameDeltaHistory.push(frameDelta);
             runner.frameDeltaHistory = runner.frameDeltaHistory.slice(-runner.frameDeltaHistorySize);
-            var deltaHistorySorted = runner.frameDeltaHistory.slice(0).sort();
+            // sort as numbers, rather than strings
+            var deltaHistorySorted = runner.frameDeltaHistory.slice(0).sort(function(a, b) { return a - b; });
 
-            // limit delta
-            var deltaHistoryWindow = runner.frameDeltaHistory.slice(
+            // limit delta, using a central window of the sorted history
+            var deltaHistoryWindow = deltaHistorySorted.slice(
                 deltaHistorySorted.length * Runner._smoothingLowerBound,
                 deltaHistorySorted.length * Runner._smoothingUpperBound
             );

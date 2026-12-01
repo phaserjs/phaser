@@ -331,6 +331,10 @@ var Axes = require('../geometry/Axes');
                 part.positionPrev.x = part.position.x;
                 part.positionPrev.y = part.position.y;
                 part.anglePrev = part.angle;
+                // zero the cached velocity so a resting body reads as stopped,
+                // as Engine no longer recomputes its velocity each step
+                part.velocity.x = 0;
+                part.velocity.y = 0;
                 part.angularVelocity = 0;
                 part.speed = 0;
                 part.angularSpeed = 0;
@@ -738,8 +742,7 @@ var Axes = require('../geometry/Axes');
      * @param {vector} [point]
      */
     Body.scale = function(body, scaleX, scaleY, point) {
-        var totalArea = 0,
-            totalInertia = 0;
+        var totalArea = 0;
 
         point = point || body.position;
 
@@ -766,7 +769,6 @@ var Axes = require('../geometry/Axes');
 
             if (i > 0) {
                 totalArea += part.area;
-                totalInertia += part.inertia;
             }
 
             // scale position
@@ -783,7 +785,8 @@ var Axes = require('../geometry/Axes');
 
             if (!body.isStatic) {
                 Body.setMass(body, body.density * totalArea);
-                Body.setInertia(body, totalInertia);
+                // includes the distance of each part from the centre of mass, as Body._totalProperties does
+                Body.setInertia(body, Body._totalProperties(body).inertia);
             }
         }
 
@@ -833,10 +836,6 @@ var Axes = require('../geometry/Axes');
         body.angularVelocity = ((body.angle - body.anglePrev) * frictionAir * correction) + (body.torque / body.inertia) * deltaTimeSquared;
         body.anglePrev = body.angle;
         body.angle += body.angularVelocity;
-
-        // track speed and acceleration
-        body.speed = Vector.magnitude(body.velocity);
-        body.angularSpeed = Math.abs(body.angularVelocity);
 
         // transform the body geometry
         for (var i = 0; i < body.parts.length; i++) {
@@ -918,11 +917,18 @@ var Axes = require('../geometry/Axes');
 
             properties.mass += mass;
             properties.area += part.area;
-            properties.inertia += part.inertia;
             properties.centre = Vector.add(properties.centre, Vector.mult(part.position, mass));
         }
 
         properties.centre = Vector.div(properties.centre, properties.mass);
+
+        // calculate the total moment of inertia of all parts, including the distance
+        // of each part from the centre of mass (the parallel axis theorem)
+        for (i = body.parts.length === 1 ? 0 : 1; i < body.parts.length; i++) {
+            part = body.parts[i];
+            properties.inertia += part.inertia + part.mass * Math.pow(
+                Vector.magnitude(Vector.sub(part.position, properties.centre)), 2);
+        }
 
         return properties;
     };
