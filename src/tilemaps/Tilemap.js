@@ -824,9 +824,15 @@ var Tilemap = new Class({
 
         var objects = objectLayer.objects;
 
-        if (config.sortByY)
+        //  Sort the objects by their y position, if any of the configs ask for it
+        for (var sortIndex = 0; sortIndex < config.length; sortIndex++)
         {
-            objects.sort(function (a, b) { return a.y > b.y ? 1 : -1; });
+            if (config[sortIndex].sortByY)
+            {
+                objects.sort(function (a, b) { return a.y > b.y ? 1 : -1; });
+
+                break;
+            }
         }
 
         for (var c = 0; c < config.length; c++)
