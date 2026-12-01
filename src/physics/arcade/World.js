@@ -357,13 +357,38 @@ var World = new Class({
         this.useTree = GetValue(config, 'useTree', true);
 
         /**
-         * The spatial index of Dynamic Bodies.
+         * The spatial index of Dynamic Bodies. Use the `tree` property to access it.
          *
-         * @name Phaser.Physics.Arcade.World#tree
+         * @name Phaser.Physics.Arcade.World#_dynamicTree
          * @type {Phaser.Structs.RTree}
-         * @since 3.0.0
+         * @private
+         * @since 4.3.0
          */
-        this.tree = new RTree(this.maxEntries);
+        this._dynamicTree = new RTree(this.maxEntries);
+
+        /**
+         * Does the dynamic tree need to be rebuilt before it is next used?
+         *
+         * This is set at the start of each step, if `useTree` is enabled, and when
+         * Dynamic Bodies are destroyed. The tree is then rebuilt by `updateTree`
+         * the next time the `tree` property is read.
+         *
+         * @name Phaser.Physics.Arcade.World#_treeDirty
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._treeDirty = false;
+
+        /**
+         * A reusable array of the enabled Dynamic Bodies, used when rebuilding the dynamic tree.
+         *
+         * @name Phaser.Physics.Arcade.World#_treeItems
+         * @type {Phaser.Physics.Arcade.Body[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._treeItems = [];
 
         /**
          * The spatial index of Static Bodies.
@@ -661,7 +686,12 @@ var World = new Class({
     {
         if (body.physicsType === CONST.DYNAMIC_BODY)
         {
-            this.tree.remove(body);
+            //  If the tree is waiting to be rebuilt, it won't include this body anyway
+            if (!this._treeDirty)
+            {
+                this._dynamicTree.remove(body);
+            }
+
             this.bodies.delete(body);
         }
         else if (body.physicsType === CONST.STATIC_BODY)
@@ -928,6 +958,66 @@ var World = new Class({
     },
 
     /**
+     * The spatial index of Dynamic Bodies.
+     *
+     * If `useTree` is enabled, this is rebuilt from all of the enabled Dynamic Bodies
+     * the first time it is read in each physics step. Steps where nothing uses it,
+     * such as when the only colliders are against Static Bodies or Tilemap Layers,
+     * don't have to build it at all.
+     *
+     * @name Phaser.Physics.Arcade.World#tree
+     * @type {Phaser.Structs.RTree}
+     * @since 3.0.0
+     */
+    tree: {
+
+        get: function ()
+        {
+            if (this._treeDirty)
+            {
+                this.updateTree();
+            }
+
+            return this._dynamicTree;
+        },
+
+        set: function (value)
+        {
+            this._dynamicTree = value;
+        }
+
+    },
+
+    /**
+     * Rebuilds the dynamic tree from all of the enabled Dynamic Bodies in this World.
+     *
+     * This is called automatically the first time the `tree` property is read in each
+     * physics step, if `useTree` is enabled, so you don't normally need to call it yourself.
+     *
+     * @method Phaser.Physics.Arcade.World#updateTree
+     * @since 4.3.0
+     */
+    updateTree: function ()
+    {
+        this._treeDirty = false;
+
+        var items = this._treeItems;
+
+        this.bodies.forEach(function (body)
+        {
+            if (body.enable)
+            {
+                items.push(body);
+            }
+        });
+
+        this._dynamicTree.clear();
+        this._dynamicTree.load(items);
+
+        items.length = 0;
+    },
+
+    /**
      * Advances the simulation based on the elapsed time and fps rate.
      *
      * This is called automatically by your Scene and does not need to be invoked directly.
@@ -978,12 +1068,8 @@ var World = new Class({
             this._elapsed -= msPerFrame;
             this.stepsLastFrame = 1;
 
-            //  Optionally populate our dynamic collision tree
-            if (this.useTree)
-            {
-                this.tree.clear();
-                this.tree.load(Array.from(bodies));
-            }
+            //  Optionally populate our dynamic collision tree, the next time it's used
+            this._treeDirty = this.useTree;
 
             //  Process any colliders
             var colliders = this.colliders.update();
@@ -1032,12 +1118,8 @@ var World = new Class({
             }
         });
 
-        //  Optionally populate our dynamic collision tree
-        if (this.useTree)
-        {
-            this.tree.clear();
-            this.tree.load(Array.from(bodies));
-        }
+        //  Optionally populate our dynamic collision tree, the next time it's used
+        this._treeDirty = this.useTree;
 
         //  Process any colliders
         var colliders = this.colliders.update();
@@ -1123,14 +1205,16 @@ var World = new Class({
 
         if (pending.size > 0)
         {
-            var dynamicTree = this.tree;
             var staticTree = this.staticTree;
+
+            //  Dynamic Bodies may have moved since the tree was built, so they can't always be found
+            //  in it to be removed. Instead, the tree is rebuilt without them the next time it's used.
+            this._treeDirty = this.useTree;
 
             pending.forEach(function (body)
             {
                 if (body.physicsType === CONST.DYNAMIC_BODY)
                 {
-                    dynamicTree.remove(body);
                     dynamic.delete(body);
                 }
                 else if (body.physicsType === CONST.STATIC_BODY)
@@ -2480,7 +2564,8 @@ var World = new Class({
      */
     shutdown: function ()
     {
-        this.tree.clear();
+        this._dynamicTree.clear();
+        this._treeDirty = false;
         this.staticTree.clear();
         this.bodies.clear();
         this.staticBodies.clear();

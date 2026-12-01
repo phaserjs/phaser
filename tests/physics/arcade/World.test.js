@@ -453,6 +453,114 @@ describe('Phaser.Physics.Arcade.World', function ()
         });
     });
 
+    describe('tree', function ()
+    {
+        function addBodies (world, count, enabled)
+        {
+            var bodies = [];
+
+            for (var i = 0; i < count; i++)
+            {
+                var x = i * 40;
+                var body = createMockDynamicBody({ left: x, right: x + 32, update: function () {}, postUpdate: function () {} });
+
+                world.add(body);
+
+                body.enable = enabled;
+
+                bodies.push(body);
+            }
+
+            return bodies;
+        }
+
+        it('should not build the tree during a step if nothing reads it', function ()
+        {
+            var world = createWorld();
+
+            addBodies(world, 20, true);
+
+            world.step(1 / 60);
+
+            expect(world._dynamicTree.all().length).toBe(0);
+        });
+
+        it('should build the tree from the enabled bodies when it is read after a step', function ()
+        {
+            var world = createWorld();
+
+            addBodies(world, 20, true);
+            addBodies(world, 5, false);
+
+            world.step(1 / 60);
+
+            expect(world.tree.all().length).toBe(20);
+        });
+
+        it('should not rebuild the tree when it is read again in the same step', function ()
+        {
+            var world = createWorld();
+
+            addBodies(world, 20, true);
+
+            world.step(1 / 60);
+
+            var spy = vi.spyOn(world, 'updateTree');
+
+            world.tree.all();
+            world.tree.all();
+
+            expect(spy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not build the tree if useTree is false', function ()
+        {
+            var world = createWorld({ useTree: false });
+
+            addBodies(world, 20, true);
+
+            world.step(1 / 60);
+
+            expect(world.tree.all().length).toBe(0);
+        });
+
+        it('should remove a body from the tree when it is removed from the World after the tree was built', function ()
+        {
+            var world = createWorld();
+
+            var bodies = addBodies(world, 20, true);
+
+            world.step(1 / 60);
+
+            expect(world.tree.all().length).toBe(20);
+
+            world.remove(bodies[0]);
+
+            expect(world.tree.all().length).toBe(19);
+        });
+
+        it('should not include destroyed bodies, even if they moved after the tree was built', function ()
+        {
+            var world = createWorld();
+
+            var bodies = addBodies(world, 20, true);
+
+            world.step(1 / 60);
+
+            expect(world.tree.all().length).toBe(20);
+
+            //  Move the body, so it can't be found in the tree by its new bounds
+            bodies[0].left = 5000;
+            bodies[0].right = 5032;
+
+            world.pendingDestroy.add(bodies[0]);
+            world.postUpdate();
+
+            expect(world.tree.all().length).toBe(19);
+            expect(world.tree.all().indexOf(bodies[0])).toBe(-1);
+        });
+    });
+
     describe('remove', function ()
     {
         it('should remove a dynamic body from the bodies set', function ()
