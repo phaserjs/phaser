@@ -115,6 +115,10 @@ var Ellipse = new Class({
      * Sets the size of the ellipse by changing the underlying geometry data, rather than scaling the object.
      * This call can be chained.
      *
+     * If you have enabled this Ellipse for input, this also changes the size of the default hit area.
+     * If you have assigned a custom input hit area, it will _not_ change. To do this you should adjust
+     * the `input.hitArea` object directly.
+     *
      * @method Phaser.GameObjects.Ellipse#setSize
      * @since 3.13.0
      *
@@ -131,6 +135,14 @@ var Ellipse = new Class({
         this.geom.setSize(width, height);
 
         this.updateDisplayOrigin();
+
+        var input = this.input;
+
+        if (input && !input.customHitArea)
+        {
+            input.hitArea.width = width;
+            input.hitArea.height = height;
+        }
 
         return this.updateData();
     },

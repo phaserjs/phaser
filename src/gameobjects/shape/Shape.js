@@ -345,8 +345,9 @@ var Shape = new Class({
      * `setDisplaySize` method, which is the same thing as changing the scale but allows you
      * to do so by giving pixel values.
      *
-     * If you have enabled this Game Object for input, changing the size will _not_ change the
-     * size of the hit area. To do this you should adjust the `input.hitArea` object directly.
+     * If you have enabled this Game Object for input, changing the size will also change the
+     * size of the default hit area. If you have assigned a custom input hit area, it will _not_
+     * change. To do this you should adjust the `input.hitArea` object directly.
      *
      * @method Phaser.GameObjects.Shape#setSize
      * @private
@@ -361,6 +362,14 @@ var Shape = new Class({
     {
         this.width = width;
         this.height = height;
+
+        var input = this.input;
+
+        if (input && !input.customHitArea)
+        {
+            input.hitArea.width = width;
+            input.hitArea.height = height;
+        }
 
         return this;
     },
