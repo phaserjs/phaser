@@ -2,6 +2,10 @@
 
 ## Version 4.3.0
 
+### Breaking Changes
+
+- **The Matter Physics resting thresholds have changed, which will change how existing games that use Matter behave.** The default `restingThresh` and `restingThreshTangent` values in the Matter World config are now 2 and the square root of 6 (about 2.449), to match Matter, rather than 4 and 6. Collisions slower than `restingThresh` are treated as resting contacts, which keep stacked bodies stable, but don't bounce. The old values were set when Matter compared them against the squared velocity, but since Phaser upgraded to Matter 0.19 they have been compared against the velocity itself, so far more impacts were treated as resting contacts than intended, and bodies stopped bouncing too early. As a result, bodies with `restitution` now bounce for much longer: in testing, a ball with a `restitution` of 0.9 bounced 13 times, rather than 3. Stacks of bodies settle slightly differently, too. If you need the previous behaviour, set the old values in your game config: `physics: { matter: { restingThresh: 4, restingThreshTangent: 6 } }`.
+
 ### New Features
 
 - `TintModes.MULTIPLY_ADD`: Taking inspiration from modes available in Flash, this two-color tint mode multiplies and adds with separate colors.
