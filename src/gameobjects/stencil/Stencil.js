@@ -162,7 +162,10 @@ var Stencil = new Class({
         StencilModifier
     ],
 
-    initialize: function Stencil (scene, x, y, children, options) {
+    initialize:
+
+    function Stencil (scene, x, y, children, options)
+    {
         Container.call(this, scene, x, y, children);
 
         if (options)

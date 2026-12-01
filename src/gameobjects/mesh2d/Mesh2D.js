@@ -111,7 +111,10 @@ var Mesh2D = new Class({
         Mesh2DRender
     ],
 
-    initialize: function Mesh2D(scene, x, y, texture, vertices, indices, flipV) {
+    initialize:
+
+    function Mesh2D (scene, x, y, texture, vertices, indices, flipV)
+    {
         GameObject.call(this, scene, 'Mesh2D');
 
         this.setTexture(texture);

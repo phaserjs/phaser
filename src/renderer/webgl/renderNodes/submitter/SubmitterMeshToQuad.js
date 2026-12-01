@@ -266,7 +266,7 @@ var SubmitterMeshToQuad = new Class({
             this._renderOptions,
 
             // Secondary tint colors in order TL, BL, TR, BR:
-            tint2, tint2, tint2, tint2,
+            tint2, tint2, tint2, tint2
         );
     }
 });

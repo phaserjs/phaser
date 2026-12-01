@@ -109,12 +109,17 @@ var StencilModifier = {
      * @default true
      */
     isStencilModifier: {
-        get: function() {
+
+        get: function ()
+        {
             return true;
         },
-        set: function(value) {
-            // Do nothing
+
+        set: function (value)
+        {
+            //  Do nothing
         }
+
     },
 
     /**

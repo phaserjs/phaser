@@ -118,7 +118,7 @@ var BatchHandlerTriFlat = new Class({
         name: 'BatchHandlerTriFlat',
         verticesPerInstance: 3,
         indicesPerInstance: 3,
-        topology: 0x0004,  // gl.TRIANGLES
+        topology: 0x0004, // gl.TRIANGLES
         shaderName: 'FLAT',
         vertexSource: ShaderSourceVS,
         fragmentSource: ShaderSourceFS,

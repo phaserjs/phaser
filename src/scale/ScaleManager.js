@@ -1544,11 +1544,9 @@ var ScaleManager = new Class({
         {
             _this.updateBounds();
 
-            // --- FIX START ---
-            // Recalculate parent container size and force Phaser to resize.
+            //  Recalculate the parent container size and force a resize
             _this.getParentBounds();
             _this.refresh();
-            // --- FIX END ---
 
             _this.dirty = true;
         };

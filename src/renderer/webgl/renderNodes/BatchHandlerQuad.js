@@ -22,7 +22,6 @@ var MakeGetTexture = require('../shaders/additionMakers/MakeGetTexture');
 var MakeOutInverseRotation = require('../shaders/additionMakers/MakeOutInverseRotation');
 var MakeRotationDatum = require('../shaders/additionMakers/MakeRotationDatum');
 var MakeSmoothPixelArt = require('../shaders/additionMakers/MakeSmoothPixelArt');
-var Utils = require('../Utils.js');
 var BatchHandler = require('./BatchHandler');
 
 var getTint = Utils.getTintAppendFloatAlpha;
@@ -842,7 +841,7 @@ var BatchHandlerQuad = new Class({
      * @param {number} [tint2BR] - The secondary tint color for the bottom-right corner.
      * @param {...*} [args] - Additional arguments for subclasses.
      */
-    batchWithUV: function(
+    batchWithUV: function (
         currentContext,
         glTexture,
         x0, y0,

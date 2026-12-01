@@ -56,7 +56,10 @@ var StencilReference = new Class({
         Render
     ],
 
-    initialize: function StencilReference(scene, targetStencil, options) {
+    initialize:
+
+    function StencilReference (scene, targetStencil, options)
+    {
         GameObject.call(this, scene, 'StencilReference');
 
         /**
@@ -117,12 +120,17 @@ var StencilReference = new Class({
      * @default Phaser.BlendModes.SKIP_CHECK
      */
     blendMode: {
-        get: function() {
+
+        get: function ()
+        {
             return BlendModes.SKIP_CHECK;
         },
-        set: function(value) {
-            // Do nothing
+
+        set: function (value)
+        {
+            //  Do nothing
         }
+
     },
 
     /**
@@ -130,7 +138,7 @@ var StencilReference = new Class({
      * @method Phaser.GameObjects.StencilReference#preDestroy
      * @since 4.2.0
      */
-    preDestroy: function()
+    preDestroy: function ()
     {
         this.targetStencil = null;
     }

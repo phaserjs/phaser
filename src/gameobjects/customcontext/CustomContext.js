@@ -43,7 +43,10 @@ var Container = require('../container/Container');
 var CustomContext = new Class({
     Extends: Container,
 
-    initialize: function CustomContext(scene, x, y, children, customContextCallback) {
+    initialize:
+
+    function CustomContext (scene, x, y, children, customContextCallback)
+    {
         Container.call(this, scene, x, y, children);
 
         /**
