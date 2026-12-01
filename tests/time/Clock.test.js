@@ -107,6 +107,29 @@ describe('Clock', function ()
             expect(returned).toBe(event);
         });
 
+        it('should warn when given a destroyed TimerEvent instance', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            var event = new TimerEvent({ delay: 500, callback: vi.fn() });
+            event.destroy();
+            clock.addEvent(event);
+
+            expect(warn).toHaveBeenCalledTimes(1);
+
+            warn.mockRestore();
+        });
+
+        it('should not warn when given a TimerEvent instance that has not been destroyed', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            var event = new TimerEvent({ delay: 500, callback: vi.fn() });
+            clock.addEvent(event);
+
+            expect(warn).not.toHaveBeenCalled();
+
+            warn.mockRestore();
+        });
+
         it('should reset hasDispatched when given a TimerEvent instance', function ()
         {
             var event = new TimerEvent({ delay: 500, callback: vi.fn() });

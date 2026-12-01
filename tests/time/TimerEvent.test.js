@@ -433,5 +433,21 @@ describe('TimerEvent', function ()
             expect(Array.isArray(event.args)).toBe(true);
             expect(event.args.length).toBe(0);
         });
+
+        it('should set isDestroyed to true', function ()
+        {
+            var event = new TimerEvent({ delay: 1000, callback: function () {} });
+            expect(event.isDestroyed).toBe(false);
+            event.destroy();
+            expect(event.isDestroyed).toBe(true);
+        });
+
+        it('should set isDestroyed to false when reset after being destroyed', function ()
+        {
+            var event = new TimerEvent({ delay: 1000, callback: function () {} });
+            event.destroy();
+            event.reset({ delay: 1000, callback: function () {} });
+            expect(event.isDestroyed).toBe(false);
+        });
     });
 });

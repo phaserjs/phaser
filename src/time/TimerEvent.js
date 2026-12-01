@@ -150,6 +150,21 @@ var TimerEvent = new Class({
          */
         this.hasDispatched = false;
 
+        /**
+         * Has this Timer Event been destroyed?
+         *
+         * The Clock destroys a Timer Event when it finishes, or when it is removed with `removeAllEvents`.
+         * A destroyed Timer Event has no callback, so it won't do anything if it is added to a Clock again,
+         * unless you call its `reset` method with a new configuration first.
+         *
+         * @name Phaser.Time.TimerEvent#isDestroyed
+         * @type {boolean}
+         * @default false
+         * @readonly
+         * @since 4.3.0
+         */
+        this.isDestroyed = false;
+
         this.reset(config);
     },
 
@@ -186,6 +201,7 @@ var TimerEvent = new Class({
 
         this.elapsed = this.startAt;
         this.hasDispatched = false;
+        this.isDestroyed = false;
         this.repeatCount = (this.repeat === -1 || this.loop) ? 999999999999 : this.repeat;
 
         if (this.delay <= 0 && this.repeatCount > 0)
@@ -347,7 +363,9 @@ var TimerEvent = new Class({
     /**
      * Destroys all object references in the Timer Event, i.e. its callback, scope, and arguments.
      *
-     * Normally, this method is only called by the Clock when it shuts down. As such, it doesn't stop the Timer Event. If called manually, the Timer Event will still be updated by the Clock, but it won't do anything when it fires.
+     * Normally, this method is only called by the Clock, when the Timer Event finishes, when it is removed with `removeAllEvents`, or when the Clock shuts down. As such, it doesn't stop the Timer Event. If called manually, the Timer Event will still be updated by the Clock, but it won't do anything when it fires.
+     *
+     * Call `reset` with a new configuration to use a destroyed Timer Event again.
      *
      * @method Phaser.Time.TimerEvent#destroy
      * @since 3.0.0
@@ -357,6 +375,7 @@ var TimerEvent = new Class({
         this.callback = undefined;
         this.callbackScope = undefined;
         this.args = [];
+        this.isDestroyed = true;
     }
 
 });

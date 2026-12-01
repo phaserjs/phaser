@@ -185,7 +185,9 @@ var Clock = new Class({
      *
      * If passing an instance please make sure that this instance hasn't been used before.
      * If it has ever entered a 'completed' state then it will no longer be suitable to
-     * run again.
+     * run again. This is because the Clock destroys Timer Events when they finish, which
+     * removes their callback. A warning is logged if you pass a destroyed Timer Event.
+     * To reuse it, call its `reset` method with a new configuration first.
      *
      * Also, if the `TimerEvent` instance is being used by _another_ Clock (in another Scene)
      * it will still be updated by that Clock as well, so be careful when using this feature.
@@ -204,6 +206,11 @@ var Clock = new Class({
         if (config instanceof TimerEvent)
         {
             event = config;
+
+            if (event.isDestroyed)
+            {
+                console.warn('TimerEvent has been destroyed. Call TimerEvent.reset with a config before adding it again');
+            }
 
             this.removeEvent(event);
 
