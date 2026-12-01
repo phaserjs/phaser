@@ -562,7 +562,13 @@ describe('Clock', function ()
         {
             var event;
             var cb2 = vi.fn();
-            event = clock.addEvent({ delay: 100, callback: function () { clock.addEvent(event); } });
+            event = clock.addEvent({
+                delay: 100,
+                callback: function ()
+                {
+                    clock.addEvent(event);
+                }
+            });
             clock.addEvent({ delay: 100, callback: cb2 });
             clock.preUpdate();
             clock.update(100, 100);
@@ -574,7 +580,13 @@ describe('Clock', function ()
         {
             var event;
             var cb2 = vi.fn();
-            event = clock.addEvent({ delay: 100, callback: function () { clock.removeEvent(event); } });
+            event = clock.addEvent({
+                delay: 100,
+                callback: function ()
+                {
+                    clock.removeEvent(event);
+                }
+            });
             clock.addEvent({ delay: 100, callback: cb2 });
             clock.preUpdate();
             clock.update(100, 100);
@@ -586,7 +598,13 @@ describe('Clock', function ()
         {
             var cb3 = vi.fn();
             var first = clock.addEvent({ delay: 1000, callback: vi.fn() });
-            clock.addEvent({ delay: 100, callback: function () { clock.removeEvent(first); } });
+            clock.addEvent({
+                delay: 100,
+                callback: function ()
+                {
+                    clock.removeEvent(first);
+                }
+            });
             clock.addEvent({ delay: 100, callback: cb3 });
             clock.preUpdate();
             clock.update(100, 100);
