@@ -272,10 +272,14 @@ Samples getColorSamples (vec2 texCoord)
     // samples.color = vec4(texCoord, 0.0, 1.0);
     // return samples;
 
+    // The large negative bias makes the GPU always sample the base level of the texture.
+    // The texture coordinate jumps across the tileset at the edges of each tile, so the GPU
+    // would otherwise choose a tiny mipmap there, drawing lines between the tiles if mipmaps are enabled.
     samples.color = texture2D(
         uMainSampler,
         // Flip Y to convert from texel space to GL texture space.
-        vec2(texCoord.x, 1.0 - texCoord.y)
+        vec2(texCoord.x, 1.0 - texCoord.y),
+        -16.0
     );
 
     #pragma phaserTemplate(getSamples)

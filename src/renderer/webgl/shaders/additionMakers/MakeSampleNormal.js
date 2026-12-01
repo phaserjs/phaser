@@ -23,7 +23,8 @@ var MakeSampleNormal = function (disable)
         name: 'SampleNormal',
         additions: {
             defineSamples: 'vec4 normal;',
-            getSamples: 'samples.normal = texture2D(uNormSampler, texCoord);',
+            //  Always sample the base level, as the color sample does, to avoid lines between tiles with mipmaps
+            getSamples: 'samples.normal = texture2D(uNormSampler, texCoord, -16.0);',
             mixSamples: 'samples.normal = mix(samples1.normal, samples2.normal, alpha);',
             declareSamples: 'vec3 normal = normalize(samples.normal.rgb * 2.0 - 1.0);'
         },
