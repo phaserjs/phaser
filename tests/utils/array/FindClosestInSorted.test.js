@@ -181,6 +181,12 @@ describe('Phaser.Utils.Array.FindClosestInSorted', function ()
             expect(result.name).toBe('e');
         });
 
+        it('should return the last object when value is greater than the last key', function ()
+        {
+            var result = FindClosestInSorted(55, arr, 'value');
+            expect(result.name).toBe('e');
+        });
+
         it('should return the first object when value equals first element key', function ()
         {
             var result = FindClosestInSorted(10, arr, 'value');
