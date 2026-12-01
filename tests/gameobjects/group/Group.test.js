@@ -954,6 +954,53 @@ describe('Group', function ()
         });
     });
 
+    describe('shuffle', function ()
+    {
+        it('should change the order of the children, keeping the same children', function ()
+        {
+            var scene = createMockScene();
+            var group = new Group(scene);
+            var children = [];
+
+            for (var i = 0; i < 50; i++)
+            {
+                var child = createMockChild();
+
+                child.index = i;
+
+                children.push(child);
+
+                group.add(child);
+            }
+
+            group.shuffle();
+
+            var shuffled = group.getChildren();
+
+            expect(shuffled.length).toBe(50);
+
+            children.forEach(function (child)
+            {
+                expect(group.contains(child)).toBe(true);
+            });
+
+            //  The odds of 50 children staying in the same order are effectively zero
+            var moved = shuffled.some(function (child, index)
+            {
+                return child.index !== index;
+            });
+
+            expect(moved).toBe(true);
+        });
+
+        it('should return the Group', function ()
+        {
+            var group = new Group(createMockScene());
+
+            expect(group.shuffle()).toBe(group);
+        });
+    });
+
     describe('destroy', function ()
     {
         it('should clear all children and unset scene', function ()

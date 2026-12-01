@@ -1650,7 +1650,17 @@ var Group = new Class({
      */
     shuffle: function ()
     {
-        Actions.Shuffle(Array.from(this.children));
+        var children = this.children;
+
+        //  The children are stored in a Set, so shuffle a copy of them, then add them back in the new order
+        var shuffled = Actions.Shuffle(Array.from(children));
+
+        children.clear();
+
+        for (var i = 0; i < shuffled.length; i++)
+        {
+            children.add(shuffled[i]);
+        }
 
         return this;
     },
