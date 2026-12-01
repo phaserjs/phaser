@@ -303,6 +303,83 @@ describe('Phaser.Input.Pointer', function ()
             pointer.isDown = false;
             expect(pointer.rightButtonReleased()).toBe(false);
         });
+
+        it('should return false after pressing the right button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 2, buttons: 3 });
+            expect(pointer.rightButtonReleased()).toBe(false);
+        });
+
+        it('should return true after releasing the right button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 2, buttons: 3 });
+            pointer.up({ button: 2, buttons: 1 });
+            expect(pointer.rightButtonReleased()).toBe(true);
+        });
+    });
+
+    describe('middleButtonReleased', function ()
+    {
+        it('should return false after pressing the middle button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 1, buttons: 5 });
+            expect(pointer.middleButtonReleased()).toBe(false);
+        });
+
+        it('should return true after releasing the middle button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 1, buttons: 5 });
+            pointer.up({ button: 1, buttons: 1 });
+            expect(pointer.middleButtonReleased()).toBe(true);
+        });
+    });
+
+    describe('backButtonReleased', function ()
+    {
+        it('should return false after pressing the back button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 3, buttons: 9 });
+            expect(pointer.backButtonReleased()).toBe(false);
+        });
+
+        it('should return true after releasing the back button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 3, buttons: 9 });
+            pointer.up({ button: 3, buttons: 1 });
+            expect(pointer.backButtonReleased()).toBe(true);
+        });
+    });
+
+    describe('forwardButtonReleased', function ()
+    {
+        it('should return false after pressing the forward button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 4, buttons: 17 });
+            expect(pointer.forwardButtonReleased()).toBe(false);
+        });
+
+        it('should return true after releasing the forward button while the left button is held', function ()
+        {
+            var pointer = new Pointer(mockManager, 0);
+            pointer.down({ button: 0, buttons: 1 });
+            pointer.down({ button: 4, buttons: 17 });
+            pointer.up({ button: 4, buttons: 1 });
+            expect(pointer.forwardButtonReleased()).toBe(true);
+        });
     });
 
     describe('getDistance', function ()

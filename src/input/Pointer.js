@@ -978,7 +978,7 @@ var Pointer = new Class({
      */
     rightButtonReleased: function ()
     {
-        return this.buttons === 0 ? (this.button === 2 && !this.isDown) : this.button === 2;
+        return this.buttons === 0 ? (this.button === 2 && !this.isDown) : (this.button === 2 && !this.rightButtonDown());
     },
 
     /**
@@ -991,7 +991,7 @@ var Pointer = new Class({
      */
     middleButtonReleased: function ()
     {
-        return this.buttons === 0 ? (this.button === 1 && !this.isDown) : this.button === 1;
+        return this.buttons === 0 ? (this.button === 1 && !this.isDown) : (this.button === 1 && !this.middleButtonDown());
     },
 
     /**
@@ -1004,7 +1004,7 @@ var Pointer = new Class({
      */
     backButtonReleased: function ()
     {
-        return this.buttons === 0 ? (this.button === 3 && !this.isDown) : this.button === 3;
+        return this.buttons === 0 ? (this.button === 3 && !this.isDown) : (this.button === 3 && !this.backButtonDown());
     },
 
     /**
@@ -1017,7 +1017,7 @@ var Pointer = new Class({
      */
     forwardButtonReleased: function ()
     {
-        return this.buttons === 0 ? (this.button === 4 && !this.isDown) : this.button === 4;
+        return this.buttons === 0 ? (this.button === 4 && !this.isDown) : (this.button === 4 && !this.forwardButtonDown());
     },
 
     /**
