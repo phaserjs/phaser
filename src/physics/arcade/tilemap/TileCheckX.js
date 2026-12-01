@@ -76,7 +76,8 @@ var TileCheckX = function (body, tile, tileLeft, tileRight, tileBias, isLayer)
         }
         else
         {
-            ProcessTileSeparationX(body, ox);
+            //  Move the body exactly to the edge of the tile, so it doesn't end up a tiny fraction away from it
+            ProcessTileSeparationX(body, ox, (ox < 0) ? tileRight : tileLeft - body.width);
         }
     }
 

@@ -15,8 +15,9 @@
  *
  * @param {Phaser.Physics.Arcade.Body} body - The Body object to separate.
  * @param {number} x - The x-axis separation distance, in pixels. A negative value indicates the body is blocked on the left; a positive value indicates it is blocked on the right.
+ * @param {number} [newX] - The new horizontal position of the body, if known, such as the edge of the tile. This is set exactly, rather than subtracting the separation distance, which can leave the body a tiny fraction away from the edge.
  */
-var ProcessTileSeparationX = function (body, x)
+var ProcessTileSeparationX = function (body, x, newX)
 {
     if (x < 0)
     {
@@ -29,7 +30,15 @@ var ProcessTileSeparationX = function (body, x)
         body.blocked.right = true;
     }
 
-    body.position.x -= x;
+    if (newX === undefined)
+    {
+        body.position.x -= x;
+    }
+    else
+    {
+        body.position.x = newX;
+    }
+
     body.updateCenter();
 
     if (body.bounce.x === 0)

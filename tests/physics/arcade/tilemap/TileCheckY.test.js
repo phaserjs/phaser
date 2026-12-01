@@ -383,12 +383,12 @@ describe('Phaser.Physics.Arcade.Tilemap.TileCheckY', function ()
 
         it('should call ProcessTileSeparationY effects when customSeparateY is false and overlap exists moving down', function ()
         {
-            var body = createBody({ deltaYVal: 5, y: -28, bottom: 4, customSeparateY: false, position: { y: -28 } });
+            var body = createBody({ deltaYVal: 5, y: -28, bottom: 4, height: 32, customSeparateY: false, position: { y: -28 } });
             var tile = createTile();
 
             TileCheckY(body, tile, 0, 32, 16, false);
 
-            // oy = 4, position.y -= oy => -28 - 4 = -32
+            // oy = 4, position.y is set to tileTop - height => 0 - 32 = -32
             expect(body.blocked.down).toBe(true);
             expect(body.position.y).toBe(-32);
         });

@@ -16,8 +16,9 @@
  *
  * @param {Phaser.Physics.Arcade.Body} body - The Body object to separate.
  * @param {number} y - The vertical separation amount, in pixels. A negative value indicates the body was blocked from above; a positive value indicates it was blocked from below.
+ * @param {number} [newY] - The new vertical position of the body, if known, such as the edge of the tile. This is set exactly, rather than subtracting the separation amount, which can leave the body a tiny fraction away from the edge.
  */
-var ProcessTileSeparationY = function (body, y)
+var ProcessTileSeparationY = function (body, y, newY)
 {
     if (y < 0)
     {
@@ -30,7 +31,15 @@ var ProcessTileSeparationY = function (body, y)
         body.blocked.down = true;
     }
 
-    body.position.y -= y;
+    if (newY === undefined)
+    {
+        body.position.y -= y;
+    }
+    else
+    {
+        body.position.y = newY;
+    }
+
     body.updateCenter();
 
     if (body.bounce.y === 0)
