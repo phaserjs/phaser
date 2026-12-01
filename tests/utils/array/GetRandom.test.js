@@ -45,10 +45,50 @@ describe('Phaser.Utils.Array.GetRandom', function ()
         expect(seen[20] || seen[30] || seen[40]).toBe(true);
     });
 
-    it('should return null when startIndex is beyond array length', function ()
+    it('should choose from every element in the given length after startIndex', function ()
+    {
+        var array = [10, 20, 30, 40, 50];
+        var seen = {};
+        var i;
+
+        for (i = 0; i < 500; i++)
+        {
+            seen[GetRandom(array, 1, 3)] = true;
+        }
+
+        expect(seen[20]).toBe(true);
+        expect(seen[30]).toBe(true);
+        expect(seen[40]).toBe(true);
+    });
+
+    it('should choose from every element after startIndex when length is not given', function ()
+    {
+        var array = [10, 20, 30, 40, 50];
+        var seen = {};
+        var i;
+
+        for (i = 0; i < 500; i++)
+        {
+            seen[GetRandom(array, 3)] = true;
+        }
+
+        expect(seen[10]).toBeUndefined();
+        expect(seen[20]).toBeUndefined();
+        expect(seen[30]).toBeUndefined();
+        expect(seen[40]).toBe(true);
+        expect(seen[50]).toBe(true);
+    });
+
+    it('should always return null when startIndex is beyond array length', function ()
     {
         var array = [1, 2, 3];
-        expect(GetRandom(array, 10, 1)).toBeNull();
+        var i;
+
+        for (i = 0; i < 200; i++)
+        {
+            expect(GetRandom(array, 10, 1)).toBeNull();
+            expect(GetRandom(array, 5)).toBeNull();
+        }
     });
 
     it('should return null when length is zero', function ()

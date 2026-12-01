@@ -16,16 +16,16 @@
  *
  * @param {T[]} array - The array to select the random entry from.
  * @param {number} [startIndex=0] - An optional start index.
- * @param {number} [length=array.length] - An optional length, the total number of elements (from the startIndex) to choose from.
+ * @param {number} [length=array.length-startIndex] - An optional length, the total number of elements (from the startIndex) to choose from.
  *
  * @return {T} A random element from the array, or `null` if no element could be found in the range given.
  */
 var GetRandom = function (array, startIndex, length)
 {
     if (startIndex === undefined) { startIndex = 0; }
-    if (length === undefined) { length = array.length; }
+    if (length === undefined) { length = array.length - startIndex; }
 
-    var randomIndex = startIndex + Math.floor(Math.random() * (length - startIndex));
+    var randomIndex = startIndex + Math.floor(Math.random() * length);
 
     return (array[randomIndex] === undefined) ? null : array[randomIndex];
 };
