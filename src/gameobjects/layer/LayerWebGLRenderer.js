@@ -93,13 +93,22 @@ var LayerWebGLRenderer = function (renderer, layer, drawingContext, parentMatrix
             currentContext.use();
         }
 
-        child.setAlpha(childAlphaTopLeft * alpha, childAlphaTopRight * alpha, childAlphaBottomLeft * alpha, childAlphaBottomRight * alpha);
+        //  Not every Game Object has an alpha, such as a StencilReference
+        var childHasAlpha = (child.setAlpha !== undefined);
+
+        if (childHasAlpha)
+        {
+            child.setAlpha(childAlphaTopLeft * alpha, childAlphaTopRight * alpha, childAlphaBottomLeft * alpha, childAlphaBottomRight * alpha);
+        }
 
         //  Render
         child.renderWebGLStep(renderer, child, currentContext, undefined, undefined, children, i);
 
         //  Restore original values
-        child.setAlpha(childAlphaTopLeft, childAlphaTopRight, childAlphaBottomLeft, childAlphaBottomRight);
+        if (childHasAlpha)
+        {
+            child.setAlpha(childAlphaTopLeft, childAlphaTopRight, childAlphaBottomLeft, childAlphaBottomRight);
+        }
     }
 
     // Release any remaining context.

@@ -60,14 +60,23 @@ var LayerCanvasRenderer = function (renderer, layer, camera)
             renderer.setBlendMode(child.blendMode);
         }
 
+        //  Not every Game Object has an alpha, such as a StencilReference
+        var childHasAlpha = (child.setAlpha !== undefined);
+
         //  Set parent values
-        child.setAlpha(childAlpha * alpha);
+        if (childHasAlpha)
+        {
+            child.setAlpha(childAlpha * alpha);
+        }
 
         //  Render
         child.renderCanvas(renderer, child, camera);
 
         //  Restore original values
-        child.setAlpha(childAlpha);
+        if (childHasAlpha)
+        {
+            child.setAlpha(childAlpha);
+        }
     }
 
     if (layer.mask)
