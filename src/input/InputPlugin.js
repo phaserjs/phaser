@@ -652,7 +652,10 @@ var InputPlugin = new Class({
 
             var pointer = pointers[i];
 
-            if (!pointer.active)
+            //  Skip inactive touch pointers, and the mouse pointer if it has never received
+            //  an event and is still at 0x0, such as on a touch device. Otherwise, they can
+            //  emit over and out events for Game Objects at 0x0 without any input.
+            if (!pointer.active || (pointer.moveTime === 0 && pointer.downTime === 0 && pointer.x === 0 && pointer.y === 0))
             {
                 continue;
             }
