@@ -216,6 +216,15 @@ var TilemapGPULayer = new Class({
             {
                 var tile = layer.data[y][x];
 
+                //  Empty tiles are null if the map was created with insertNull
+                if (tile === null)
+                {
+                    // Set the fourth bit to 1 to indicate an empty tile.
+                    u32[y * layer.width + x] = 0x10000000;
+
+                    continue;
+                }
+
                 var index = tile.index - firstgid;
 
                 var flipX = tile.flipX;
