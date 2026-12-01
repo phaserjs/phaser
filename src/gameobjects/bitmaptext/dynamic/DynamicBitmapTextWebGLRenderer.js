@@ -90,6 +90,7 @@ var DynamicBitmapTextWebGLRenderer = function (renderer, src, drawingContext, pa
     var charCode = 0;
     var lastCharCode = 0;
     var letterSpacing = src.letterSpacing;
+    var lineSpacing = src.lineSpacing;
     var glyph;
     var glyphW = 0;
     var glyphH = 0;
@@ -150,7 +151,7 @@ var DynamicBitmapTextWebGLRenderer = function (renderer, src, drawingContext, pa
             }
 
             xAdvance = 0;
-            yAdvance += lineHeight;
+            yAdvance += lineHeight + lineSpacing;
             lastGlyph = null;
 
             continue;

@@ -44,6 +44,7 @@ var DynamicBitmapTextCanvasRenderer = function (renderer, src, camera, parentMat
     var chars = src.fontData.chars;
     var lineHeight = src.fontData.lineHeight;
     var letterSpacing = src._letterSpacing;
+    var lineSpacing = src._lineSpacing;
 
     var xAdvance = 0;
     var yAdvance = 0;
@@ -122,7 +123,7 @@ var DynamicBitmapTextCanvasRenderer = function (renderer, src, camera, parentMat
             }
 
             xAdvance = 0;
-            yAdvance += lineHeight;
+            yAdvance += lineHeight + lineSpacing;
             lastGlyph = null;
 
             continue;

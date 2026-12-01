@@ -422,10 +422,6 @@ var BitmapText = new Class({
      * For example, a BitmapText using a font with an original size of 20 and a
      * display size of 30 adds 30 pixels of local spacing when `spacing` is 20.
      *
-     * DynamicBitmapText includes this spacing when calculating text bounds.
-     * Its renderers advance glyphs by the font's original line height scaled
-     * to the display size.
-     *
      * Spacing can be a negative or positive number.
      *
      * Only has an effect if this BitmapText object contains multiple lines of text.
