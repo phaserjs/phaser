@@ -550,6 +550,9 @@ if (typeof WEBGL_RENDERER)
             this.filterCamera.setRotation(rotation);
             this.filterCamera.setZoom(zoomX, zoomY);
 
+            //  The camera zooms and rotates around its origin, so it must match too
+            this.filterCamera.setOrigin(camera.originX, camera.originY);
+
             return this;
         },
 
