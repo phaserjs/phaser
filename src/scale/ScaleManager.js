@@ -278,7 +278,7 @@ var ScaleManager = new Class({
          * @name Phaser.Scale.ScaleManager#_cssTransformInverse
          * @type {?DOMMatrix}
          * @private
-         * @since 4.NEXT
+         * @since 4.3.0
          */
         this._cssTransformInverse = null;
 
@@ -1314,7 +1314,7 @@ var ScaleManager = new Class({
      * inverted to a flat 2D mapping and will not produce correct results.
      *
      * @method Phaser.Scale.ScaleManager#transformXY
-     * @since 4.NEXT
+     * @since 4.3.0
      *
      * @param {number} pageX - The DOM pageX value.
      * @param {number} pageY - The DOM pageY value.
@@ -1375,7 +1375,7 @@ var ScaleManager = new Class({
      * inverted to a flat 2D mapping.
      *
      * @method Phaser.Scale.ScaleManager#getInverseCSSTransform
-     * @since 4.NEXT
+     * @since 4.3.0
      *
      * @return {?DOMMatrix} The inverse CSS transform matrix, or `null` if none is needed.
      */
@@ -1435,7 +1435,7 @@ var ScaleManager = new Class({
      * anywhere in the chain never affects the linear part.
      *
      * @method Phaser.Scale.ScaleManager#getElementCSSMatrix
-     * @since 4.NEXT
+     * @since 4.3.0
      *
      * @param {HTMLElement} el - The element to read the computed transform styles from.
      *
