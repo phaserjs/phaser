@@ -457,6 +457,16 @@ var SubmitterTilemapGPULayer = new Class({
         {
             programManager.removeFeature('BORDERFILTER');
         }
+
+        // Only compile tile rotation into the shader if the layer needs it.
+        if (gameObject._hasSwappedAxes)
+        {
+            programManager.addFeature('TILEROTATION');
+        }
+        else
+        {
+            programManager.removeFeature('TILEROTATION');
+        }
     },
 
     /**

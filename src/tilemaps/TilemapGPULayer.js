@@ -6,6 +6,7 @@
 
 var DefaultTilemapGPULayerNodes = require('../renderer/webgl/renderNodes/defaults/DefaultTilemapGPULayerNodes');
 var Class = require('../utils/Class');
+var MATH_CONST = require('../math/const');
 var TilemapLayerBase = require('./TilemapLayerBase');
 var TilemapGPULayerRender = require('./TilemapGPULayerRender');
 
@@ -15,7 +16,7 @@ var TilemapGPULayerRender = require('./TilemapGPULayerRender');
  * Unlike the more flexible TilemapLayer, this object uses a single Tileset
  * and is optimized for speed and quality over flexibility.
  * Use it for high-performance rendering of tilemaps which don't update
- * their contents. It still supports tile animation and flip.
+ * their contents. It still supports tile animation, flip and rotation.
  *
  * This layer is designed to be used with the WebGL renderer only.
  *
@@ -37,6 +38,8 @@ var TilemapGPULayerRender = require('./TilemapGPULayerRender');
  * - Maximum tilemap size of 4096x4096 tiles.
  * - Maximum of 2^23 (8388608) unique tile IDs.
  * - Tiles may be flipped.
+ * - Tiles may be rotated in multiples of 90 degrees. Other angles are rounded to the nearest 90 degrees.
+ *   Non-square tiles that are rotated by 90 or 270 degrees are stretched to fit their cell.
  * - Tiles may be animated.
  * - Animation data limit of 8388608 entries (each animation or each frame of animation uses one entry).
  * - Orthographic tilemaps only.
@@ -56,6 +59,8 @@ var TilemapGPULayerRender = require('./TilemapGPULayerRender');
  * in LINEAR mode, with no seams or bleeding, for perfect results.
  * A regular TilemapLayer cannot render smooth borders like this,
  * creating sharp seams between tiles.
+ * The smooth borders of flipped or rotated tiles may blend with
+ * the wrong neighboring tile.
  *
  * The layer can be edited, but it will not update automatically.
  * Regenerate the layer tile data texture by calling `generateLayerDataTexture`.
@@ -105,14 +110,33 @@ var TilemapGPULayer = new Class({
          * - 1 bit: Horizontal flip flag.
          * - 1 bit: Vertical flip flag.
          * - 1 bit: Animation flag.
-         * - 1 bit: Unused.
-         * - 28 bits: Tile index.
+         * - 1 bit: Empty tile flag.
+         * - 3 bits: Unused.
+         * - 1 bit: Swap axes flag.
+         * - 24 bits: Tile index.
+         *
+         * Tile rotation is encoded using the flip and swap axes flags.
          *
          * @name Phaser.Tilemaps.TilemapGPULayer#layerDataTexture
          * @type {Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper}
          * @since 4.0.0
          */
         this.layerDataTexture = null;
+
+        /**
+         * Does the layer data contain any tiles rotated by 90 or 270 degrees?
+         * These tiles set the swap axes flag in the layer data, and the shader
+         * only includes the code to handle it when this is `true`, so layers
+         * without them don't pay any cost for it.
+         *
+         * This is set by `generateLayerDataTexture`.
+         *
+         * @name Phaser.Tilemaps.TilemapGPULayer#_hasSwappedAxes
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._hasSwappedAxes = false;
 
         this.setTileset(tileset);
 
@@ -162,7 +186,7 @@ var TilemapGPULayer = new Class({
      * Generates the layer data texture for this Game Object.
      *
      * The layer data texture is a WebGL texture in which each texel encodes
-     * the tile index, flip flags, and animation flag for a single tile in the
+     * the tile index, flip and rotation flags, and animation flag for a single tile in the
      * layer. It is consumed by the GPU shader to render the entire tilemap as
      * a single quad.
      *
@@ -185,6 +209,7 @@ var TilemapGPULayer = new Class({
 
         // Generate the layer map.
         var u32 = new Uint32Array(layer.width * layer.height);
+        var hasSwappedAxes = false;
         for (var y = 0; y < layer.height; y++)
         {
             for (var x = 0; x < layer.width; x++)
@@ -195,7 +220,36 @@ var TilemapGPULayer = new Class({
 
                 var flipX = tile.flipX;
                 var flipY = tile.flipY;
+                var swapAxes = false;
                 var animated = false;
+
+                //  Only rotations in multiples of 90 degrees can be rendered,
+                //  so the rotation is rounded to the nearest quarter turn.
+                var quarterTurns = Math.round(tile.rotation / MATH_CONST.PI_OVER_2) % 4;
+
+                if (quarterTurns < 0)
+                {
+                    quarterTurns += 4;
+                }
+
+                //  A half turn is the same as flipping on both axes, and a quarter turn
+                //  is the same as swapping the axes and then flipping on one of them,
+                //  so every rotation can be encoded with the flip flags and a swap flag.
+                if (quarterTurns === 1)
+                {
+                    flipY = !flipY;
+                    swapAxes = true;
+                }
+                else if (quarterTurns === 2)
+                {
+                    flipX = !flipX;
+                    flipY = !flipY;
+                }
+                else if (quarterTurns === 3)
+                {
+                    flipX = !flipX;
+                    swapAxes = true;
+                }
 
                 if (indexToAnimMap.has(index))
                 {
@@ -217,28 +271,22 @@ var TilemapGPULayer = new Class({
                 {
                     index |= 0x20000000;
                 }
-
-                // Encode the tile rotation as a 0-3 quadrant (0, 90, 180, 270
-                // degrees) in bits 24-25. Tiled stores 90-degree rotations via
-                // the anti-diagonal flip flag, which the parser resolves into
-                // `tile.rotation`; without this the shader would render rotated
-                // tiles (e.g. arrows built by rotating a base tile) unrotated.
-                var rotQuad = Math.round(tile.rotation / (Math.PI / 2)) % 4;
-                if (rotQuad < 0)
-                {
-                    rotQuad += 4;
-                }
-                index |= rotQuad << 24;
-
                 if (tile.index === -1)
                 {
                     // Set the fourth bit to 1 to indicate an empty tile.
                     index = 0x10000000;
                 }
+                else if (swapAxes)
+                {
+                    index |= 0x01000000;
+                    hasSwappedAxes = true;
+                }
 
                 u32[y * layer.width + x] = index;
             }
         }
+
+        this._hasSwappedAxes = hasSwappedAxes;
 
         // Create or update the tile data texture.
         if (this.layerDataTexture)

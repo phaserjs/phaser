@@ -132,16 +132,13 @@ Tile getLayerData (vec2 coord)
     bool animated = mod(flags, 64.0) > 31.0;
     #endif
 
-    /* Bits 24-25 hold the tile rotation as a 0-3 quadrant (0/90/180/270 deg). */
-    float rotQuad = mod(flags, 4.0);
-    if (rotQuad > 0.5)
+    #ifdef FEATURE_TILEROTATION
+    /* Bit 24 swaps the axes. Combined with the flip flags, this rotates the tile by 90 or 270 degrees. */
+    if (mod(flags, 2.0) > 0.5)
     {
-        vec2 c = uv - 0.5;
-        float ang = -rotQuad * 1.5707963267948966;
-        float cs = cos(ang);
-        float sn = sin(ang);
-        uv = vec2(cs * c.x - sn * c.y, sn * c.x + cs * c.y) + 0.5;
+        uv = uv.yx;
     }
+    #endif
 
     if (flipX)
     {
