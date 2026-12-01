@@ -561,6 +561,92 @@ describe('Phaser.Physics.Arcade.World', function ()
         });
     });
 
+    describe('collideObjects with a Group against itself', function ()
+    {
+        //  Records every intersecting pair, in the order the bodies are passed, returning false so nothing is separated
+        function collectPairs (useTree, children, disableIndex)
+        {
+            var world = createWorld({ useTree: useTree });
+
+            var group = {
+                isParent: true,
+                physicsType: CONST.DYNAMIC_BODY,
+                children: new Set(children),
+                getChildren: function () { return children; },
+                contains: function (child) { return this.children.has(child); }
+            };
+
+            children.forEach(function (child)
+            {
+                world.add(child.body);
+            });
+
+            //  world.add enables the body, so disable it afterwards
+            if (disableIndex !== undefined)
+            {
+                children[disableIndex].body.enable = false;
+            }
+
+            world.updateTree();
+
+            var pairs = [];
+
+            world.collideObjects(group, undefined, null, function (a, b)
+            {
+                pairs.push(a.id + ':' + b.id);
+
+                return false;
+            }, null, true);
+
+            return pairs;
+        }
+
+        function makeChildren (count, seed)
+        {
+            var children = [];
+
+            for (var i = 0; i < count; i++)
+            {
+                seed = (seed * 1664525 + 1013904223) % 4294967296;
+                var x = (seed / 4294967296) * 800;
+                seed = (seed * 1664525 + 1013904223) % 4294967296;
+                var y = (seed / 4294967296) * 600;
+
+                var child = { id: i };
+
+                child.body = createMockDynamicBody({ left: x, right: x + 40, top: y, bottom: y + 40, gameObject: child });
+
+                children.push(child);
+            }
+
+            return children;
+        }
+
+        it('should find the same pairs with the tree as without it, with the earlier child first', function ()
+        {
+            for (var seed = 1; seed <= 5; seed++)
+            {
+                var withTree = collectPairs(true, makeChildren(150, seed));
+                var withoutTree = collectPairs(false, makeChildren(150, seed));
+
+                expect(withTree.length).toBeGreaterThan(0);
+                expect(withTree.slice().sort()).toEqual(withoutTree.slice().sort());
+            }
+        });
+
+        it('should skip disabled bodies when using the tree', function ()
+        {
+            var pairs = collectPairs(true, makeChildren(150, 9), 0);
+
+            expect(pairs.length).toBeGreaterThan(0);
+
+            pairs.forEach(function (pair)
+            {
+                expect(pair.split(':').indexOf('0')).toBe(-1);
+            });
+        });
+    });
+
     describe('remove', function ()
     {
         it('should remove a dynamic body from the bodies set', function ()

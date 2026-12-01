@@ -1905,6 +1905,16 @@ var World = new Class({
         var i;
         var j;
 
+        //  A Physics Group colliding with itself can use the tree, rather than checking every pair of its children
+        if (object2 === undefined && this.useTree && object1.isParent && object1.physicsType === CONST.DYNAMIC_BODY)
+        {
+            this._total = 0;
+
+            this.collideGroupVsSelf(object1, collideCallback, processCallback, callbackContext, overlapOnly);
+
+            return (this._total > 0);
+        }
+
         if (object1.isParent && (object1.physicsType === undefined || object2 === undefined || object1 === object2))
         {
             object1 = Array.from(object1.children);
@@ -2115,6 +2125,81 @@ var World = new Class({
         }
 
         return true;
+    },
+
+    /**
+     * Internal handler for a Physics Group colliding with itself, using the dynamic tree.
+     * Please use Phaser.Physics.Arcade.World#collide instead.
+     *
+     * Each child is checked against the children it overlaps in the tree, rather than
+     * against every other child. Each pair is only checked once, with the earlier child
+     * in the Group first, as it would be without the tree.
+     *
+     * @method Phaser.Physics.Arcade.World#collideGroupVsSelf
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.Physics.Arcade.Group} group - The Group to check for collisions between its children.
+     * @param {Phaser.Types.Physics.Arcade.ArcadePhysicsCallback} collideCallback - The callback to invoke when two children collide.
+     * @param {Phaser.Types.Physics.Arcade.ArcadePhysicsCallback} processCallback - The callback to invoke when two children collide. Must return a boolean.
+     * @param {any} callbackContext - The scope in which to call the callbacks.
+     * @param {boolean} overlapOnly - Whether this is a collision or overlap check.
+     */
+    collideGroupVsSelf: function (group, collideCallback, processCallback, callbackContext, overlapOnly)
+    {
+        var children = group.getChildren();
+        var tree = this.tree;
+        var minMax = this.treeMinMax;
+
+        //  The bodies that have already been checked against everything they overlap.
+        //  This is local, so a collide call from inside a callback can't change it.
+        var checked = new Set();
+
+        for (var i = 0; i < children.length; i++)
+        {
+            var sprite = children[i];
+            var bodyA = sprite.body;
+
+            if (!bodyA)
+            {
+                continue;
+            }
+
+            checked.add(bodyA);
+
+            if (!bodyA.enable || bodyA.checkCollision.none)
+            {
+                continue;
+            }
+
+            minMax.minX = bodyA.left;
+            minMax.minY = bodyA.top;
+            minMax.maxX = bodyA.right;
+            minMax.maxY = bodyA.bottom;
+
+            var results = tree.search(minMax);
+
+            for (var j = 0; j < results.length; j++)
+            {
+                var bodyB = results[j];
+
+                //  Skip pairs that have already been checked, bodyB itself, and bodies that aren't collidable or in the Group
+                if (checked.has(bodyB) || !bodyB.enable || bodyB.checkCollision.none || !group.contains(bodyB.gameObject) || !this.canCollide(bodyA, bodyB))
+                {
+                    continue;
+                }
+
+                if (this.separate(bodyA, bodyB, processCallback, callbackContext, overlapOnly))
+                {
+                    if (collideCallback)
+                    {
+                        collideCallback.call(callbackContext, sprite, bodyB.gameObject);
+                    }
+
+                    this._total++;
+                }
+            }
+        }
     },
 
     /**
