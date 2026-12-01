@@ -23,7 +23,7 @@ module.exports = [
     '    vec3 finalColor = vec3(0.0);',
     '    vec2 res = vec2(min(uResolution.x, uResolution.y)) * uCamera.w;',
     '    #ifdef FEATURE_SELFSHADOW',
-    '    vec3 unpremultipliedColor = fragColor.rgb / fragColor.a;',
+    '    vec3 unpremultipliedColor = (fragColor.a > 0.0) ? fragColor.rgb / fragColor.a : vec3(0.0);',
     '    float occlusionThreshold = 1.0 - ((unpremultipliedColor.r + unpremultipliedColor.g + unpremultipliedColor.b) / uDiffuseFlatThreshold);',
     '    #endif',
     '    for (int index = 0; index < kMaxLights; ++index)',
@@ -58,5 +58,5 @@ module.exports = [
     '    }',
     '    vec4 colorOutput = vec4(uAmbientLightColor + finalColor, 1.0);',
     '    return colorOutput;',
-    '}'
+    '}',
 ].join('\n');

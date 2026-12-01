@@ -18,5 +18,5 @@ module.exports = [
     '        }',
     '    }',
     '    return texRes;',
-    '}'
+    '}',
 ].join('\n');

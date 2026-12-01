@@ -11,5 +11,5 @@ module.exports = [
     '    #pragma phaserTemplate(texIdProcess)',
     '    else return vec4(0.0, 0.0, 0.0, 0.0);',
     '    #endif',
-    '}'
+    '}',
 ].join('\n');

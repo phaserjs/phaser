@@ -27,7 +27,8 @@ vec4 getLighting (vec4 fragColor, vec3 normal)
     vec2 res = vec2(min(uResolution.x, uResolution.y)) * uCamera.w;
 
     #ifdef FEATURE_SELFSHADOW
-    vec3 unpremultipliedColor = fragColor.rgb / fragColor.a;
+    // Avoid dividing by zero on fully transparent pixels.
+    vec3 unpremultipliedColor = (fragColor.a > 0.0) ? fragColor.rgb / fragColor.a : vec3(0.0);
     float occlusionThreshold = 1.0 - ((unpremultipliedColor.r + unpremultipliedColor.g + unpremultipliedColor.b) / uDiffuseFlatThreshold);
     #endif
 

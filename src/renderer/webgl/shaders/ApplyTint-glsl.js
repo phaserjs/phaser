@@ -1,7 +1,8 @@
 module.exports = [
     'vec4 applyTint(vec4 texture)',
     '{',
-    '    if (texture.a <= 0.0) {',
+    '    if (texture.a <= 0.0)',
+    '    {',
     '        return vec4(0.0);',
     '    }',
     '    float tintMode = outTintEffect.a;',

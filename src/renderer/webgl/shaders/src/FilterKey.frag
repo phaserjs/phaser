@@ -12,7 +12,8 @@ varying vec2 outTexCoord;
 void main()
 {
     vec4 color = texture2D(uMainSampler, outTexCoord);
-    vec3 unpremultipliedColor = color.rgb / color.a;
+    // Avoid dividing by zero on fully transparent pixels.
+    vec3 unpremultipliedColor = (color.a > 0.0) ? color.rgb / color.a : vec3(0.0);
 
     float isolate = uIsolateThresholdFeather.x;
     float threshold = uIsolateThresholdFeather.y;

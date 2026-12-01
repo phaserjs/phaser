@@ -8,7 +8,7 @@ module.exports = [
     'void main()',
     '{',
     '    vec4 color = texture2D(uMainSampler, outTexCoord);',
-    '    vec3 unpremultipliedColor = color.rgb / color.a;',
+    '    vec3 unpremultipliedColor = (color.a > 0.0) ? color.rgb / color.a : vec3(0.0);',
     '    float isolate = uIsolateThresholdFeather.x;',
     '    float threshold = uIsolateThresholdFeather.y;',
     '    float feather = uIsolateThresholdFeather.z;',
