@@ -2518,7 +2518,7 @@ var ParticleEmitter = new Class({
     setSortProperty: function (property, ascending)
     {
         if (property === undefined) { property = ''; }
-        if (ascending === undefined) { ascending = this.true; }
+        if (ascending === undefined) { ascending = true; }
 
         this.sortProperty = property;
         this.sortOrderAsc = ascending;
@@ -2551,13 +2551,10 @@ var ParticleEmitter = new Class({
      */
     setSortCallback: function (callback)
     {
-        if (this.sortProperty !== '')
+        //  No callback given, so reset to the default
+        if (callback === undefined)
         {
-            callback = this.depthSortCallback;
-        }
-        else
-        {
-            callback = null;
+            callback = (this.sortProperty !== '') ? this.depthSortCallback : null;
         }
 
         this.sortCallback = callback;
