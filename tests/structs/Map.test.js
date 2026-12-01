@@ -462,12 +462,34 @@ describe('Phaser.Structs.Map', function ()
             expect(map.get('c')).toBe(3);
         });
 
-        it('should overwrite existing keys (merge always overwrites via set)', function ()
+        it('should preserve existing keys when override is omitted', function ()
         {
             var map = new Map([['a', 1]]);
             var other = new Map([['a', 99]]);
             map.merge(other);
-            expect(map.get('a')).toBe(99);
+            expect(map.get('a')).toBe(1);
+        });
+
+        it('should preserve existing keys and add new keys when override is false', function ()
+        {
+            var map = new Map([['a', 1]]);
+            var other = new Map([['a', 99], ['b', 2]]);
+            map.merge(other, false);
+            expect(map.get('a')).toBe(1);
+            expect(map.get('b')).toBe(2);
+            expect(map.size).toBe(2);
+        });
+
+        it('should preserve existing falsy values when override is false', function ()
+        {
+            var map = new Map([['zero', 0], ['disabled', false], ['empty', undefined]]);
+            var other = new Map([['zero', 1], ['disabled', true], ['empty', 'value']]);
+            map.merge(other, false);
+            expect(map.get('zero')).toBe(0);
+            expect(map.get('disabled')).toBe(false);
+            expect(map.has('empty')).toBe(true);
+            expect(map.get('empty')).toBeUndefined();
+            expect(map.size).toBe(3);
         });
 
         it('should overwrite existing keys when override is true', function ()

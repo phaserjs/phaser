@@ -375,16 +375,11 @@ var Map = new Class({
     {
         if (override === undefined) { override = false; }
 
-        var local = this.entries;
         var source = map.entries;
 
         for (var key in source)
         {
-            if (local.hasOwnProperty(key) && override)
-            {
-                local[key] = source[key];
-            }
-            else
+            if (!this.has(key) || override)
             {
                 this.set(key, source[key]);
             }
