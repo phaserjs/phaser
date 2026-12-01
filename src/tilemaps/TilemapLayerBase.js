@@ -542,6 +542,8 @@ var TilemapLayerBase = new Class({
      * Gets the tiles that overlap with the given shape in the given layer. The shape must be a Circle,
      * Line, Rectangle or Triangle. The shape should be in world coordinates.
      *
+     * **Note:** This method only works with orthogonal and isometric tilemap layers.
+     *
      * @method Phaser.Tilemaps.TilemapLayerBase#getTilesWithinShape
      * @since 3.50.0
      *

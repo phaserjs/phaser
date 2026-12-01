@@ -193,8 +193,8 @@ var GetIsometricTilesWithinShape = function (shape, filteringOptions, camera, la
 
     var tiles = GetTilesWithin(xStart, yStart, xEnd - xStart + 1, yEnd - yStart + 1, filteringOptions, layer);
 
-    var tileWidth = layer.tileWidth;
-    var tileHeight = layer.tileHeight;
+    var tileWidth = layer.baseTileWidth;
+    var tileHeight = layer.baseTileHeight;
 
     if (layer.tilemapLayer)
     {
