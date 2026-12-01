@@ -35,7 +35,7 @@ var Class = require('../utils/Class');
  * @constructor
  * @since 3.0.0
  *
- * @generic {string|number} K
+ * @generic K
  * @generic V
  * @genericUse {(K|V)[][]} - [elements]
  *

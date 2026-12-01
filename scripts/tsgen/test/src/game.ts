@@ -830,9 +830,6 @@ class BootScene extends Phaser.Scene {
         typedMap.set('score', 2);
         const optionalValue: number | undefined = typedMap.get('missing');
 
-        // @ts-expect-error Map keys must be strings or numbers
-        new Phaser.Structs.Map<object, number>();
-
         // @ts-expect-error setAll must retain the Map's value type
         typedMap.setAll([ [ 'score', false ] ]);
 
