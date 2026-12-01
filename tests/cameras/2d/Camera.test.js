@@ -55,4 +55,91 @@ describe('Camera', function ()
             }
         });
     });
+
+    describe('follow lerp', function ()
+    {
+        //  Starts following a target at 400 x 300, which puts the scroll at 0 x 0,
+        //  then moves the target 1000 pixels to the right and down
+        function makeFollower (lerp)
+        {
+            var camera = new Camera(0, 0, 800, 600);
+            var target = { x: 400, y: 300 };
+
+            camera.startFollow(target, false, lerp, lerp);
+
+            target.x += 1000;
+            target.y += 1000;
+
+            return camera;
+        }
+
+        function step (camera, delta)
+        {
+            camera.update(0, delta);
+            camera.preRender();
+        }
+
+        it('should move by the lerp amount each frame at 60 fps', function ()
+        {
+            var camera = makeFollower(0.1);
+
+            step(camera, 1000 / 60);
+
+            expect(camera.scrollX).toBeCloseTo(100);
+            expect(camera.scrollY).toBeCloseTo(100);
+        });
+
+        it('should move by the lerp amount if update has not been called', function ()
+        {
+            var camera = makeFollower(0.1);
+
+            camera.preRender();
+
+            expect(camera.scrollX).toBeCloseTo(100);
+        });
+
+        it('should move the same distance in two frames at 120 fps as in one frame at 60 fps', function ()
+        {
+            var camera = makeFollower(0.1);
+
+            step(camera, 1000 / 120);
+            step(camera, 1000 / 120);
+
+            expect(camera.scrollX).toBeCloseTo(100);
+            expect(camera.scrollY).toBeCloseTo(100);
+        });
+
+        it('should move the same distance in one frame at 30 fps as in two frames at 60 fps', function ()
+        {
+            var camera60 = makeFollower(0.2);
+            var camera30 = makeFollower(0.2);
+
+            step(camera60, 1000 / 60);
+            step(camera60, 1000 / 60);
+            step(camera30, 1000 / 30);
+
+            expect(camera30.scrollX).toBeCloseTo(camera60.scrollX);
+            expect(camera30.scrollY).toBeCloseTo(camera60.scrollY);
+        });
+
+        it('should snap to the target with a lerp of 1 at any frame rate', function ()
+        {
+            var camera = makeFollower(1);
+
+            step(camera, 1000 / 144);
+
+            expect(camera.scrollX).toBe(1000);
+            expect(camera.scrollY).toBe(1000);
+        });
+
+        it('should not move with a lerp of 0', function ()
+        {
+            var camera = makeFollower(0);
+
+            step(camera, 1000 / 30);
+
+            expect(camera.scrollX).toBe(0);
+            expect(camera.scrollY).toBe(0);
+        });
+    });
 });

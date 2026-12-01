@@ -183,11 +183,26 @@ var Camera = new Class({
          *
          * Be sure to keep the value between 0 and 1. A value of zero will disable tracking on that axis.
          *
+         * The value is the amount the camera moves towards the target each frame at 60 fps. It is
+         * scaled by the frame delta, so the camera tracks at the same speed whatever the frame rate is.
+         *
          * @name Phaser.Cameras.Scene2D.Camera#lerp
          * @type {Phaser.Math.Vector2}
          * @since 3.9.0
          */
         this.lerp = new Vector2(1, 1);
+
+        /**
+         * The delta time, in ms, of the most recent frame, as given to the `update` method.
+         * This is used to scale the `lerp` values, so the camera follows its target at the
+         * same speed whatever the frame rate is.
+         *
+         * @name Phaser.Cameras.Scene2D.Camera#_followDelta
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         */
+        this._followDelta = 1000 / 60;
 
         /**
          * The values stored in this property are subtracted from the Camera targets position, allowing you to
@@ -552,7 +567,22 @@ var Camera = new Class({
 
         if (follow && !this.panEffect.isRunning)
         {
-            var lerp = this.lerp;
+            var lerpX = this.lerp.x;
+            var lerpY = this.lerp.y;
+
+            //  The lerp values are the amount to move each frame at 60 fps, so scale them
+            //  by the frame delta to track at the same speed whatever the frame rate is
+            var frames = this._followDelta / (1000 / 60);
+
+            if (lerpX < 1)
+            {
+                lerpX = 1 - Math.pow(1 - lerpX, frames);
+            }
+
+            if (lerpY < 1)
+            {
+                lerpY = 1 - Math.pow(1 - lerpY, frames);
+            }
 
             var fx = follow.x - this.followOffset.x;
             var fy = follow.y - this.followOffset.y;
@@ -561,26 +591,26 @@ var Camera = new Class({
             {
                 if (fx < deadzone.x)
                 {
-                    sx = Linear(sx, sx - (deadzone.x - fx), lerp.x);
+                    sx = Linear(sx, sx - (deadzone.x - fx), lerpX);
                 }
                 else if (fx > deadzone.right)
                 {
-                    sx = Linear(sx, sx + (fx - deadzone.right), lerp.x);
+                    sx = Linear(sx, sx + (fx - deadzone.right), lerpX);
                 }
 
                 if (fy < deadzone.y)
                 {
-                    sy = Linear(sy, sy - (deadzone.y - fy), lerp.y);
+                    sy = Linear(sy, sy - (deadzone.y - fy), lerpY);
                 }
                 else if (fy > deadzone.bottom)
                 {
-                    sy = Linear(sy, sy + (fy - deadzone.bottom), lerp.y);
+                    sy = Linear(sy, sy + (fy - deadzone.bottom), lerpY);
                 }
             }
             else
             {
-                sx = Linear(sx, fx - originX, lerp.x);
-                sy = Linear(sy, fy - originY, lerp.y);
+                sx = Linear(sx, fx - originX, lerpX);
+                sy = Linear(sy, fy - originY, lerpY);
             }
 
             emitFollowEvent = true;
@@ -774,6 +804,9 @@ var Camera = new Class({
      *
      * Be sure to keep the value between 0 and 1. A value of zero will disable tracking on that axis.
      *
+     * The value is the amount the camera moves towards the target each frame at 60 fps. It is
+     * scaled by the frame delta, so the camera tracks at the same speed whatever the frame rate is.
+     *
      * @method Phaser.Cameras.Scene2D.Camera#setLerp
      * @since 3.9.0
      *
@@ -821,7 +854,9 @@ var Camera = new Class({
      * in its center.
      *
      * You can set the linear interpolation value used in the follow code.
-     * Use low lerp values (such as 0.1) to automatically smooth the camera motion.
+     * Use low lerp values (such as 0.1) to automatically smooth the camera motion. The lerp
+     * values are the amount the camera moves each frame at 60 fps, and are scaled by the frame
+     * delta, so the camera tracks at the same speed whatever the frame rate is.
      *
      * If you find you're getting a slight "jitter" effect when following an object it's probably to do with sub-pixel
      * rendering of the targets position. This can be rounded by setting the `roundPixels` argument to `true` to
@@ -926,6 +961,8 @@ var Camera = new Class({
      */
     update: function (time, delta)
     {
+        this._followDelta = delta;
+
         if (this.visible)
         {
             this.rotateToEffect.update(time, delta);
