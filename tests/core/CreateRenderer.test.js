@@ -19,10 +19,11 @@ var Config = Phaser.Core.Config;
 var CreateRenderer = Phaser.Core.CreateRenderer;
 var CanvasRenderer = Phaser.Renderer.Canvas.CanvasRenderer;
 var EventEmitter = Phaser.Events.EventEmitter;
+var CanvasPool = Phaser.Display.Canvas.CanvasPool;
 
 describe('CreateRenderer', function ()
 {
-    var dispatchEvent;
+    var warn;
 
     //  A WebGL context that reports itself as lost makes WebGLRenderer throw
     //  'WebGL unsupported' during construction, without touching a real context.
@@ -51,14 +52,13 @@ describe('CreateRenderer', function ()
 
     beforeEach(function ()
     {
-        //  The fallback reports the WebGL error via window.dispatchEvent. Intercept it,
-        //  otherwise the test runner treats the dispatched ErrorEvent as an unhandled error.
-        dispatchEvent = vi.spyOn(window, 'dispatchEvent').mockImplementation(function () { return true; });
+        //  The fallback reports the WebGL error via console.warn. Intercept it to keep the test output clean.
+        warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
     });
 
     afterEach(function ()
     {
-        dispatchEvent.mockRestore();
+        warn.mockRestore();
     });
 
     describe('WebGL context failure', function ()
@@ -74,19 +74,36 @@ describe('CreateRenderer', function ()
             expect(game.context).toBe(game.renderer.gameContext);
         });
 
-        it('should dispatch the original error on window when falling back', function ()
+        it('should warn with the original error when falling back', function ()
         {
             var game = makeGame({ type: Phaser.AUTO });
 
             CreateRenderer(game);
 
-            expect(dispatchEvent).toHaveBeenCalledTimes(1);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][1]).toBe('WebGL unsupported');
+        });
 
-            var event = dispatchEvent.mock.calls[0][0];
+        it('should give the CanvasRenderer a new 2D canvas when falling back', function ()
+        {
+            var create = vi.spyOn(CanvasPool, 'create');
 
-            expect(event.type).toBe('error');
-            expect(event.error).toBeInstanceOf(Error);
-            expect(event.error.message).toBe('WebGL unsupported. Falling back to CanvasRenderer');
+            var game = makeGame({ type: Phaser.AUTO });
+
+            CreateRenderer(game);
+
+            expect(create).toHaveBeenCalledTimes(2);
+            expect(create.mock.calls[0][3]).toBe(Phaser.WEBGL);
+            expect(create.mock.calls[1][3]).toBe(Phaser.CANVAS);
+
+            var webglCanvas = create.mock.results[0].value;
+            var canvas = create.mock.results[1].value;
+
+            expect(game.canvas).toBe(canvas);
+            expect(game.canvas).not.toBe(webglCanvas);
+            expect(game.renderer.gameCanvas).toBe(canvas);
+
+            create.mockRestore();
         });
 
         it('should still throw when the type is explicitly WEBGL', function ()
@@ -95,7 +112,7 @@ describe('CreateRenderer', function ()
 
             expect(function () { CreateRenderer(game); }).toThrow('WebGL unsupported');
             expect(game.renderer).toBeNull();
-            expect(dispatchEvent).not.toHaveBeenCalled();
+            expect(warn).not.toHaveBeenCalled();
         });
     });
 });
