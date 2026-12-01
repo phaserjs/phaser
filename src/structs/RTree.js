@@ -5,8 +5,6 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
-var quickselect = require('../utils/array/QuickSelect');
-
 /**
  * @classdesc
  * RBush is a high-performance JavaScript library for 2D spatial indexing of points and rectangles.
@@ -152,15 +150,44 @@ rbush.prototype = {
     {
         if (!(data && data.length)) return this;
 
-        if (data.length < this._minEntries) {
-            for (var i = 0, len = data.length; i < len; i++) {
+        var i;
+        var len = data.length;
+
+        if (len < this._minEntries) {
+            for (i = 0; i < len; i++) {
                 this.insert(data[i]);
             }
             return this;
         }
 
+        //  Copy the valid items, skipping any with NaN bounds, as they can't intersect anything,
+        //  and would make the bounding box of every node above them NaN. Their left and top
+        //  values are copied as well, as they're what the items are sorted by in `_build`.
+        var items = [];
+
+        if (keysX.length < len)
+        {
+            keysX = new Float64Array(len);
+            keysY = new Float64Array(len);
+        }
+
+        for (i = 0; i < len; i++)
+        {
+            var item = data[i];
+
+            if (item && isValidItem(item))
+            {
+                keysX[items.length] = item.left;
+                keysY[items.length] = item.top;
+
+                items.push(item);
+            }
+        }
+
+        if (!items.length) return this;
+
         // recursively build the tree with the given data from scratch using OMT algorithm
-        var node = this._build(data.slice(), 0, data.length - 1, 0);
+        var node = this._build(items, 0, items.length - 1, 0);
 
         if (!this.data.children.length) {
             // save as is if tree is empty
@@ -197,7 +224,8 @@ rbush.prototype = {
      */
     insert: function (item)
     {
-        if (item) this._insert(item, this.data.height - 1);
+        //  Items with NaN bounds are skipped, as they can't intersect anything
+        if (item && isValidItem(item)) this._insert(item, this.data.height - 1);
         return this;
     },
 
@@ -280,11 +308,6 @@ rbush.prototype = {
         return this;
     },
 
-    toBBox: function (item) { return item; },
-
-    compareMinX: compareNodeMinX,
-    compareMinY: compareNodeMinY,
-
     /**
      * Returns the raw internal tree data as a JSON-compatible object.
      *
@@ -358,13 +381,15 @@ rbush.prototype = {
             N1 = N2 * Math.ceil(Math.sqrt(M)),
             i, j, right2, right3;
 
-        multiSelect(items, left, right, N1, this.compareMinX);
+        //  Sort by the left and top values copied into the key arrays by `load`, rather than
+        //  calling compareMinX and compareMinY, which is much faster. The result is identical.
+        multiSelectKeyed(items, keysX, keysY, left, right, N1);
 
         for (i = left; i <= right; i += N1) {
 
             right2 = Math.min(i + N1 - 1, right);
 
-            multiSelect(items, i, right2, N2, this.compareMinY);
+            multiSelectKeyed(items, keysY, keysX, i, right2, N2);
 
             for (j = i; j <= right2; j += N2) {
 
@@ -390,6 +415,7 @@ rbush.prototype = {
             if (node.leaf || path.length - 1 === level) break;
 
             minArea = minEnlargement = Infinity;
+            targetNode = undefined;
 
             for (i = 0, len = node.children.length; i < len; i++) {
                 child = node.children[i];
@@ -502,7 +528,8 @@ rbush.prototype = {
             }
         }
 
-        return index;
+        //  If no distribution was chosen, such as when the bounds are infinite, use the last one
+        return index || M - m;
     },
 
     // sorts node children by the best axis for split
@@ -739,23 +766,130 @@ function createNode (children)
     };
 }
 
-// sort an array so that items come in groups of n unsorted items, with groups sorted between each other;
-// combines selection algorithm with binary divide & conquer approach
+//  The left and top values of the items being bulk loaded, in the same order as the items.
+//  These are reused between calls to `load`, and only grow when more items are loaded.
+var keysX = new Float64Array(0);
+var keysY = new Float64Array(0);
 
-function multiSelect (arr, left, right, n, compare)
+//  Returns `false` if any of the bounds of the item are NaN.
+function isValidItem (item)
 {
-    var stack = [left, right],
-        mid;
+    var left = item.left;
+    var top = item.top;
+    var right = item.right;
+    var bottom = item.bottom;
+
+    //  NaN is the only value that isn't equal to itself
+    return (left === left && top === top && right === right && bottom === bottom);
+}
+
+//  Swaps two items, and the values at the same indexes in both key arrays.
+function swapKeyed (items, keys, otherKeys, i, j)
+{
+    var item = items[i];
+    items[i] = items[j];
+    items[j] = item;
+
+    var key = keys[i];
+    keys[i] = keys[j];
+    keys[j] = key;
+
+    key = otherKeys[i];
+    otherKeys[i] = otherKeys[j];
+    otherKeys[j] = key;
+}
+
+//  The same as QuickSelect, but compares the values in `keys` rather than calling a compare
+//  function, and keeps the items and both key arrays in the same order. It makes exactly the
+//  same comparisons and swaps as QuickSelect, so the result is identical.
+function quickSelectKeyed (items, keys, otherKeys, k, left, right)
+{
+    while (right > left)
+    {
+        if (right - left > 600)
+        {
+            var n = right - left + 1;
+            var m = k - left + 1;
+            var z = Math.log(n);
+            var s = 0.5 * Math.exp(2 * z / 3);
+            var sd = 0.5 * Math.sqrt(z * s * (n - s) / n) * (m - n / 2 < 0 ? -1 : 1);
+            var newLeft = Math.max(left, Math.floor(k - m * s / n + sd));
+            var newRight = Math.min(right, Math.floor(k + (n - m) * s / n + sd));
+
+            quickSelectKeyed(items, keys, otherKeys, k, newLeft, newRight);
+        }
+
+        var t = keys[k];
+        var i = left;
+        var j = right;
+
+        swapKeyed(items, keys, otherKeys, left, k);
+
+        if (keys[right] - t > 0)
+        {
+            swapKeyed(items, keys, otherKeys, left, right);
+        }
+
+        while (i < j)
+        {
+            swapKeyed(items, keys, otherKeys, i, j);
+
+            i++;
+            j--;
+
+            while (keys[i] - t < 0)
+            {
+                i++;
+            }
+
+            while (keys[j] - t > 0)
+            {
+                j--;
+            }
+        }
+
+        if (keys[left] - t === 0)
+        {
+            swapKeyed(items, keys, otherKeys, left, j);
+        }
+        else
+        {
+            j++;
+            swapKeyed(items, keys, otherKeys, j, right);
+        }
+
+        if (j <= k)
+        {
+            left = j + 1;
+        }
+
+        if (k <= j)
+        {
+            right = j - 1;
+        }
+    }
+}
+
+//  Sorts the items so they come in groups of n unsorted items, with the groups sorted between each other,
+//  by the values in `keys`. Combines the selection algorithm with a binary divide and conquer approach.
+function multiSelectKeyed (items, keys, otherKeys, left, right, n)
+{
+    var stack = [ left, right ];
+    var mid;
 
     while (stack.length)
     {
         right = stack.pop();
         left = stack.pop();
 
-        if (right - left <= n) continue;
+        if (right - left <= n)
+        {
+            continue;
+        }
 
         mid = left + Math.ceil((right - left) / n / 2) * n;
-        quickselect(arr, mid, left, right, compare);
+
+        quickSelectKeyed(items, keys, otherKeys, mid, left, right);
 
         stack.push(left, mid, mid, right);
     }

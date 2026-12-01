@@ -98,6 +98,21 @@ describe('RTree', function ()
             expect(tree.all().length).toBe(1);
         });
 
+        it('should skip an item with NaN bounds, so other items can still be removed', function ()
+        {
+            var tree = new RTree();
+            var item = makeItem(0, 0, 10, 10);
+
+            tree.insert(item);
+            tree.insert(makeItem(NaN, 0, 10, 10));
+
+            expect(tree.all().length).toBe(1);
+
+            tree.remove(item);
+
+            expect(tree.all().length).toBe(0);
+        });
+
         it('should return the tree instance for chaining', function ()
         {
             var tree = new RTree();
@@ -292,6 +307,66 @@ describe('RTree', function ()
 
     describe('load', function ()
     {
+        it('should skip items with NaN bounds, so the other items can still be found', function ()
+        {
+            var tree = new RTree();
+            var items = [];
+
+            for (var i = 0; i < 100; i++)
+            {
+                items.push(makeItem(i * 20, 0, i * 20 + 10, 10));
+            }
+
+            items[10].left = NaN;
+            items[50].bottom = NaN;
+
+            tree.load(items);
+
+            expect(tree.all().length).toBe(98);
+            expect(tree.search(makeBBox(0, 0, 10, 10)).length).toBe(1);
+            expect(tree.search(makeBBox(1980, 0, 1990, 10)).length).toBe(1);
+        });
+
+        it('should split nodes correctly when the items have infinite bounds', function ()
+        {
+            var tree = new RTree(16);
+            var items = [];
+
+            for (var i = 0; i < 40; i++)
+            {
+                items.push(makeItem(-Infinity, -Infinity, Infinity, Infinity));
+            }
+
+            for (i = 0; i < items.length; i++)
+            {
+                tree.insert(items[i]);
+            }
+
+            var maxChildren = 0;
+            var emptyNodes = 0;
+
+            var check = function (node)
+            {
+                maxChildren = Math.max(maxChildren, node.children.length);
+
+                if (node.children.length === 0)
+                {
+                    emptyNodes++;
+                }
+
+                if (!node.leaf)
+                {
+                    node.children.forEach(check);
+                }
+            };
+
+            check(tree.data);
+
+            expect(tree.all().length).toBe(40);
+            expect(maxChildren).toBeLessThanOrEqual(16);
+            expect(emptyNodes).toBe(0);
+        });
+
         it('should bulk-load multiple items', function ()
         {
             var tree = new RTree();
