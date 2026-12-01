@@ -349,8 +349,8 @@ var LoaderPlugin = new Class({
         /**
          * The number of times to retry loading a single file before it fails.
          *
-         * This property is read by the `File` object when it is created and set to
-         * the internal property of the same name. It's not used by the Loader itself.
+         * This property is read by the `File` object when it is created and used to set
+         * its `retryAttempts` property. It's not used by the Loader itself.
          *
          * You can set this value via the Game Config, or you can adjust this property
          * at any point after the Loader has started. However, it will not apply to files

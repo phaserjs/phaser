@@ -251,26 +251,29 @@ var File = new Class({
         this.base64 = (typeof url === 'string') && (url.indexOf('data:') === 0);
 
         /**
-         * The number of times to retry loading this file if it fails.
+         * The counter for the number of times to retry loading this file before it fails.
          *
-         * You can set this property value in the FileConfig object. If not present,
-         * this property is read from the `LoaderPlugin.maxRetries` property when
-         * this File instance is created.
+         * You can set this property value via `maxRetries` in the FileConfig object, or in the
+         * XHRSettings object for the file. If not present, this property is read from the
+         * `LoaderPlugin.maxRetries` property when this File instance is created.
          *
          * You can set this value via the Game Config, or you can adjust the `LoaderPlugin` property
          * at any point after the Loader has started. However, it will not apply to files
          * that have already been added to the Loader, only those added after this value
          * is changed.
          *
-         * @name Phaser.Loader.File#maxRetries
+         * @name Phaser.Loader.File#retryAttempts
          * @type {number}
          * @default 5
-         * @since 4.3.0
+         * @since 3.85.0
          */
-        this.maxRetries = GetFastValue(this.xhrSettings, 'maxRetries', loader.maxRetries);
+        this.retryAttempts = GetFastValue(fileConfig, 'maxRetries', GetFastValue(this.xhrSettings, 'maxRetries', loader.maxRetries));
 
         /**
-         * The counter for the number of times loading has failed and was retried.
+         * The number of times loading this file has failed and been retried.
+         *
+         * Each retry waits twice as long as the previous one before it starts, beginning
+         * with 100ms, up to a maximum of 5 seconds.
          *
          * @name Phaser.Loader.File#retries
          * @type {number}
@@ -406,6 +409,9 @@ var File = new Class({
      * `retryAttempts` and retries the load, or signals failure to the Loader via `nextFile`
      * if no retry attempts remain.
      *
+     * Each retry waits twice as long as the previous one before it starts, beginning
+     * with 100ms, up to a maximum of 5 seconds.
+     *
      * @method Phaser.Loader.File#onError
      * @fires Phaser.Loader.Events#FILE_LOAD_RETRY
      * @since 3.0.0
@@ -417,15 +423,27 @@ var File = new Class({
     {
         this.resetXHR();
 
-        if (this.retries < this.maxRetries)
+        if (this.retryAttempts > 0)
         {
-            var retryDelay = Math.min(Math.pow(2, this.retries) * 100, 5000); // ms
+            var delay = Math.min(Math.pow(2, this.retries) * 100, 5000);
 
+            this.retryAttempts--;
             this.retries++;
 
             this.loader.emit(Events.FILE_LOAD_RETRY, this, event, this.retries);
 
-            setTimeout(this.load.bind(this), retryDelay);
+            var _this = this;
+
+            setTimeout(function ()
+            {
+                //  The Loader may have been reset or destroyed, or this File destroyed, while we were waiting
+                var loader = _this.loader;
+
+                if (loader && loader.inflight && loader.inflight.has(_this))
+                {
+                    _this.load();
+                }
+            }, delay);
         }
         else
         {

@@ -14,6 +14,7 @@ describe('File', function ()
             path: '',
             baseURL: '',
             maxRetries: 2,
+            inflight: new Set(),
             xhr: {},
             localSchemes: [ 'file://' ],
             nextFile: vi.fn(),
@@ -43,6 +44,7 @@ describe('File', function ()
                 path: '',
                 baseURL: '',
                 maxRetries: 2,
+                inflight: new Set(),
                 xhr: {},
                 localSchemes: [ 'file://' ],
                 nextFile: vi.fn(),
@@ -275,17 +277,23 @@ describe('File', function ()
             expect(file.data).toBeUndefined();
         });
 
-        it('should use loader.maxRetries when not in xhrSettings', function ()
+        it('should set retryAttempts from loader.maxRetries when not in the config or xhrSettings', function ()
         {
             mockLoader.maxRetries = 5;
             var file = makeFile();
-            expect(file.maxRetries).toBe(5);
+            expect(file.retryAttempts).toBe(5);
         });
 
-        it('should use xhrSettings maxRetries when provided', function ()
+        it('should set retryAttempts from xhrSettings maxRetries when provided', function ()
         {
             var file = makeFile({ xhrSettings: { maxRetries: 7 } });
-            expect(file.maxRetries).toBe(7);
+            expect(file.retryAttempts).toBe(7);
+        });
+
+        it('should set retryAttempts from fileConfig maxRetries before xhrSettings maxRetries', function ()
+        {
+            var file = makeFile({ maxRetries: 3, xhrSettings: { maxRetries: 7 } });
+            expect(file.retryAttempts).toBe(3);
         });
 
         it('should initialise retries to 0', function ()
@@ -555,7 +563,8 @@ describe('File', function ()
         it('should increment retries when attempts remain', function ()
         {
             var file = makeFile();
-            file.maxRetries = 3;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 3;
             file.load = vi.fn();
 
             file.onError();
@@ -563,10 +572,57 @@ describe('File', function ()
             expect(file.retries).toBe(1);
         });
 
+        it('should decrement retryAttempts when attempts remain', function ()
+        {
+            var file = makeFile();
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 3;
+            file.load = vi.fn();
+
+            file.onError();
+
+            expect(file.retryAttempts).toBe(2);
+        });
+
+        it('should not call load() if the file is no longer inflight when the retry delay ends', function ()
+        {
+            var file = makeFile();
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
+            file.load = vi.fn();
+
+            file.onError();
+
+            mockLoader.inflight.clear();
+
+            vi.runAllTimers();
+
+            expect(file.load).not.toHaveBeenCalled();
+        });
+
+        it('should not call load() if the file is destroyed before the retry delay ends', function ()
+        {
+            var file = makeFile();
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
+            file.load = vi.fn();
+
+            file.onError();
+            file.destroy();
+
+            expect(function ()
+            {
+                vi.runAllTimers();
+            }).not.toThrow();
+
+            expect(file.load).not.toHaveBeenCalled();
+        });
+
         it('should call load() after the retry delay when attempts remain', function ()
         {
             var file = makeFile();
-            file.maxRetries = 1;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
             file.load = vi.fn();
 
             file.onError();
@@ -581,7 +637,8 @@ describe('File', function ()
         it('should back off exponentially between retries', function ()
         {
             var file = makeFile();
-            file.maxRetries = 10;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 10;
             file.load = vi.fn();
 
             file.onError();
@@ -600,7 +657,8 @@ describe('File', function ()
         it('should cap the retry delay at 5000ms', function ()
         {
             var file = makeFile();
-            file.maxRetries = 10;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 10;
             file.retries = 9;
             file.load = vi.fn();
 
@@ -613,7 +671,8 @@ describe('File', function ()
         it('should emit FILE_LOAD_RETRY with the file, event and retry count', function ()
         {
             var file = makeFile();
-            file.maxRetries = 1;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
             file.load = vi.fn();
             var event = { type: 'error' };
 
@@ -625,7 +684,8 @@ describe('File', function ()
         it('should not call loader.nextFile when retrying', function ()
         {
             var file = makeFile();
-            file.maxRetries = 1;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
             file.load = vi.fn();
 
             file.onError();
@@ -636,7 +696,8 @@ describe('File', function ()
         it('should call loader.nextFile with false and the event when no retry attempts remain', function ()
         {
             var file = makeFile();
-            file.maxRetries = 0;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 0;
             var event = { type: 'error' };
 
             file.onError({}, event);
@@ -647,7 +708,8 @@ describe('File', function ()
         it('should not emit FILE_LOAD_RETRY when no retry attempts remain', function ()
         {
             var file = makeFile();
-            file.maxRetries = 0;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 0;
 
             file.onError();
 
@@ -657,7 +719,8 @@ describe('File', function ()
         it('should not call load() when no retry attempts remain', function ()
         {
             var file = makeFile();
-            file.maxRetries = 0;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 0;
             file.load = vi.fn();
 
             file.onError();
@@ -669,7 +732,8 @@ describe('File', function ()
         it('should reset xhrLoader event handlers before retrying', function ()
         {
             var file = makeFile();
-            file.maxRetries = 1;
+            mockLoader.inflight.add(file);
+            file.retryAttempts = 1;
             file.load = vi.fn();
             file.xhrLoader = {
                 onload: function () {},
