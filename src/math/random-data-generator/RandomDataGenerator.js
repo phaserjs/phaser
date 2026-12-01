@@ -370,8 +370,6 @@ var RandomDataGenerator = new Class({
      *
      * @return {number} -1 or +1.
      */
-    // NB: Catharsis (the underlying parser used by JSDoc) does not support parsing negative numbers inside types.
-    // Moreover, the `jsdoc` package used for typegen is (effectively) unmaintained, preventing us from typing this as `-1 | 1`.
     sign: function ()
     {
         return this.pick(this.signs);
