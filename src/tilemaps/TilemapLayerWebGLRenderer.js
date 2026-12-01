@@ -144,6 +144,9 @@ var TilemapLayerWebGLRenderer = function (renderer, src, drawingContext, parentM
         );
     }
 
+    //  Release the texture, so this module doesn't keep a reference to it after the Game is destroyed
+    texturerData.frame.source.glTexture = null;
+
     if (submitterNode.endLayer)
     {
         submitterNode.endLayer();
