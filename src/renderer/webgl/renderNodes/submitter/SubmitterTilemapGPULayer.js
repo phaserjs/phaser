@@ -514,14 +514,8 @@ var SubmitterTilemapGPULayer = new Class({
         // Multiply by the Sprite matrix
         calcMatrix.multiply(spriteMatrix);
 
-        // Compute output quad.
-        calcMatrix.setQuad(
-            x,
-            y,
-            x + width,
-            y + height,
-            quad
-        );
+        // The matrix already positions the layer. Transform its local bounds.
+        calcMatrix.setQuad(0, 0, width, height, quad);
 
         // Populate vertex buffer.
         var stride = this.vertexBufferLayout.layout.stride;

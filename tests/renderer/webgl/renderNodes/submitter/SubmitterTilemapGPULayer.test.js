@@ -1,3 +1,5 @@
+var Camera = require('../../../../../src/cameras/2d/Camera');
+var TransformMatrix = require('../../../../../src/gameobjects/components/TransformMatrix');
 var SubmitterTilemapGPULayer = require('../../../../../src/renderer/webgl/renderNodes/submitter/SubmitterTilemapGPULayer');
 
 describe('SubmitterTilemapGPULayer', function ()
@@ -5,6 +7,38 @@ describe('SubmitterTilemapGPULayer', function ()
     it('should be importable', function ()
     {
         expect(SubmitterTilemapGPULayer).toBeDefined();
+    });
+
+    it('should position the scaled layer quad once within its parent', function ()
+    {
+        var node = Object.create(SubmitterTilemapGPULayer.prototype);
+        var vertices = new Float32Array(16);
+        node.manager = { renderer: {}, startStandAloneRender: vi.fn() };
+        node._spriteMatrix = new TransformMatrix();
+        node._calcMatrix = new TransformMatrix();
+        node._quad = new Float32Array(8);
+        node.vertexBufferLayout = {
+            layout: { stride: 16 },
+            buffer: { viewF32: vertices, update: vi.fn() }
+        };
+        node.programManager = { getCurrentProgramSuite: vi.fn() };
+        node.updateRenderOptions = vi.fn();
+
+        var layer = {
+            x: 16, y: 24, width: 40, height: 32,
+            scaleX: 2, scaleY: 0.5, scrollFactorX: 1, scrollFactorY: 1,
+            tileset: { getAnimationDataIndexMap: function () { return new Map(); } }
+        };
+        var parent = new TransformMatrix().translate(10, 6);
+        node.run({ camera: new Camera() }, layer, parent);
+
+        // Each vertex has a position and a texture coordinate.
+        expect(Array.from(vertices)).toEqual([
+            26, 46, 0, 0,
+            26, 30, 0, 1,
+            106, 46, 1, 0,
+            106, 30, 1, 1
+        ]);
     });
 
     describe('_completeLayout', function ()
