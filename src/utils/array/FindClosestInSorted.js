@@ -41,22 +41,17 @@ var FindClosestInSorted = function (value, array, key)
             return array[0];
         }
 
-        while (array[i][key] < value)
+        while (i < array.length - 1 && array[i][key] < value)
         {
             i++;
         }
     }
     else
     {
-        while (array[i] < value)
+        while (i < array.length - 1 && array[i] < value)
         {
             i++;
         }
-    }
-
-    if (i > array.length)
-    {
-        i = array.length;
     }
 
     if (key)
