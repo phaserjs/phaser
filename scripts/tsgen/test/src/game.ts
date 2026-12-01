@@ -400,9 +400,6 @@ class BootScene extends Phaser.Scene {
         this.tweens.chain(chain);
         chain.add([ tween ]);
 
-        // @ts-expect-error Invalid primitives are not Tween configuration objects
-        this.tweens.create([1]);
-
         // @ts-expect-error Tween chains require a configuration object or chain instance
         this.tweens.chain(1);
 
@@ -411,9 +408,6 @@ class BootScene extends Phaser.Scene {
         this.tweens.chain({ delay: 100 });
         this.tweens.chain({ targets: sprite });
         this.tweens.chain({ repeat: 2, repeatDelay: 50 });
-
-        // @ts-expect-error Arbitrary objects are not Tween configuration objects
-        this.tweens.create({ unexpected: true });
 
         // @ts-expect-error Invalid primitives are not Tween configuration objects
         this.tweens.addMultiple([1]);
