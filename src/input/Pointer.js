@@ -266,6 +266,10 @@ var Pointer = new Class({
          * If you wish to use this value _outside_ of an input event handler then you should update it first by calling
          * the `Pointer.updateWorldPoint` method.
          *
+         * Pointers are shared by all Scenes, and each Scene updates this value using its own Camera when it processes
+         * the Pointer. So, if you have more than one Scene, such as a UI Scene, this value may come from a Camera in
+         * another Scene. Use `updateWorldPoint` or `positionToCamera` with your Camera to be sure.
+         *
          * @name Phaser.Input.Pointer#worldX
          * @type {number}
          * @default 0
@@ -278,6 +282,10 @@ var Pointer = new Class({
          *
          * If you wish to use this value _outside_ of an input event handler then you should update it first by calling
          * the `Pointer.updateWorldPoint` method.
+         *
+         * Pointers are shared by all Scenes, and each Scene updates this value using its own Camera when it processes
+         * the Pointer. So, if you have more than one Scene, such as a UI Scene, this value may come from a Camera in
+         * another Scene. Use `updateWorldPoint` or `positionToCamera` with your Camera to be sure.
          *
          * @name Phaser.Input.Pointer#worldY
          * @type {number}
