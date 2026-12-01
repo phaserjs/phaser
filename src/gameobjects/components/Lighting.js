@@ -38,6 +38,18 @@ var Lighting = {
     lighting: false,
 
     /**
+     * Internal storage for the self-shadowing configuration of this Game Object.
+     * It is created the first time `selfShadow` is read, so every Game Object has its own.
+     *
+     * @name Phaser.GameObjects.Components.Lighting#_selfShadow
+     * @type {?{ enabled: boolean, penumbra: number, diffuseFlatThreshold: number }}
+     * @private
+     * @webglOnly
+     * @since 4.3.0
+     */
+    _selfShadow: null,
+
+    /**
      * Configuration object controlling self-shadowing for this Game Object.
      * Self-shadowing causes surfaces to cast contact shadows on themselves based on
      * the normal map, giving the appearance of depth. It is only active when
@@ -45,6 +57,9 @@ var Lighting = {
      *
      * If `enabled` is `null`, the value from the game config option `render.selfShadow`
      * is used instead.
+     *
+     * Each Game Object has its own configuration object, which is created the first
+     * time this property is read.
      *
      * This object is used to select and configure the appropriate WebGL shader at render time.
      *
@@ -54,9 +69,26 @@ var Lighting = {
      * @since 4.0.0
      */
     selfShadow: {
-        enabled: null,
-        penumbra: 0.5,
-        diffuseFlatThreshold: 1 / 3
+
+        get: function ()
+        {
+            if (!this._selfShadow)
+            {
+                this._selfShadow = {
+                    enabled: null,
+                    penumbra: 0.5,
+                    diffuseFlatThreshold: 1 / 3
+                };
+            }
+
+            return this._selfShadow;
+        },
+
+        set: function (value)
+        {
+            this._selfShadow = value;
+        }
+
     },
 
     /**

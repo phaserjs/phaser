@@ -1,14 +1,16 @@
 var Lighting = require('../../../src/gameobjects/components/Lighting');
+var Class = require('../../../src/utils/Class');
 
-describe('Lighting', function ()
-{
-    var obj;
+//  A class using the Lighting component as a mixin, as Game Objects do
+var LitObject = new Class({
 
-    beforeEach(function ()
+    Mixins: [ Lighting ],
+
+    initialize:
+
+    function LitObject ()
     {
-        obj = Object.assign({}, Lighting);
-        obj.selfShadow = Object.assign({}, Lighting.selfShadow);
-        obj.scene = {
+        this.scene = {
             sys: {
                 game: {
                     config: {
@@ -17,28 +19,60 @@ describe('Lighting', function ()
                 }
             }
         };
+    }
+
+});
+
+describe('Lighting', function ()
+{
+    var obj;
+
+    beforeEach(function ()
+    {
+        obj = new LitObject();
     });
 
     describe('default values', function ()
     {
         it('should have lighting set to false by default', function ()
         {
-            expect(Lighting.lighting).toBe(false);
+            expect(obj.lighting).toBe(false);
         });
 
         it('should have selfShadow.enabled set to null by default', function ()
         {
-            expect(Lighting.selfShadow.enabled).toBeNull();
+            expect(obj.selfShadow.enabled).toBeNull();
         });
 
         it('should have selfShadow.penumbra set to 0.5 by default', function ()
         {
-            expect(Lighting.selfShadow.penumbra).toBe(0.5);
+            expect(obj.selfShadow.penumbra).toBe(0.5);
         });
 
         it('should have selfShadow.diffuseFlatThreshold set to 1/3 by default', function ()
         {
-            expect(Lighting.selfShadow.diffuseFlatThreshold).toBeCloseTo(1 / 3);
+            expect(obj.selfShadow.diffuseFlatThreshold).toBeCloseTo(1 / 3);
+        });
+
+        it('should give each object its own selfShadow settings', function ()
+        {
+            var other = new LitObject();
+
+            obj.setSelfShadow(true, 0.9, 0.1);
+
+            expect(other.selfShadow.enabled).toBeNull();
+            expect(other.selfShadow.penumbra).toBe(0.5);
+            expect(other.selfShadow.diffuseFlatThreshold).toBeCloseTo(1 / 3);
+            expect(other.selfShadow).not.toBe(obj.selfShadow);
+        });
+
+        it('should not share selfShadow settings changed directly', function ()
+        {
+            var other = new LitObject();
+
+            obj.selfShadow.penumbra = 0.2;
+
+            expect(other.selfShadow.penumbra).toBe(0.5);
         });
     });
 
