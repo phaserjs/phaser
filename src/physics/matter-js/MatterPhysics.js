@@ -385,8 +385,11 @@ var MatterPhysics = new Class({
          */
         this._tempVec2 = Vector.create();
 
-        Resolver._restingThresh = GetValue(this.config, 'restingThresh', 4);
-        Resolver._restingThreshTangent = GetValue(this.config, 'restingThreshTangent', 6);
+        //  These match the Matter defaults. Before Phaser 4.3 they were 4 and 6, which were set when Matter
+        //  compared them against the squared velocity. Matter 0.19 changed this to the velocity itself, so the
+        //  old values treated far more impacts as resting contacts, which stopped bodies bouncing too early.
+        Resolver._restingThresh = GetValue(this.config, 'restingThresh', 2);
+        Resolver._restingThreshTangent = GetValue(this.config, 'restingThreshTangent', Math.sqrt(6));
         Resolver._positionDampen = GetValue(this.config, 'positionDampen', 0.9);
         Resolver._positionWarming = GetValue(this.config, 'positionWarming', 0.8);
         Resolver._frictionNormalMultiplier = GetValue(this.config, 'frictionNormalMultiplier', 5);
