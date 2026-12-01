@@ -1,11 +1,8 @@
-// Match the renderer-first module order used by the Phaser bundle.
-require('../../../src/renderer');
-
 var Shader = require('../../../src/gameobjects/shader/Shader');
 var WebGLRenderer = require('../../../src/renderer/webgl/WebGLRenderer');
 var WebGLVAOWrapper = require('../../../src/renderer/webgl/wrappers/WebGLVAOWrapper');
 
-describe('Shader destruction', function ()
+describe('Phaser.GameObjects.Shader', function ()
 {
     function createFixture (variantCount)
     {

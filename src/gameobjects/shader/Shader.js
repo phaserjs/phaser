@@ -596,7 +596,7 @@ var Shader = new Class({
             var renderer = renderNode.renderer;
             var programs = renderNode.programManager.programs;
 
-            // The programs and index buffer are shared; only the VAOs and vertex buffer are owned.
+            //  The programs and index buffer are shared, only the VAOs and vertex buffer are owned by this Shader
             for (var key in programs)
             {
                 var vao = programs[key].vao;
