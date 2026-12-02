@@ -21,7 +21,8 @@ var BatchHandlerTriFlat = require('./BatchHandlerTriFlat');
  *
  * It draws two sorts of thing in the same batch. The first is shapes,
  * submitted via the `batchShape` method. A shape is a rectangle, a rectangle
- * with rounded corners, a circle, an ellipse or a straight line. It is drawn
+ * with rounded corners, a circle, an ellipse, a straight line, an arc,
+ * a slice of a circle or a circle cut off by a straight line. It is drawn
  * as a single quad, and the fragment shader works out which pixels of the
  * quad are inside the shape, using a signed distance field. So a circle is
  * two triangles whatever its size, its edge is always perfectly round, and
@@ -293,11 +294,24 @@ var BatchHandlerShape = new Class({
     /**
      * Add a shape to the batch.
      *
-     * The shape is a box or an ellipse. It is given by its center and half
-     * its size, in the space of the `matrix`. A box can have a radius on
-     * each corner, so it is also how a circle is drawn (a square, with radii
-     * of half its size) and how a straight line is drawn (a long thin box,
-     * turned by `axisX` and `axisY` to lie along the line).
+     * The shape is a box, an ellipse or a part of a circle. It is given by
+     * its center and half its size, in the space of the `matrix`. A box can
+     * have a radius on each corner, so it is also how a circle is drawn
+     * (a square, with radii of half its size) and how a straight line is
+     * drawn (a long thin box, turned by `axisX` and `axisY` to lie along
+     * the line).
+     *
+     * A part of a circle is given by the circle, and by the arc which is the
+     * part of its edge to keep. Kind 3 is the circle inside the wedge which
+     * the arc makes with the center: a slice of pie when it is filled, and
+     * the arc alone, with square ends, when it is stroked. Kind 4 is the
+     * circle on the arc's side of a straight line between the two ends of
+     * the arc, and can only be filled. For both, `halfWidth` and `halfHeight`
+     * are the radius of the circle. The four radius parameters aren't radii.
+     * `radiusTL` and `radiusTR` are the x and y of the direction from the
+     * center to the middle of the arc, which must have a length of 1.
+     * `radiusBR` and `radiusBL` are the cosine and the sine of half the
+     * angle of the arc.
      *
      * The shape is filled if `halfStroke` is zero. Otherwise, a line of
      * twice that width is drawn around its edge, half of it inside the edge
@@ -319,16 +333,16 @@ var BatchHandlerShape = new Class({
      * @since 4.3.0
      * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
      * @param {Phaser.GameObjects.Components.TransformMatrix} matrix - The matrix which takes the shape to the screen.
-     * @param {number} kind - The kind of shape. 1 is a box, 2 is an ellipse.
+     * @param {number} kind - The kind of shape. 1 is a box, 2 is an ellipse, 3 is a slice of a circle or an arc, 4 is a circle cut off by a straight line.
      * @param {number} x - The horizontal center of the shape.
      * @param {number} y - The vertical center of the shape.
      * @param {number} halfWidth - Half the width of the shape.
      * @param {number} halfHeight - Half the height of the shape.
      * @param {number} halfStroke - Half the width of the line to stroke the shape with, or 0 to fill it.
-     * @param {number} radiusTL - The radius of the top-left corner. Only a box uses the radii.
-     * @param {number} radiusTR - The radius of the top-right corner.
-     * @param {number} radiusBR - The radius of the bottom-right corner.
-     * @param {number} radiusBL - The radius of the bottom-left corner.
+     * @param {number} radiusTL - The radius of the top-left corner of a box. An ellipse doesn't use the radii. For a part of a circle, the x of the direction to the middle of its arc.
+     * @param {number} radiusTR - The radius of the top-right corner of a box. For a part of a circle, the y of the direction to the middle of its arc.
+     * @param {number} radiusBR - The radius of the bottom-right corner of a box. For a part of a circle, the cosine of half the angle of its arc.
+     * @param {number} radiusBL - The radius of the bottom-left corner of a box. For a part of a circle, the sine of half the angle of its arc.
      * @param {number} tintTL - The tint of the top-left corner, as a Uint32 value.
      * @param {number} tintTR - The tint of the top-right corner, as a Uint32 value.
      * @param {number} tintBL - The tint of the bottom-left corner, as a Uint32 value.
@@ -395,12 +409,15 @@ var BatchHandlerShape = new Class({
             instanceCount = 0;
         }
 
-        // A radius can't be longer than half the shorter side.
-        var maxRadius = Math.min(halfWidth, halfHeight);
-        if (radiusTL > maxRadius) { radiusTL = maxRadius; }
-        if (radiusTR > maxRadius) { radiusTR = maxRadius; }
-        if (radiusBR > maxRadius) { radiusBR = maxRadius; }
-        if (radiusBL > maxRadius) { radiusBL = maxRadius; }
+        if (kind < 3)
+        {
+            // A radius can't be longer than half the shorter side.
+            var maxRadius = Math.min(halfWidth, halfHeight);
+            if (radiusTL > maxRadius) { radiusTL = maxRadius; }
+            if (radiusTR > maxRadius) { radiusTR = maxRadius; }
+            if (radiusBR > maxRadius) { radiusBR = maxRadius; }
+            if (radiusBL > maxRadius) { radiusBL = maxRadius; }
+        }
 
         var centerX = a * x + c * y + m[4];
         var centerY = b * x + d * y + m[5];

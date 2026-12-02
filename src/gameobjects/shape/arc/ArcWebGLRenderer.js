@@ -4,6 +4,8 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var DegToRad = require('../../../math/DegToRad');
+var Utils = require('../../../renderer/webgl/Utils');
 var GetCalcMatrix = require('../../GetCalcMatrix');
 var FillPathWebGL = require('../FillPathWebGL');
 var ShapeSDFWebGL = require('../ShapeSDFWebGL');
@@ -39,8 +41,7 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
 
     if (submitter && submitter.sdf && !src.customRenderNodes.StrokePath)
     {
-        // An arc which goes all the way round is a circle,
-        // which the Submitter can draw as a single quad.
+        // The Submitter can draw a circle, or a part of one, as a single quad.
         // If `iterations` asks for fewer than 32 sides, it was set to
         // draw a polygon, such as a hexagon, so that is what is drawn.
         var radius = src.geom.radius;
@@ -55,9 +56,76 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
             sweep = (sweep < 0) ? 360 + sweep % 360 : Math.min(sweep, 360);
         }
 
-        if (radius > 0 && Math.abs(sweep) >= 359.9999 && src._iterations <= 0.03125)
+        if (radius > 0 && src._iterations <= 0.03125)
         {
-            ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius);
+            if (Math.abs(sweep) >= 359.9999)
+            {
+                // An arc which goes all the way round is a circle.
+                ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius);
+
+                return;
+            }
+
+            var stroked = src.isStroked && src.lineWidth > 0;
+            var strokeArc = stroked && !src.closePath;
+
+            if (sweep !== 0 && (src.isFilled || strokeArc))
+            {
+                var middle = DegToRad(src._startAngle + sweep / 2);
+                var half = DegToRad(Math.abs(sweep) / 2);
+                var middleX = Math.cos(middle);
+                var middleY = Math.sin(middle);
+                var halfCos = Math.cos(half);
+                var halfSin = Math.sin(half);
+                var tint;
+
+                if (src.isFilled)
+                {
+                    // The arc is filled as far as a straight line between its ends.
+                    tint = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
+
+                    submitter.batchShape(
+                        drawingContext,
+                        calcMatrix,
+                        4,
+                        radius - dx, radius - dy,
+                        radius, radius,
+                        0,
+                        middleX, middleY, halfCos, halfSin,
+                        tint, tint, tint, tint,
+                        src.lighting,
+                        1, 0,
+                        src.hardEdges
+                    );
+                }
+
+                if (strokeArc)
+                {
+                    // The path is open, so the stroke is the arc alone.
+                    tint = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+
+                    submitter.batchShape(
+                        drawingContext,
+                        calcMatrix,
+                        3,
+                        radius - dx, radius - dy,
+                        radius, radius,
+                        src.lineWidth / 2,
+                        middleX, middleY, halfCos, halfSin,
+                        tint, tint, tint, tint,
+                        src.lighting,
+                        1, 0,
+                        src.hardEdges
+                    );
+                }
+            }
+
+            if (stroked && !strokeArc)
+            {
+                // A closed path has the straight line stroked as well,
+                // and it is joined to the arc with triangles.
+                StrokePathWebGL(drawingContext, submitter, calcMatrix, src, alpha, dx, dy);
+            }
 
             return;
         }

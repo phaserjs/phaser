@@ -95,6 +95,51 @@ float ellipseDistance (vec2 p, vec2 radii, float reach, out vec2 normal)
     return (dot(pa * pa, 1.0 / radii2) < 1.0) ? -dist : dist;
 }
 
+// How much of a pixel is inside both of two edges which meet at a corner,
+// given how much of it is inside each of them. `facing` says how the two
+// edges face: -1 if they face each other, as the sides of a thin sliver do,
+// 0 if they are square to each other, and 1 if they face the same way,
+// which makes them one edge.
+float corner (float a, float b, float facing)
+{
+    float both = a * b;
+
+    return (facing < 0.0) ? mix(both, max(a + b - 1.0, 0.0), -facing) : mix(both, min(a, b), facing);
+}
+
+// How much of a pixel is inside a wedge, which has its point at the origin.
+// `wedge.xy` is the direction of the middle of the wedge.
+// `wedge.zw` is the cosine and the sine of half the angle of the wedge.
+float wedgeCoverage (vec2 p, vec4 wedge, vec2 pixel)
+{
+    vec2 mid = wedge.xy;
+    vec2 edge = wedge.zw;
+
+    // A wedge of more than half a turn is everything but the wedge opposite it.
+    bool reflex = (edge.x < 0.0);
+
+    if (reflex)
+    {
+        mid = -mid;
+        edge.x = -edge.x;
+    }
+
+    // The two sides of the wedge are lines through the origin.
+    // These are the directions which face out of them.
+    vec2 across = vec2(-mid.y, mid.x) * edge.x;
+    vec2 along = mid * -edge.y;
+    vec2 normal1 = along + across;
+    vec2 normal2 = along - across;
+
+    float both = corner(
+        coverage(dot(p, normal1), length(normal1 * pixel)),
+        coverage(dot(p, normal2), length(normal2 * pixel)),
+        edge.y * edge.y - edge.x * edge.x
+    );
+
+    return (reflex) ? 1.0 - both : both;
+}
+
 void main ()
 {
     float inside = 1.0;
@@ -113,9 +158,17 @@ void main ()
         {
             dist = boxDistance(p, halfSize, outRadii, normal);
         }
-        else
+        else if (outShape.w < 2.5)
         {
             dist = ellipseDistance(p, halfSize, halfStroke + 2.0 * max(pixel.x, pixel.y), normal);
+        }
+        else
+        {
+            // Kinds 3 and 4 are parts of a circle.
+            float len = length(p);
+
+            normal = (len > 0.0) ? p / len : vec2(1.0, 0.0);
+            dist = len - halfSize.x;
         }
 
         // How far a pixel reaches across the shape, in the direction of the nearest edge.
@@ -128,6 +181,24 @@ void main ()
         else
         {
             inside = coverage(dist, pixelAcross);
+        }
+
+        if (outShape.w > 3.5)
+        {
+            // Kind 4 is the part of a circle on one side of a straight line,
+            // which joins the two ends of an arc.
+            inside = corner(
+                inside,
+                coverage(halfSize.x * outRadii.z - dot(p, outRadii.xy), length(outRadii.xy * pixel)),
+                -outRadii.z
+            );
+        }
+        else if (outShape.w > 2.5)
+        {
+            // Kind 3 is the part of a circle inside a wedge. It is a slice
+            // of pie when it is filled, and an arc when it is stroked.
+            // The sides of the wedge meet the circle square on.
+            inside *= wedgeCoverage(p, outRadii, pixel);
         }
 
         // A shape smaller than a pixel only covers part of it.

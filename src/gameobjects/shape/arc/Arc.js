@@ -30,11 +30,14 @@ var Shape = require('../Shape');
  * you to control how smooth the shape renders in WebGL, by controlling the number of iterations
  * that take place during construction.
  *
- * When the `render.sdfShapes` game config setting is on, which it is by default, an Arc which is
- * a complete circle is drawn by a shader, as a single quad, and is perfectly round at any size.
- * The `iterations` property then has no effect, unless it is more than 0.03125. That gives the
- * circle fewer than 32 sides, such as a hexagon, so it is drawn as that polygon, with triangles.
- * An Arc which is not a complete circle is always drawn with triangles.
+ * When the `render.sdfShapes` game config setting is on, which it is by default, an Arc is
+ * drawn by a shader, as a single quad, and is perfectly round at any size. The `iterations`
+ * property then has no effect, unless it is more than 0.03125. That gives a circle fewer than
+ * 32 sides, such as a hexagon, so it is drawn as that polygon, with triangles.
+ *
+ * An Arc which is not a complete circle is filled as far as a straight line between its two
+ * ends. When it is stroked, that line is stroked as well, and it is drawn with triangles.
+ * Call `setClosePath(false)` to stroke the arc alone, which the shader draws.
  *
  * @class Arc
  * @extends Phaser.GameObjects.Shape

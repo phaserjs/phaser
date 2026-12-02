@@ -190,9 +190,14 @@ var Near = function (a, b)
 var SHAPE_NONE = 0;
 var SHAPE_CIRCLE = 1;
 var SHAPE_ROUNDED = 2;
+var SHAPE_ARC = 3;
 
 //  The shape which is waiting to be filled or stroked.
 //  `from` and `to` are the commands which make its path.
+//  An arc is kept as its angles instead. `start` is where it starts and
+//  `sweep` is how far it turns. `fromCenter` and `toCenter` say if the path
+//  comes from the center of the arc, or goes back to it, which makes it a
+//  slice. `closed` says if the path has been closed.
 var shape = {
     type: SHAPE_NONE,
     from: 0,
@@ -206,7 +211,75 @@ var shape = {
     tl: 0,
     tr: 0,
     br: 0,
-    bl: 0
+    bl: 0,
+    start: 0,
+    sweep: 0,
+    fromCenter: false,
+    toCenter: false,
+    centerWidth: 0,
+    closed: false
+};
+
+//  Builds the points of the shape which is waiting to be drawn, because
+//  its path is being added to, or it is to be drawn in a way that needs them.
+//  The shape is no longer waiting after this. Returns the last path.
+var BuildShape = function (commands, path, lastPath)
+{
+    var type = shape.type;
+
+    shape.type = SHAPE_NONE;
+
+    if (type !== SHAPE_ARC)
+    {
+        return BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
+    }
+
+    //  The points of an arc carry on from the center, if the path began there.
+    lastPath = ArcTo(path, lastPath, shape.x, shape.y, shape.halfWidth, shape.start, shape.sweep, 0, shape.lineWidth);
+
+    if (shape.toCenter)
+    {
+        lastPath.addPoint(shape.x, shape.y, shape.centerWidth);
+    }
+
+    if (shape.closed)
+    {
+        lastPath.points.push(lastPath.points[0]);
+    }
+
+    return lastPath;
+};
+
+//  Draws the arc which is waiting to be drawn, as one quad.
+//  Kind 3 is the slice of the circle which the arc is the edge of, or the
+//  arc itself if it is stroked. Kind 4 is the circle on the arc's side of
+//  a straight line between its ends, which is an arc filled on its own.
+var BatchArc = function (shapeNode, currentContext, matrix, kind, halfStroke, tint, lighting, hardEdges)
+{
+    var middle = shape.start + shape.sweep / 2;
+    var half = Math.abs(shape.sweep) / 2;
+
+    shapeNode.batchShape(
+        currentContext,
+        matrix,
+        kind,
+        shape.x,
+        shape.y,
+        shape.halfWidth,
+        shape.halfWidth,
+        halfStroke,
+        Math.cos(middle),
+        Math.sin(middle),
+        Math.cos(half),
+        Math.sin(half),
+        tint.TL,
+        tint.TR,
+        tint.BL,
+        tint.BR,
+        lighting,
+        1, 0,
+        hardEdges
+    );
 };
 
 //  Are the commands after the BEGIN_PATH at `index` the path of a rectangle
@@ -405,10 +478,10 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var lighting = src.lighting;
     var hardEdges = src.hardEdges;
 
-    //  A Submitter which can draw shapes takes a circle, a rectangle with
-    //  rounded corners, a stroked rectangle or a single line as one quad.
-    //  Everything else is drawn as triangles, and so are these when another
-    //  node has been set to fill or stroke paths.
+    //  A Submitter which can draw shapes takes a circle, an arc, a slice,
+    //  a rectangle with rounded corners, a stroked rectangle or a single
+    //  line as one quad. Everything else is drawn as triangles, and so are
+    //  these when another node has been set to fill or stroke paths.
     var shapeNode = (submitterNode.sdf && !customRenderNodes.FillPath && !customRenderNodes.StrokePath) ? submitterNode : null;
 
     var currentContext = drawingContext;
@@ -516,7 +589,12 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
             {
                 pathOpen = false;
 
-                if (lastPath && lastPath.points.length)
+                if (shape.type === SHAPE_ARC)
+                {
+                    // The arc has no points to join up yet.
+                    shape.closed = true;
+                }
+                else if (lastPath && lastPath.points.length)
                 {
                     lastPath.points.push(lastPath.points[0]);
                 }
@@ -526,6 +604,18 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
             case Commands.FILL_PATH:
             {
                 calcMatrix.multiply(currentMatrix, renderMatrix);
+
+                if (shape.type === SHAPE_ARC)
+                {
+                    // An arc with a line to or from its center is a slice.
+                    // On its own, it is filled as far as a straight line
+                    // between its ends.
+                    if (shape.sweep !== 0)
+                    {
+                        BatchArc(shapeNode, currentContext, renderMatrix, (shape.fromCenter || shape.toCenter) ? 3 : 4, 0, fillTint, lighting, hardEdges);
+                    }
+                    break;
+                }
 
                 if (shape.type !== SHAPE_NONE)
                 {
@@ -557,8 +647,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
                     // The path of `strokeRoundedRect` is five separate
                     // pieces, which don't fill as a rectangle.
-                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
-                    shape.type = SHAPE_NONE;
+                    lastPath = BuildShape(commands, path, lastPath);
                 }
 
                 for (pathIndex = 0; pathIndex < path.length; pathIndex++)
@@ -582,6 +671,24 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
             case Commands.STROKE_PATH:
             {
                 calcMatrix.multiply(currentMatrix, renderMatrix);
+
+                if (shape.type === SHAPE_ARC)
+                {
+                    if (shape.fromCenter || shape.toCenter || shape.closed)
+                    {
+                        // The straight lines of a slice, or of an arc which
+                        // has been closed, are stroked along with it.
+                        lastPath = BuildShape(commands, path, lastPath);
+                    }
+                    else
+                    {
+                        if (shape.sweep !== 0 && shape.lineWidth > 0)
+                        {
+                            BatchArc(shapeNode, currentContext, renderMatrix, 3, shape.lineWidth / 2, strokeTint, lighting, hardEdges);
+                        }
+                        break;
+                    }
+                }
 
                 if (shape.type !== SHAPE_NONE)
                 {
@@ -734,8 +841,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 if (shape.type !== SHAPE_NONE)
                 {
                     // The path is being added to, so it needs its points.
-                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
-                    shape.type = SHAPE_NONE;
+                    lastPath = BuildShape(commands, path, lastPath);
                 }
                 else if (shapeNode && path.length === 0 && radius > 0 && Math.abs(endAngle) >= PI2 - 0.000001)
                 {
@@ -753,6 +859,31 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     shape.tr = radius;
                     shape.br = radius;
                     shape.bl = radius;
+                    break;
+                }
+                else if (
+                    shapeNode && radius > 0 && overshoot === 0 && pathOpen &&
+                    (path.length === 0 || (
+                        path.length === 1 && lastPath.points.length === 1 &&
+                        lastPath.points[0].x === x && lastPath.points[0].y === y
+                    ))
+                )
+                {
+                    // An arc on its own, or one which follows a move to its
+                    // center, as `slice` writes it, is a part of a circle.
+                    // An arc with an overshoot is left as the points it asks for.
+                    shape.type = SHAPE_ARC;
+                    shape.lineWidth = lineWidth;
+                    shape.split = false;
+                    shape.x = x;
+                    shape.y = y;
+                    shape.halfWidth = radius;
+                    shape.halfHeight = radius;
+                    shape.start = startAngle;
+                    shape.sweep = endAngle;
+                    shape.fromCenter = (path.length === 1);
+                    shape.toCenter = false;
+                    shape.closed = false;
                     break;
                 }
 
@@ -848,11 +979,18 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 x = commands[++cmdIndex];
                 y = commands[++cmdIndex];
 
+                if (shape.type === SHAPE_ARC && !shape.toCenter && !shape.closed && x === shape.x && y === shape.y)
+                {
+                    // A line from the end of an arc to its center makes a slice of it.
+                    shape.toCenter = true;
+                    shape.centerWidth = lineWidth;
+                    break;
+                }
+
                 if (shape.type !== SHAPE_NONE)
                 {
                     // The path is being added to, so it needs its points.
-                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
-                    shape.type = SHAPE_NONE;
+                    lastPath = BuildShape(commands, path, lastPath);
                 }
 
                 if (lastPath !== null)
@@ -872,8 +1010,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 if (shape.type !== SHAPE_NONE)
                 {
                     // The path is being added to, so it needs its points.
-                    BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
-                    shape.type = SHAPE_NONE;
+                    BuildShape(commands, path, lastPath);
                 }
 
                 lastPath = new Path(commands[++cmdIndex], commands[++cmdIndex], lineWidth);
