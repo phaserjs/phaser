@@ -7,4 +7,5 @@
  *
  * @property {number} [x] - The x coordinate of the Graphics.
  * @property {number} [y] - The y coordinate of the Graphics.
+ * @property {boolean} [hardEdges=false] - WebGL only. Should the shapes the Graphics draws as signed distance fields have hard edges, rather than smooth ones?
  */

@@ -41,6 +41,8 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
     {
         // An arc which goes all the way round is a circle,
         // which the Submitter can draw as a single quad.
+        // If `iterations` asks for fewer than 32 sides, it was set to
+        // draw a polygon, such as a hexagon, so that is what is drawn.
         var radius = src.geom.radius;
         var sweep = src._endAngle - src._startAngle;
 
@@ -53,7 +55,7 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
             sweep = (sweep < 0) ? 360 + sweep % 360 : Math.min(sweep, 360);
         }
 
-        if (radius > 0 && Math.abs(sweep) >= 359.9999)
+        if (radius > 0 && Math.abs(sweep) >= 359.9999 && src._iterations <= 0.03125)
         {
             ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius);
 

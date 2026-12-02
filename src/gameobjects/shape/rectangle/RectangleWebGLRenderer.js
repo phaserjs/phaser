@@ -99,7 +99,9 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
                     strokeTintColor,
                     strokeTintColor,
                     strokeTintColor,
-                    src.lighting
+                    src.lighting,
+                    1, 0,
+                    src.hardEdges
                 );
             }
         }

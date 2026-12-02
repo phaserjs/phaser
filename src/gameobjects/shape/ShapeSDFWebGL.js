@@ -48,7 +48,9 @@ var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
             0,
             radius, radius, radius, radius,
             tint, tint, tint, tint,
-            src.lighting
+            src.lighting,
+            1, 0,
+            src.hardEdges
         );
     }
 
@@ -65,7 +67,9 @@ var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
             src.lineWidth / 2,
             radius, radius, radius, radius,
             tint, tint, tint, tint,
-            src.lighting
+            src.lighting,
+            1, 0,
+            src.hardEdges
         );
     }
 };

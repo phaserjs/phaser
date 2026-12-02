@@ -28,6 +28,11 @@ var Shape = require('../Shape');
  * used to approximate the curve. Increase the default value for smoother shapes, or decrease it for
  * more jagged, lower-polygon results.
  *
+ * When the `render.sdfShapes` game config setting is on, which it is by default, an Ellipse is
+ * drawn by a shader, as a single quad, and is perfectly smooth at any size. The `smoothness`
+ * property then has no effect, unless it is less than 32. That is taken to mean a polygon,
+ * such as a hexagon, so it is drawn as that polygon, with triangles.
+ *
  * @class Ellipse
  * @extends Phaser.GameObjects.Shape
  * @memberof Phaser.GameObjects

@@ -184,6 +184,32 @@ var Shape = new Class({
         this.closePath = true;
 
         /**
+         * Should this Shape have hard edges, when it is drawn as a signed
+         * distance field?
+         *
+         * When the `render.sdfShapes` game config setting is on, which it is
+         * by default, an Arc which is a full circle, an Ellipse, a Line, and
+         * a Rectangle which is rounded or stroked, are drawn with an edge
+         * which is smoothed across one pixel. Set this to `true` and every
+         * pixel is either inside the Shape or outside it. The Shape is
+         * still perfectly round.
+         *
+         * Use it when this Shape is a mask which needs a sharp edge, or for
+         * pixel art. A Shape which is drawn by a Stencil always has hard
+         * edges, so it isn't needed there.
+         *
+         * It has no effect on a Shape which is drawn with triangles,
+         * or in the Canvas Renderer.
+         *
+         * @name Phaser.GameObjects.Shape#hardEdges
+         * @type {boolean}
+         * @default false
+         * @webglOnly
+         * @since 4.3.0
+         */
+        this.hardEdges = false;
+
+        /**
          * Private internal value.
          * A Line used when parsing internal path data to avoid constant object re-creation.
          *
@@ -316,6 +342,28 @@ var Shape = new Class({
             this.strokeAlpha = alpha;
             this.isStroked = true;
         }
+
+        return this;
+    },
+
+    /**
+     * Sets whether this Shape has hard edges when it is drawn as a signed
+     * distance field, rather than edges which are smoothed across one pixel.
+     * See the `hardEdges` property for details.
+     *
+     * @method Phaser.GameObjects.Shape#setHardEdges
+     * @webglOnly
+     * @since 4.3.0
+     *
+     * @param {boolean} [value=true] - `true` for hard edges, `false` for smooth edges.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setHardEdges: function (value)
+    {
+        if (value === undefined) { value = true; }
+
+        this.hardEdges = value;
 
         return this;
     },

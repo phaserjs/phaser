@@ -403,6 +403,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var defaultRenderNodes = src.defaultRenderNodes;
     var submitterNode = customRenderNodes.Submitter || defaultRenderNodes.Submitter;
     var lighting = src.lighting;
+    var hardEdges = src.hardEdges;
 
     //  A Submitter which can draw shapes takes a circle, a rectangle with
     //  rounded corners, a stroked rectangle or a single line as one quad.
@@ -483,7 +484,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                             strokeTint.TR,
                             strokeTint.BL,
                             strokeTint.BR,
-                            lighting
+                            lighting,
+                            1, 0,
+                            hardEdges
                         );
 
                         // Leave the path as the fourth line, as it would have been.
@@ -545,7 +548,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                             fillTint.TR,
                             fillTint.BL,
                             fillTint.BR,
-                            lighting
+                            lighting,
+                            1, 0,
+                            hardEdges
                         );
                         break;
                     }
@@ -601,7 +606,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                             strokeTint.TR,
                             strokeTint.BL,
                             strokeTint.BR,
-                            lighting
+                            lighting,
+                            1, 0,
+                            hardEdges
                         );
                     }
                     break;
@@ -637,7 +644,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                                 strokeTint.BR,
                                 lighting,
                                 x / lineLength,
-                                y / lineLength
+                                y / lineLength,
+                                hardEdges
                             );
                         }
                         continue;

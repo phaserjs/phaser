@@ -392,9 +392,9 @@ var Config = new Class({
         this.pathDetailThreshold = GetValue(renderConfig, 'pathDetailThreshold', 1, config);
 
         /**
-         * @const {boolean} Phaser.Core.Config#sdfShapes - WebGL only. Graphics objects and Shapes draw circles, ellipses, rectangles with rounded corners, stroked rectangles and single lines as signed distance fields. Each one is a single quad, with a smooth edge at any size. When `false`, they are drawn as triangles.
+         * @const {boolean} Phaser.Core.Config#sdfShapes - WebGL only. Graphics objects and Shapes draw circles, ellipses, rectangles with rounded corners, stroked rectangles and single lines as signed distance fields. Each one is a single quad, with a smooth edge at any size. Set it to `false` to draw them as triangles, as they were before version 4.3.
          */
-        this.sdfShapes = GetValue(renderConfig, 'sdfShapes', false, config);
+        this.sdfShapes = GetValue(renderConfig, 'sdfShapes', true, config);
 
         /**
          * @const {boolean} Phaser.Core.Config#pixelArt - Prevent pixel art from becoming blurred when scaled. It will remain crisp (tells the WebGL renderer to automatically create textures using a nearest-neighbor filter mode). When enabled, this also sets `antialias` and `antialiasGL` to `false` and `roundPixels` to `true`.

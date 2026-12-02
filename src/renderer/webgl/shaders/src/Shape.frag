@@ -137,6 +137,13 @@ void main ()
         vec2 span = clamp(0.5 - (pa - outer) / pixel, 0.0, 1.0) - clamp(0.5 - (pa + outer) / pixel, 0.0, 1.0);
 
         inside = min(inside, span.x * span.y);
+
+        // None of the shape is in this pixel. Leave it alone, or the corners
+        // of the quad would be written to a stencil along with the shape.
+        if (inside <= 0.0)
+        {
+            discard;
+        }
     }
 
     vec4 fragColor = outTint * inside;

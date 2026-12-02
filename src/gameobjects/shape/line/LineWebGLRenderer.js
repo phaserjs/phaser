@@ -78,7 +78,8 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
                     color, color, color, color,
                     src.lighting,
                     lineX / lineLength,
-                    lineY / lineLength
+                    lineY / lineLength,
+                    src.hardEdges
                 );
             }
 

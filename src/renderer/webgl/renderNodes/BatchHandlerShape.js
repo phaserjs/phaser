@@ -144,10 +144,19 @@ var BatchHandlerShape = new Class({
         // The edge of a shape is smoothed across one pixel.
         // When the game asked for a canvas which isn't antialiased, which is
         // how triangles get their smooth edges, it is as good as hard.
-        this.programManager.setUniform(
-            'uEdgeSoftness',
-            drawingContext.renderer.config.contextCreation.antialias ? 1 : 0.001
-        );
+        // It is also hard when the shape is being written to the stencil
+        // buffer, or pixels are being kept or thrown away by their alpha,
+        // as both are in a Stencil. A pixel is either in or out there,
+        // so the edge is a clean cut, not a line of noise.
+        var stencil = drawingContext.state.stencil;
+        var keep = 0x1E00; // gl.KEEP
+        var writesStencil = !!stencil && stencil.enabled && stencil.writeMask !== 0 &&
+            (stencil.op.zpass !== keep || stencil.op.fail !== keep || stencil.op.zfail !== keep);
+        var smooth = drawingContext.renderer.config.contextCreation.antialias &&
+            drawingContext.alphaStrategy === 'keep' &&
+            !writesStencil;
+
+        this.programManager.setUniform('uEdgeSoftness', smooth ? 1 : 0.001);
     },
 
     /**
@@ -300,6 +309,10 @@ var BatchHandlerShape = new Class({
      * The shape is drawn as one quad, a pixel bigger on every side than the
      * shape as it appears on screen, to leave room to smooth its edge.
      *
+     * The edge is smoothed across one pixel, unless `hardEdges` is set.
+     * Then every pixel is either inside the shape or outside it,
+     * which is what a mask with a sharp edge needs.
+     *
      * Only call this if the `sdf` property of this node is `true`.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#batchShape
@@ -323,8 +336,9 @@ var BatchHandlerShape = new Class({
      * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
      * @param {number} [axisX=1] - The horizontal part of the direction the width of the shape lies along. The direction must have a length of 1.
      * @param {number} [axisY=0] - The vertical part of the direction the width of the shape lies along.
+     * @param {boolean} [hardEdges=false] - Give the shape a hard edge, rather than smoothing it across one pixel?
      */
-    batchShape: function (currentContext, matrix, kind, x, y, halfWidth, halfHeight, halfStroke, radiusTL, radiusTR, radiusBR, radiusBL, tintTL, tintTR, tintBL, tintBR, lighting, axisX, axisY)
+    batchShape: function (currentContext, matrix, kind, x, y, halfWidth, halfHeight, halfStroke, radiusTL, radiusTR, radiusBR, radiusBL, tintTL, tintTR, tintBL, tintBR, lighting, axisX, axisY, hardEdges)
     {
         if (axisX === undefined)
         {
@@ -394,6 +408,14 @@ var BatchHandlerShape = new Class({
         // The quad reaches a pixel past the outside of the shape.
         var extentX = halfWidth + halfStroke + pixelX;
         var extentY = halfHeight + halfStroke + pixelY;
+
+        // The shader smooths the edge across the size of a pixel it is given.
+        // Tell it a pixel is a thousandth of the size, and the edge is hard.
+        if (hardEdges)
+        {
+            pixelX *= 0.001;
+            pixelY *= 0.001;
+        }
 
         var vertexBuffer = this.vertexBufferLayout.buffer;
         var vertexViewF32 = vertexBuffer.viewF32;

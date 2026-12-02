@@ -43,7 +43,9 @@ var EllipseWebGLRenderer = function (renderer, src, drawingContext, parentMatrix
         var halfWidth = geom.width / 2;
         var halfHeight = geom.height / 2;
 
-        if (halfWidth > 0 && halfHeight > 0)
+        // If `smoothness` asks for fewer than 32 sides, it was set to
+        // draw a polygon, such as a hexagon, so that is what is drawn.
+        if (halfWidth > 0 && halfHeight > 0 && src._smoothness >= 32)
         {
             // An ellipse which is as wide as it is tall is a circle,
             // which is quicker to draw as a box with round corners.
