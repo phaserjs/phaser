@@ -52,6 +52,17 @@ var WebGLTextureUnitsWrapper = new Class({
          */
         this.unitIndices = [];
 
+        /**
+         * The state object used to set the active texture unit.
+         * It is kept, so that a new one isn't created for every bind.
+         *
+         * @name Phaser.Renderer.WebGL.Wrappers.WebGLTextureUnitsWrapper#_activeTextureState
+         * @type {object}
+         * @private
+         * @since 4.3.0
+         */
+        this._activeTextureState = { bindings: { activeTexture: 0 } };
+
         this.init();
     },
 
@@ -80,12 +91,11 @@ var WebGLTextureUnitsWrapper = new Class({
         {
             // Leave the units undefined, so they can be set to null.
             this.units[unit] = undefined;
-            this.renderer.glWrapper.updateBindingsActiveTexture({
-                bindings:
-                {
-                    activeTexture: unit
-                }
-            });
+            var state = this._activeTextureState;
+
+            state.bindings.activeTexture = unit;
+
+            this.renderer.glWrapper.updateBindingsActiveTexture(state);
             gl.bindTexture(gl.TEXTURE_2D, tempTexture);
 
             // Enumerate the texture units.
@@ -114,12 +124,11 @@ var WebGLTextureUnitsWrapper = new Class({
         var needsBind = this.units[unit] !== texture;
         if (force || (forceActive !== false) || needsBind)
         {
-            this.renderer.glWrapper.updateBindingsActiveTexture({
-                bindings:
-                {
-                    activeTexture: unit
-                }
-            }, force);
+            var state = this._activeTextureState;
+
+            state.bindings.activeTexture = unit;
+
+            this.renderer.glWrapper.updateBindingsActiveTexture(state, force);
         }
         if (!needsBind && !force) { return; }
         this.units[unit] = texture;

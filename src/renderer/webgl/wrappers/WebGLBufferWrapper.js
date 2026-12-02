@@ -146,6 +146,50 @@ var WebGLBufferWrapper = new Class({
          */
         this._gpuByteLength = 0;
 
+        /**
+         * The state object used to bind this buffer.
+         * It is kept, so that a new one isn't created for every bind.
+         *
+         * @name Phaser.Renderer.WebGL.Wrappers.WebGLBufferWrapper#_bindState
+         * @type {object}
+         * @private
+         * @since 4.3.0
+         */
+        this._bindState = { bindings: {} };
+
+        /**
+         * The state object used to unbind this buffer.
+         *
+         * @name Phaser.Renderer.WebGL.Wrappers.WebGLBufferWrapper#_unbindState
+         * @type {object}
+         * @private
+         * @since 4.3.0
+         */
+        this._unbindState = { bindings: {} };
+
+        if (bufferType === renderer.gl.ELEMENT_ARRAY_BUFFER)
+        {
+            this._bindState.bindings.elementArrayBuffer = this;
+            this._unbindState.bindings.elementArrayBuffer = null;
+        }
+        else
+        {
+            this._bindState.bindings.arrayBuffer = this;
+            this._unbindState.bindings.arrayBuffer = null;
+        }
+
+        /**
+         * The view of the start of the data buffer most recently sent to the GPU
+         * by `update`. A batch often sends the same number of bytes many times
+         * in a row, so the view is kept and used again.
+         *
+         * @name Phaser.Renderer.WebGL.Wrappers.WebGLBufferWrapper#_updateView
+         * @type {?Uint8Array}
+         * @private
+         * @since 4.3.0
+         */
+        this._updateView = null;
+
         this.createViews();
 
         this.createResource();
@@ -187,19 +231,15 @@ var WebGLBufferWrapper = new Class({
     {
         var gl = this.renderer.gl;
         var bufferType = this.bufferType;
-        var buffer = unbind ? null : this;
+        var state = unbind ? this._unbindState : this._bindState;
 
         if (bufferType === gl.ARRAY_BUFFER)
         {
-            this.renderer.glWrapper.updateBindingsArrayBuffer({
-                bindings: { arrayBuffer: buffer }
-            });
+            this.renderer.glWrapper.updateBindingsArrayBuffer(state);
         }
         else if (bufferType === gl.ELEMENT_ARRAY_BUFFER)
         {
-            this.renderer.glWrapper.updateBindingsElementArrayBuffer({
-                bindings: { elementArrayBuffer: buffer }
-            });
+            this.renderer.glWrapper.updateBindingsElementArrayBuffer(state);
         }
     },
 
@@ -233,7 +273,16 @@ var WebGLBufferWrapper = new Class({
 
         if (bytes !== undefined && offset === 0 && this.bufferUsage !== gl.STATIC_DRAW)
         {
-            gl.bufferData(this.bufferType, this.viewU8.subarray(0, bytes), this.bufferUsage);
+            var view = this._updateView;
+
+            if (!view || view.byteLength !== bytes || view.buffer !== this.dataBuffer)
+            {
+                view = this.viewU8.subarray(0, bytes);
+
+                this._updateView = view;
+            }
+
+            gl.bufferData(this.bufferType, view, this.bufferUsage);
             this._gpuByteLength = bytes;
         }
         else if (this._gpuByteLength !== this.dataBuffer.byteLength)
@@ -330,6 +379,9 @@ var WebGLBufferWrapper = new Class({
         this.viewU8 = null;
         this.viewU16 = null;
         this.viewU32 = null;
+        this._updateView = null;
+        this._bindState = null;
+        this._unbindState = null;
         this.renderer = null;
     }
 });

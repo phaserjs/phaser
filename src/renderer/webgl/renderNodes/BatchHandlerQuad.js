@@ -105,6 +105,52 @@ var BatchHandlerQuad = new Class({
          * @since 4.0.0
          */
         this._lightVector = new Vector2();
+
+        /**
+         * A persistent array holding the resolution of the drawing context,
+         * so that a new array isn't created every time the batch runs.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad#_resolution
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._resolution = [ 0, 0 ];
+
+        /**
+         * A persistent array holding the dimensions of the textures in the
+         * current batch entry, so that a new array isn't created for every entry.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad#_textureResolutions
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._textureResolutions = [];
+
+        /**
+         * The shader additions for each texture count, indexed by the count.
+         * Each element is an array of the `TEXTURE` addition and the `TexCount`
+         * addition. They are created the first time a count is used,
+         * so that they aren't created again for every batch entry.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad#_textureCountAdditions
+         * @type {Array.<Phaser.Types.Renderer.WebGL.ShaderAdditionConfig[]>}
+         * @private
+         * @since 4.3.0
+         */
+        this._textureCountAdditions = [];
+
+        /**
+         * A pool of batch entry objects which have been drawn,
+         * and are waiting to be used again.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad#_batchEntryPool
+         * @type {Phaser.Types.Renderer.WebGL.WebGLTextureBatchEntry[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._batchEntryPool = [];
     },
 
     /**
@@ -278,9 +324,13 @@ var BatchHandlerQuad = new Class({
         var renderOptions = this.renderOptions;
 
         // Standard uniforms.
+        var resolution = this._resolution;
+        resolution[0] = drawingContext.width;
+        resolution[1] = drawingContext.height;
+
         programManager.setUniform(
             'uResolution',
-            [ drawingContext.width, drawingContext.height ]
+            resolution
         );
 
         drawingContext.renderer.setProjectionMatrixFromDrawingContext(drawingContext);
@@ -322,29 +372,24 @@ var BatchHandlerQuad = new Class({
     {
         var programManager = this.programManager;
 
-        if (this.renderOptions.multiTexturing)
+        // In the shader, this is an array of vec2s.
+        // But we must compose it as a flat array,
+        // not an array of arrays.
+        var dims = this._textureResolutions;
+        var count = this.renderOptions.multiTexturing ? textures.length : 1;
+
+        dims.length = count * 2;
+
+        for (var i = 0; i < count; i++)
         {
-            // In the shader, this is an array of vec2s.
-            // But we must compose it as a flat array,
-            // not an array of arrays.
-            var dims = [];
-            for (var i = 0; i < textures.length; i++)
-            {
-                dims.push(textures[i].width, textures[i].height);
-            }
-            programManager.setUniform(
-                'uMainResolution[0]',
-                dims
-            );
-        }
-        else
-        {
-            programManager.setUniform(
-                'uMainResolution[0]',
-                [ textures[0].width, textures[0].height ]
-            );
+            dims[i * 2] = textures[i].width;
+            dims[i * 2 + 1] = textures[i].height;
         }
 
+        programManager.setUniform(
+            'uMainResolution[0]',
+            dims
+        );
     },
 
     /**
@@ -360,8 +405,6 @@ var BatchHandlerQuad = new Class({
      */
     finalizeTextureCount: function (count)
     {
-        var programManager = this.programManager;
-
         if (this.renderOptions.lighting)
         {
             // The normal map is included in the textures array,
@@ -370,22 +413,59 @@ var BatchHandlerQuad = new Class({
             count = 1;
         }
 
-        var textureAddition = programManager.getAdditionsByTag('TEXTURE')[0];
-        if (textureAddition)
+        // The additions for each count are created once and kept.
+        var cache = this._textureCountAdditions;
+        var cached = cache[count];
+
+        if (!cached)
         {
-            programManager.replaceAddition(
-                textureAddition.name,
-                MakeGetTexture(count)
-            );
+            cached = [ MakeGetTexture(count), MakeDefineTexCount(count) ];
+            cache[count] = cached;
         }
 
-        var texCountAddition = programManager.getAdditionsByTag('TexCount')[0];
-        if (texCountAddition)
+        var textureAddition = cached[0];
+        var texCountAddition = cached[1];
+
+        // Replace the first addition with each tag.
+        var additions = this.programManager.currentConfig.additions;
+        var foundTexture = false;
+        var foundTexCount = false;
+
+        for (var i = 0; i < additions.length; i++)
         {
-            programManager.replaceAddition(
-                texCountAddition.name,
-                MakeDefineTexCount(count)
-            );
+            var addition = additions[i];
+
+            if (addition === textureAddition)
+            {
+                foundTexture = true;
+            }
+            else if (addition === texCountAddition)
+            {
+                foundTexCount = true;
+            }
+            else
+            {
+                var tags = addition.tags;
+
+                if (tags)
+                {
+                    if (!foundTexture && tags.indexOf('TEXTURE') !== -1)
+                    {
+                        additions[i] = textureAddition;
+                        foundTexture = true;
+                    }
+                    else if (!foundTexCount && tags.indexOf('TexCount') !== -1)
+                    {
+                        additions[i] = texCountAddition;
+                        foundTexCount = true;
+                    }
+                }
+            }
+
+            if (foundTexture && foundTexCount)
+            {
+                break;
+            }
         }
     },
 
@@ -604,33 +684,56 @@ var BatchHandlerQuad = new Class({
         var indicesPerInstance = this.indicesPerInstance;
         var renderer = this.manager.renderer;
         var vertexBuffer = this.vertexBufferLayout.buffer;
+        var batchEntries = this.batchEntries;
+        var batchEntryPool = this._batchEntryPool;
+        var texRes = this.renderOptions.texRes;
 
         // Update vertex buffers.
         // Because we frequently aren't filling the entire buffer,
         // we need to update the buffer with the correct size.
         vertexBuffer.update(this.instanceCount * this.bytesPerInstance);
 
-        var subBatches = this.batchEntries.length;
+        // These uniforms depend on the drawing context, not on the entry,
+        // so they are set once for the whole batch.
+        this.setupUniforms(drawingContext);
+
+        var subBatches = batchEntries.length;
+        var programSuite = null;
+        var lastUnit = -1;
+        var lastProgram = null;
+
         for (var i = 0; i < subBatches; i++)
         {
-            var entry = this.batchEntries[i];
+            var entry = batchEntries[i];
 
-            this.finalizeTextureCount(entry.unit);
+            // Only look for another shader program
+            // if the number of textures has changed.
+            if (entry.unit !== lastUnit || !programSuite)
+            {
+                this.finalizeTextureCount(entry.unit);
 
-            var programSuite = programManager.getCurrentProgramSuite();
+                programSuite = programManager.getCurrentProgramSuite();
+
+                lastUnit = entry.unit;
+            }
 
             if (programSuite)
             {
                 var program = programSuite.program;
                 var vao = programSuite.vao;
 
-                this.setupUniforms(drawingContext);
-                programManager.applyUniforms(program);
-
-                if (this.renderOptions.texRes)
+                if (texRes)
                 {
                     this.setupTextureUniforms(entry.texture);
+                }
+
+                // The uniforms only need to be applied when the program changes,
+                // or when the texture uniforms may have changed.
+                if (texRes || program !== lastProgram)
+                {
                     programManager.applyUniforms(program);
+
+                    lastProgram = program;
                 }
 
                 renderer.drawElements(
@@ -643,12 +746,16 @@ var BatchHandlerQuad = new Class({
                     this.topology
                 );
             }
+
+            // Recycle the entry.
+            entry.texture.length = 0;
+            batchEntryPool.push(entry);
         }
 
         // Reset batch accumulation.
         this.instanceCount = 0;
         this.currentBatchEntry.start = 0;
-        this.batchEntries.length = 0;
+        batchEntries.length = 0;
 
         this.onRunEnd(drawingContext);
     },
@@ -1059,12 +1166,26 @@ var BatchHandlerQuad = new Class({
             texture[i].batchUnit = -1;
         }
 
-        this.currentBatchEntry = {
-            start: this.instanceCount,
-            count: 0,
-            unit: 0,
-            texture: []
-        };
+        // Use an entry which has already been drawn, if there is one.
+        var entry = this._batchEntryPool.pop();
+
+        if (entry)
+        {
+            entry.start = this.instanceCount;
+            entry.count = 0;
+            entry.unit = 0;
+        }
+        else
+        {
+            entry = {
+                start: this.instanceCount,
+                count: 0,
+                unit: 0,
+                texture: []
+            };
+        }
+
+        this.currentBatchEntry = entry;
     }
 });
 

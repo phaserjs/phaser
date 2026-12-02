@@ -75,7 +75,7 @@ var DrawingContext = new Class({
          * @type {Phaser.Types.Renderer.WebGL.WebGLGlobalParameters}
          * @since 4.0.0
          */
-        this.state = {
+        this.state = options.copyFrom ? null : {
             bindings:
             {
                 framebuffer: null
@@ -105,7 +105,13 @@ var DrawingContext = new Class({
          */
         this.blendMode = -1;
 
-        this.setBlendMode(options.blendMode || 0);
+        // A copy takes its state, including the blend mode, from its source below.
+        // Contexts are copied whenever the blend mode changes during a render,
+        // so the default state isn't built just to be thrown away.
+        if (!options.copyFrom)
+        {
+            this.setBlendMode(options.blendMode || 0);
+        }
 
         /**
          * The alpha strategy to use when rendering.

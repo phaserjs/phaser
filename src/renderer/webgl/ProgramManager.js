@@ -105,6 +105,25 @@ var ProgramManager = new Class({
          * @since 4.0.0
          */
         this.uniforms = {};
+
+        /**
+         * The program suite most recently returned by `getCurrentProgramSuite`,
+         * and the configuration it was returned for. If the configuration
+         * hasn't changed, the suite is returned again without building its key.
+         *
+         * @name Phaser.Renderer.WebGL.ProgramManager#_lastSuite
+         * @type {object}
+         * @private
+         * @since 4.3.0
+         */
+        this._lastSuite = {
+            suite: null,
+            key: '',
+            baseName: '',
+            additions: [],
+            disabled: [],
+            features: []
+        };
     },
 
     /**
@@ -130,8 +149,52 @@ var ProgramManager = new Class({
         var config = this.currentConfig;
         var renderer = this.renderer;
         var factory = renderer.shaderProgramFactory;
+        var additions = config.additions;
+        var features = config.features;
+        var i;
 
-        var key = factory.getKey(config.base, config.additions, config.features);
+        // Building the key is expensive, and this runs for every draw call.
+        // If the configuration is the same as last time, so is the suite.
+        var last = this._lastSuite;
+        var lastSuite = last.suite;
+
+        if (
+            lastSuite &&
+            last.baseName === config.base.name &&
+            last.additions.length === additions.length &&
+            last.features.length === features.length &&
+            this.programs[last.key] === lastSuite
+        )
+        {
+            var same = true;
+            var lastAdditions = last.additions;
+            var lastDisabled = last.disabled;
+            var lastFeatures = last.features;
+
+            for (i = 0; i < additions.length; i++)
+            {
+                if (lastAdditions[i] !== additions[i] || lastDisabled[i] !== !!additions[i].disable)
+                {
+                    same = false;
+                    break;
+                }
+            }
+
+            for (i = 0; same && i < features.length; i++)
+            {
+                if (lastFeatures[i] !== features[i])
+                {
+                    same = false;
+                }
+            }
+
+            if (same)
+            {
+                return lastSuite;
+            }
+        }
+
+        var key = factory.getKey(config.base, additions, features);
 
         if (!this.programs[key])
         {
@@ -156,7 +219,33 @@ var ProgramManager = new Class({
             }
         }
 
-        return this.programs[key] || null;
+        var suite = this.programs[key] || null;
+
+        // Remember this configuration.
+        // `getKey` sorts the features, so they are read after it.
+        last.suite = suite;
+
+        if (suite)
+        {
+            last.key = key;
+            last.baseName = config.base.name;
+            last.additions.length = additions.length;
+            last.disabled.length = additions.length;
+            last.features.length = features.length;
+
+            for (i = 0; i < additions.length; i++)
+            {
+                last.additions[i] = additions[i];
+                last.disabled[i] = !!additions[i].disable;
+            }
+
+            for (i = 0; i < features.length; i++)
+            {
+                last.features[i] = features[i];
+            }
+        }
+
+        return suite;
     },
 
     /**
@@ -303,14 +392,20 @@ var ProgramManager = new Class({
      */
     getAdditionsByTag: function (tag)
     {
-        return this.currentConfig.additions.filter(function (addition)
+        var additions = this.currentConfig.additions;
+        var output = [];
+
+        for (var i = 0; i < additions.length; i++)
         {
-            if (!addition.tags)
+            var addition = additions[i];
+
+            if (addition.tags && addition.tags.indexOf(tag) !== -1)
             {
-                return false;
+                output.push(addition);
             }
-            return addition.tags.includes(tag);
-        });
+        }
+
+        return output;
     },
 
     /**
@@ -323,10 +418,17 @@ var ProgramManager = new Class({
      */
     getAdditionIndex: function (name)
     {
-        return this.currentConfig.additions.findIndex(function (addition)
+        var additions = this.currentConfig.additions;
+
+        for (var i = 0; i < additions.length; i++)
         {
-            return addition.name === name;
-        });
+            if (additions[i].name === name)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     },
 
     /**
@@ -354,10 +456,7 @@ var ProgramManager = new Class({
      */
     replaceAddition: function (name, addition)
     {
-        var index = this.currentConfig.additions.findIndex(function (a)
-        {
-            return a.name === name;
-        });
+        var index = this.getAdditionIndex(name);
 
         if (index !== -1)
         {

@@ -451,9 +451,22 @@ var WebGLProgramWrapper = new Class({
     {
         this.renderer.glWrapper.updateBindingsProgram(this.glState);
 
-        this.uniformRequests.each(this._processUniformRequest.bind(this));
+        var uniformRequests = this.uniformRequests;
 
-        this.uniformRequests.clear();
+        if (uniformRequests.size > 0)
+        {
+            var entries = uniformRequests.entries;
+
+            for (var name in entries)
+            {
+                this._processUniformRequest(name, entries[name]);
+            }
+
+            // This runs for every draw call. Starting again with an empty object
+            // is much faster than deleting each of the requests.
+            uniformRequests.entries = {};
+            uniformRequests.size = 0;
+        }
     },
 
     /**

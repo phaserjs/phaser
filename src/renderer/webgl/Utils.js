@@ -8,6 +8,44 @@
 
 var TransformMatrix = require('../../gameobjects/components/TransformMatrix');
 
+//  The names of the uniforms of each light, so they aren't built again for every batch.
+var lightUniformNames = [];
+
+//  A matrix used when working out the positions of the lights.
+var lightMatrix = new TransformMatrix();
+
+/**
+ * Returns the names of the uniforms of the light at the given index.
+ *
+ * @ignore
+ *
+ * @param {number} index - The index of the light.
+ *
+ * @return {object} The names of the `position`, `color`, `intensity`, `radius`, `direction` and `cone` uniforms.
+ */
+var getLightUniformNames = function (index)
+{
+    var names = lightUniformNames[index];
+
+    if (!names)
+    {
+        var lightName = 'uLights[' + index + '].';
+
+        names = {
+            position: lightName + 'position',
+            color: lightName + 'color',
+            intensity: lightName + 'intensity',
+            radius: lightName + 'radius',
+            direction: lightName + 'direction',
+            cone: lightName + 'cone'
+        };
+
+        lightUniformNames[index] = names;
+    }
+
+    return names;
+};
+
 /**
  * @namespace Phaser.Renderer.WebGL.Utils
  * @since 3.0.0
@@ -211,14 +249,14 @@ module.exports = {
                 lightsCount
             );
 
-            var camMatrix = new TransformMatrix();
+            var camMatrix = lightMatrix;
 
             for (var i = 0; i < lightsCount; i++)
             {
                 var light = lights[i].light;
                 var color = light.color;
 
-                var lightName = 'uLights[' + i + '].';
+                var names = getLightUniformNames(i);
 
                 camMatrix.copyWithScrollFactorFrom(
                     camera.matrixCombined,
@@ -235,7 +273,7 @@ module.exports = {
                 var lightY = height - vec.y;
 
                 programManager.setUniform(
-                    lightName + 'position',
+                    names.position,
                     [
                         lightX,
                         lightY,
@@ -243,7 +281,7 @@ module.exports = {
                     ]
                 );
                 programManager.setUniform(
-                    lightName + 'color',
+                    names.color,
                     [
                         color.r,
                         color.g,
@@ -251,11 +289,11 @@ module.exports = {
                     ]
                 );
                 programManager.setUniform(
-                    lightName + 'intensity',
+                    names.intensity,
                     light.intensity
                 );
                 programManager.setUniform(
-                    lightName + 'radius',
+                    names.radius,
                     light.radius
                 );
 
@@ -283,14 +321,14 @@ module.exports = {
                     }
 
                     programManager.setUniform(
-                        lightName + 'direction',
+                        names.direction,
                         [
                             dirX,
                             dirY
                         ]
                     );
                     programManager.setUniform(
-                        lightName + 'cone',
+                        names.cone,
                         [
                             Math.cos(light.coneOuterAngle * 0.5),
                             Math.cos(light.coneInnerAngle * 0.5),
@@ -301,14 +339,14 @@ module.exports = {
                 else
                 {
                     programManager.setUniform(
-                        lightName + 'direction',
+                        names.direction,
                         [
                             1,
                             0
                         ]
                     );
                     programManager.setUniform(
-                        lightName + 'cone',
+                        names.cone,
                         [
                             -1,
                             1,
@@ -345,14 +383,14 @@ module.exports = {
 
             for (i = 0; i < lightsCount; i++)
             {
-                lightName = 'uLights[' + i + '].';
+                names = getLightUniformNames(i);
 
-                programManager.removeUniform(lightName + 'position');
-                programManager.removeUniform(lightName + 'color');
-                programManager.removeUniform(lightName + 'intensity');
-                programManager.removeUniform(lightName + 'radius');
-                programManager.removeUniform(lightName + 'direction');
-                programManager.removeUniform(lightName + 'cone');
+                programManager.removeUniform(names.position);
+                programManager.removeUniform(names.color);
+                programManager.removeUniform(names.intensity);
+                programManager.removeUniform(names.radius);
+                programManager.removeUniform(names.direction);
+                programManager.removeUniform(names.cone);
             }
         }
     }
