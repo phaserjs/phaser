@@ -9,6 +9,7 @@ var MakeApplyAlphaDiscard = require('../shaders/additionMakers/MakeApplyAlphaDis
 var MakeApplyLighting = require('../shaders/additionMakers/MakeApplyLighting');
 var MakeDefineLights = require('../shaders/additionMakers/MakeDefineLights');
 var MakeFlatNormal = require('../shaders/additionMakers/MakeFlatNormal');
+var MakeShapeGradient = require('../shaders/additionMakers/MakeShapeGradient');
 var ShaderSourceFS = require('../shaders/Shape-frag');
 var ShaderSourceVS = require('../shaders/Shape-vert');
 var BatchHandlerTriFlat = require('./BatchHandlerTriFlat');
@@ -33,6 +34,62 @@ var BlendTints = function (tintTL, tintTR, tintBL, tintBR, u, v)
 
 //  The number of floats in a vertex.
 var VERTEX_SIZE = 26;
+
+//  The colors of each gradient are a row of this many pixels in a texture.
+//  The shader has the same number in it.
+var RAMP_WIDTH = 256;
+
+//  The texture starts with this many rows, and doubles when it is full,
+//  until it has as many as the second number.
+var RAMP_ROWS = 16;
+var RAMP_ROWS_MAX = 256;
+
+//  Writes the colors of a gradient into a row of the texture.
+//  The first pixel is the start of the gradient, and the last is its end.
+//  The colors are not premultiplied by their alpha, so that the color of a
+//  stop which can't be seen still blends into the one beside it.
+var WriteRamp = function (data, row, offsets, colors, alphas)
+{
+    var count = offsets.length;
+    var last = count - 1;
+    var stop = 0;
+    var index = row * RAMP_WIDTH * 4;
+
+    for (var i = 0; i < RAMP_WIDTH; i++)
+    {
+        var position = i / (RAMP_WIDTH - 1);
+
+        // Find the last stop which is at or before this position. Where two
+        // stops are in the same place, that is the second of them, which
+        // gives a hard edge.
+        while (stop < last && offsets[stop + 1] <= position)
+        {
+            stop++;
+        }
+
+        var colorA = colors[stop];
+        var alphaA = alphas[stop];
+        var colorB = colorA;
+        var alphaB = alphaA;
+        var mix = 0;
+
+        if (stop < last && position >= offsets[stop])
+        {
+            colorB = colors[stop + 1];
+            alphaB = alphas[stop + 1];
+            mix = (position - offsets[stop]) / (offsets[stop + 1] - offsets[stop]);
+        }
+
+        var redA = (colorA >> 16) & 0xff;
+        var greenA = (colorA >> 8) & 0xff;
+        var blueA = colorA & 0xff;
+
+        data[index++] = Math.round(redA + (((colorB >> 16) & 0xff) - redA) * mix);
+        data[index++] = Math.round(greenA + (((colorB >> 8) & 0xff) - greenA) * mix);
+        data[index++] = Math.round(blueA + ((colorB & 0xff) - blueA) * mix);
+        data[index++] = Math.round((alphaA + (alphaB - alphaA) * mix) * 255);
+    }
+};
 
 /**
  * @classdesc
@@ -65,6 +122,16 @@ var VERTEX_SIZE = 26;
  * early. Otherwise they are passed on to `BatchHandlerTriFlat`. So a
  * Graphics object which draws nothing but paths costs what it always has,
  * and one which mixes paths with circles is still drawn in one go.
+ *
+ * Shapes and triangles can be filled with a gradient, which has any number
+ * of colors along it. A linear gradient runs along a straight line, and a
+ * radial one runs outwards from a circle to a larger one around it. A shape
+ * is given a gradient as the last parameter of `batchShape`, and triangles
+ * are given one with `batchGradient`. The colors of each gradient are
+ * written to a row of one small texture, which the fragment shader reads,
+ * so shapes with different gradients are still drawn in one batch, along
+ * with everything else. The shader only has the code to read it once this
+ * node has been given a gradient to draw.
  *
  * Optionally supports dynamic lighting, in the same way as
  * `BatchHandlerTriFlat`.
@@ -134,6 +201,92 @@ var BatchHandlerShape = new Class({
          * @since 4.3.0
          */
         this._fragToContext = [ 1, 1, 0, 0 ];
+
+        /**
+         * The texture which holds the colors of the gradients this node
+         * draws. Each gradient is one row of it. It is created the first
+         * time a gradient is drawn.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#rampTexture
+         * @type {?Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper}
+         * @since 4.3.0
+         */
+        this.rampTexture = null;
+
+        /**
+         * The pixels of `rampTexture`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampData
+         * @type {?Uint8Array}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampData = null;
+
+        /**
+         * The number of rows in `rampTexture`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampHeight
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampHeight = 0;
+
+        /**
+         * The row of `rampTexture` each gradient is in, by the `key` of the gradient.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampRows
+         * @type {Object.<string, number>}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampRows = {};
+
+        /**
+         * The `key` of the gradient in each row of `rampTexture`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampKeys
+         * @type {string[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampKeys = [];
+
+        /**
+         * When each row of `rampTexture` was last asked for, as a count
+         * of the times any row has been. When the texture is full, a new
+         * gradient takes the row which has waited the longest.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampUsed
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampUsed = [];
+
+        /**
+         * The number of times a row of `rampTexture` has been asked for.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampTick
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampTick = 0;
+
+        /**
+         * Has `_rampData` changed since it was last sent to `rampTexture`?
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_rampDirty
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._rampDirty = false;
+
+        this.renderOptions.gradient = false;
+        this.nextRenderOptions.gradient = false;
     },
 
     defaultConfig: {
@@ -148,7 +301,8 @@ var BatchHandlerShape = new Class({
             MakeDefineLights(true),
             MakeFlatNormal(true),
             MakeApplyLighting(true),
-            MakeApplyAlphaDiscard(true)
+            MakeApplyAlphaDiscard(true),
+            MakeShapeGradient(true)
         ],
         indexBufferDynamic: true,
         vertexBufferLayout: {
@@ -234,6 +388,304 @@ var BatchHandlerShape = new Class({
         fragToContext[3] = (-1 - projection[13]) / projection[5];
 
         this.programManager.setUniform('uFragToContext', fragToContext);
+
+        if (this.renderOptions.gradient)
+        {
+            this.programManager.setUniform('uRampSampler', 0);
+        }
+    },
+
+    /**
+     * Compare the incoming render options against those of the current
+     * batch, and record whether they have changed. See `BatchHandlerTriFlat`.
+     *
+     * A gradient needs a shader which can read the texture its colors are
+     * in. That shader draws everything else as well, so once this node has
+     * been given a gradient, it uses that shader from then on, rather than
+     * drawing the batch and changing shader every time a gradient comes
+     * and goes.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#updateRenderOptions
+     * @since 4.3.0
+     * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
+     * @param {string} alphaStrategy - The alpha strategy for the next draw call.
+     * @param {boolean} [gradient=false] - Is the next thing to be drawn filled with a gradient?
+     */
+    updateRenderOptions: function (lighting, alphaStrategy, gradient)
+    {
+        BatchHandlerTriFlat.prototype.updateRenderOptions.call(this, lighting, alphaStrategy);
+
+        if (gradient && !this.renderOptions.gradient)
+        {
+            this.nextRenderOptions.gradient = true;
+            this._renderOptionsChanged = true;
+        }
+    },
+
+    /**
+     * Apply any pending render option changes to the shader program.
+     * See `BatchHandlerTriFlat`.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#updateShaderConfig
+     * @since 4.3.0
+     */
+    updateShaderConfig: function ()
+    {
+        BatchHandlerTriFlat.prototype.updateShaderConfig.call(this);
+
+        if (this.nextRenderOptions.gradient && !this.renderOptions.gradient)
+        {
+            this.renderOptions.gradient = true;
+
+            var addition = this.programManager.getAddition('ShapeGradient');
+
+            if (addition)
+            {
+                addition.disable = false;
+            }
+        }
+    },
+
+    /**
+     * Draw the batch. See `BatchHandlerTriFlat`.
+     *
+     * The colors of any gradients which are new since the last batch
+     * are sent to the texture first.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#run
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} drawingContext - The current drawing context.
+     */
+    run: function (drawingContext)
+    {
+        if (this._rampDirty && this.instanceCount > 0)
+        {
+            var texture = this.rampTexture;
+
+            texture.update(this._rampData, RAMP_WIDTH, this._rampHeight, false, texture.wrapS, texture.wrapT, texture.minFilter, texture.magFilter, texture.format);
+
+            this._rampDirty = false;
+        }
+
+        BatchHandlerTriFlat.prototype.run.call(this, drawingContext);
+    },
+
+    /**
+     * Returns the row of `rampTexture` which holds the colors of a gradient,
+     * as the vertical texture coordinate of the middle of the row. This is
+     * the last of the values which `batchShape` and `batchGradient` are
+     * given to describe a gradient.
+     *
+     * A gradient which hasn't been seen before is written to the next row
+     * which is free. Two gradients with the same `key` share a row.
+     * The texture has 16 rows to begin with. When they are all taken it
+     * doubles in size, up to 256 rows. After that, a new gradient takes
+     * the row of the one which was drawn longest ago.
+     *
+     * Ask for the row again every time the gradient is drawn, or at least
+     * every frame, because the row can move when the texture grows, and can
+     * be taken when it is full. The batch is drawn before either happens,
+     * so a row which has been asked for stays good until the next time this
+     * is called with a gradient which hasn't been seen before.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#getGradientRow
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
+     * @param {Phaser.Types.GameObjects.Graphics.GradientStops} stops - The colors of the gradient.
+     * @return {number} The vertical texture coordinate of the row.
+     */
+    getGradientRow: function (currentContext, stops)
+    {
+        var rows = this._rampRows;
+        var keys = this._rampKeys;
+        var used = this._rampUsed;
+        var key = stops.key;
+        var row = rows[key];
+
+        if (row === undefined)
+        {
+            row = keys.length;
+
+            if (!this.rampTexture)
+            {
+                // The first gradient this node has been given.
+                var renderer = this.manager.renderer;
+                var gl = renderer.gl;
+
+                this._rampHeight = RAMP_ROWS;
+                this._rampData = new Uint8Array(RAMP_WIDTH * RAMP_ROWS * 4);
+
+                this.rampTexture = renderer.createTexture2D(0, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.RGBA, this._rampData, RAMP_WIDTH, RAMP_ROWS, false, false, false);
+
+                this.textures = [ this.rampTexture ];
+            }
+            else if (row === this._rampHeight)
+            {
+                // Every row is taken. What is waiting in the batch has
+                // rows it was told about, so it has to be drawn first.
+                this.run(currentContext);
+
+                if (row < RAMP_ROWS_MAX)
+                {
+                    var data = new Uint8Array(RAMP_WIDTH * row * 2 * 4);
+
+                    data.set(this._rampData);
+
+                    this._rampData = data;
+                    this._rampHeight = row * 2;
+                }
+                else
+                {
+                    // Take the row which was asked for longest ago.
+                    row = 0;
+
+                    for (var i = 1; i < used.length; i++)
+                    {
+                        if (used[i] < used[row])
+                        {
+                            row = i;
+                        }
+                    }
+
+                    delete rows[keys[row]];
+                }
+            }
+
+            WriteRamp(this._rampData, row, stops.offsets, stops.colors, stops.alphas);
+
+            rows[key] = row;
+            keys[row] = key;
+
+            this._rampDirty = true;
+        }
+
+        used[row] = ++this._rampTick;
+
+        return (row + 0.5) / this._rampHeight;
+    },
+
+    /**
+     * Add triangles which are filled with a gradient to the batch.
+     *
+     * The data is composed of vertices and indexed triangles, as it is
+     * for `batch`. The triangles always go into this batch, and are never
+     * passed on to `BatchHandlerTriFlat`, which can't draw a gradient.
+     *
+     * Each vertex is given where it is in the gradient, as two values.
+     * For a linear gradient, the first value is how far along the gradient
+     * the vertex is, which is 0 at its start and 1 at its end, and can be
+     * outside those. The second isn't used. For a radial gradient, the two
+     * values are the way from the center of the gradient to the vertex, in
+     * units in which the inner and outer circles are 1 apart.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#batchGradient
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
+     * @param {number[]} indexes - The index data. Each triangle is defined by three indices into the vertices array, so the length of this should be a multiple of 3.
+     * @param {number[]} vertices - The vertices data. Each vertex is defined by an x-coordinate and a y-coordinate.
+     * @param {number[]} coords - Where each vertex is in the gradient, as two values for each vertex.
+     * @param {number} inner - The radius of the inner circle of a radial gradient, in the units of `coords`. A negative value for a linear gradient.
+     * @param {number} row - The row the colors of the gradient are in, from `getGradientRow`.
+     * @param {number} tint - The tint to multiply the gradient by, as a Uint32 value. This is white, with the alpha of the Game Object.
+     * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
+     */
+    batchGradient: function (currentContext, indexes, vertices, coords, inner, row, tint, lighting)
+    {
+        if (this.instanceCount === 0)
+        {
+            this.manager.setCurrentBatchNode(this, currentContext);
+        }
+
+        // Check render options and run the batch if they differ.
+        this.updateRenderOptions(lighting, currentContext.alphaStrategy, true);
+        if (this._renderOptionsChanged)
+        {
+            this.run(currentContext);
+            this.updateShaderConfig();
+        }
+
+        var instanceCompletion = 0;
+        var instancesPerBatch = this.instancesPerBatch;
+        var verticesPerInstance = this.verticesPerInstance;
+
+        var indexView16 = this.indexBuffer.viewU16;
+        var indexLength = indexView16.length;
+        var indexOffset16 = this.instanceCount * this.indicesPerInstance;
+
+        var vertexBuffer = this.vertexBufferLayout.buffer;
+        var vertexViewF32 = vertexBuffer.viewF32;
+        var vertexViewU32 = vertexBuffer.viewU32;
+        var vertexOffset32 = this.vertexCount * VERTEX_SIZE;
+
+        // A vertex is written to the vertex buffer the first time an index
+        // refers to it. After that, the triangles share it.
+        var passes = this._vertexPasses;
+        var slots = this._vertexSlots;
+        var passID = ++this._passID;
+        var vertexCount = this.vertexCount;
+        var instanceCount = this.instanceCount;
+        var length = indexes.length;
+
+        for (var i = 0; i < length; i++)
+        {
+            var index = indexes[i];
+
+            if (passes[index] !== passID)
+            {
+                var vertexIndex = index * 2;
+
+                // Kind 8 is a triangle which is filled with a gradient.
+                // The shader doesn't read the rest of the vertex.
+                vertexViewF32[vertexOffset32] = vertices[vertexIndex];
+                vertexViewF32[vertexOffset32 + 1] = vertices[vertexIndex + 1];
+                vertexViewF32[vertexOffset32 + 9] = 8;
+                vertexViewU32[vertexOffset32 + 14] = tint;
+                vertexViewF32[vertexOffset32 + 15] = coords[vertexIndex];
+                vertexViewF32[vertexOffset32 + 16] = coords[vertexIndex + 1];
+                vertexViewF32[vertexOffset32 + 17] = inner;
+                vertexViewF32[vertexOffset32 + 18] = row;
+
+                vertexOffset32 += VERTEX_SIZE;
+
+                passes[index] = passID;
+                slots[index] = vertexCount;
+
+                vertexCount++;
+            }
+
+            indexView16[indexOffset16++] = slots[index];
+
+            instanceCompletion++;
+            if (instanceCompletion === verticesPerInstance)
+            {
+                instanceCount++;
+                instanceCompletion = 0;
+
+                // Check whether the batch should be rendered immediately.
+                // This guarantees that none of the arrays are full above.
+                if (
+                    instanceCount === instancesPerBatch ||
+                    indexOffset16 + verticesPerInstance >= indexLength
+                )
+                {
+                    this.vertexCount = vertexCount;
+                    this.instanceCount = instanceCount;
+
+                    this.run(currentContext);
+
+                    // Now the batch is empty.
+                    // Vertices written before now can't be shared any more.
+                    passID = ++this._passID;
+                    vertexCount = 0;
+                    instanceCount = 0;
+                    indexOffset16 = 0;
+                    vertexOffset32 = 0;
+                }
+            }
+        }
+
+        this.vertexCount = vertexCount;
+        this.instanceCount = instanceCount;
     },
 
     /**
@@ -427,8 +879,9 @@ var BatchHandlerShape = new Class({
      * @param {number} [axisX=1] - The horizontal part of the direction the width of the shape lies along. The direction must have a length of 1.
      * @param {number} [axisY=0] - The vertical part of the direction the width of the shape lies along.
      * @param {boolean} [hardEdges=false] - Give the shape a hard edge, rather than smoothing it across one pixel?
+     * @param {number[]} [gradient] - A gradient to fill or stroke the shape with, in place of the tints, as eight values. The first six take a position in the space of the `matrix` to where it is in the gradient, as the values `a`, `b`, `c`, `d`, `e` and `f` of a transform matrix. The seventh and eighth are the `inner` and `row` values which `batchGradient` takes, and that method says what a position in a gradient is. The gradient is multiplied by `tintTL`, which should be white with the alpha of the Game Object.
      */
-    batchShape: function (currentContext, matrix, kind, x, y, halfWidth, halfHeight, halfStroke, radiusTL, radiusTR, radiusBR, radiusBL, tintTL, tintTR, tintBL, tintBR, lighting, axisX, axisY, hardEdges)
+    batchShape: function (currentContext, matrix, kind, x, y, halfWidth, halfHeight, halfStroke, radiusTL, radiusTR, radiusBR, radiusBL, tintTL, tintTR, tintBL, tintBR, lighting, axisX, axisY, hardEdges, gradient)
     {
         if (axisX === undefined)
         {
@@ -467,7 +920,7 @@ var BatchHandlerShape = new Class({
         }
 
         // Check render options and run the batch if they differ.
-        this.updateRenderOptions(lighting, currentContext.alphaStrategy);
+        this.updateRenderOptions(lighting, currentContext.alphaStrategy, !!gradient);
         if (this._renderOptionsChanged)
         {
             this.run(currentContext);
@@ -531,12 +984,31 @@ var BatchHandlerShape = new Class({
             vertexViewF32[offset + 6] = halfWidth;
             vertexViewF32[offset + 7] = halfHeight;
             vertexViewF32[offset + 8] = halfStroke;
-            vertexViewF32[offset + 9] = kind;
             vertexViewF32[offset + 10] = radiusTL;
             vertexViewF32[offset + 11] = radiusTR;
             vertexViewF32[offset + 12] = radiusBR;
             vertexViewF32[offset + 13] = radiusBL;
-            vertexViewU32[offset + 14] = (i === 0) ? tintTL : ((i === 1) ? tintBL : ((i === 2) ? tintBR : tintTR));
+
+            if (gradient)
+            {
+                // Where this corner is, before the matrix, and so where it
+                // is in the gradient. The shader knows a shape which has
+                // a gradient by the 8 which is added to its kind.
+                var cornerX = x + axisX * localX - axisY * localY;
+                var cornerY = y + axisY * localX + axisX * localY;
+
+                vertexViewF32[offset + 9] = kind + 8;
+                vertexViewU32[offset + 14] = tintTL;
+                vertexViewF32[offset + 15] = gradient[0] * cornerX + gradient[2] * cornerY + gradient[4];
+                vertexViewF32[offset + 16] = gradient[1] * cornerX + gradient[3] * cornerY + gradient[5];
+                vertexViewF32[offset + 17] = gradient[6];
+                vertexViewF32[offset + 18] = gradient[7];
+            }
+            else
+            {
+                vertexViewF32[offset + 9] = kind;
+                vertexViewU32[offset + 14] = (i === 0) ? tintTL : ((i === 1) ? tintBL : ((i === 2) ? tintBR : tintTR));
+            }
 
             offset += VERTEX_SIZE;
         }

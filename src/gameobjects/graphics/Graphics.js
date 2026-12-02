@@ -13,6 +13,7 @@ var GameObject = require('../GameObject');
 var DefaultGraphicsNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsNodes.js');
 var DefaultGraphicsSDFNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsSDFNodes.js');
 var GetFastValue = require('../../utils/object/GetFastValue');
+var GetGradientStops = require('./GetGradientStops');
 var GetValue = require('../../utils/object/GetValue');
 var MATH_CONST = require('../../math/const');
 var Render = require('./GraphicsRender');
@@ -549,6 +550,137 @@ var Graphics = new Class({
             Commands.GRADIENT_FILL_STYLE,
             alphaTopLeft, alphaTopRight, alphaBottomLeft, alphaBottomRight,
             topLeft, topRight, bottomLeft, bottomRight
+        );
+
+        return this;
+    },
+
+    /**
+     * Sets a linear gradient as the fill style. It is used to fill all
+     * of the shapes and paths drawn after calling this method. To go back
+     * to a single color, call `fillStyle`.
+     *
+     * The gradient runs along the straight line from `x0`, `y0` to `x1`,
+     * `y1`, with its first color at the start of the line and its last at
+     * the end. The colors run in bands, square on to the line. Before the
+     * start of the line everything is the first color, and after the end
+     * of it everything is the last.
+     *
+     * The line is in the coordinates of this Graphics object, the same as
+     * the shapes are. The gradient doesn't belong to a shape: it is a
+     * pattern which lies over the whole Graphics object, and each shape is
+     * a window on to it. So two shapes side by side share one gradient,
+     * and to give each shape a gradient of its own, call this method again
+     * before each one with a line across that shape.
+     *
+     * `stops` is the list of colors, in order. With nothing but colors in
+     * it, they are spaced evenly along the gradient:
+     *
+     * ```javascript
+     * graphics.fillLinearGradientStyle(100, 0, 500, 0, [ 0xff0000, 0xffff00, 0x00ff00 ]);
+     * graphics.fillRoundedRect(100, 100, 400, 200, 32);
+     * ```
+     *
+     * A stop can also be an object, with a `color`, an `alpha` and an
+     * `offset`, which is where it is along the gradient, from 0 to 1.
+     * All three are optional, and the two forms can be mixed. Two stops
+     * with the same offset make a hard edge:
+     *
+     * ```javascript
+     * graphics.fillLinearGradientStyle(0, 0, 0, 300, [
+     *     { color: 0x87ceeb },
+     *     { color: 0xffffff, offset: 0.6 },
+     *     { color: 0x2e8b57, offset: 0.6 },
+     *     { color: 0x145a32, alpha: 0.5 }
+     * ]);
+     * ```
+     *
+     * This works in both renderers, and with every shape and path which can
+     * be filled. If the line has no length, nothing is drawn, as with the
+     * Canvas API. The gradient moves, turns and scales with the Graphics
+     * object, and with `translateCanvas`, `scaleCanvas` and `rotateCanvas`.
+     *
+     * In WebGL the colors between the stops are 256 steps along the whole
+     * gradient, blended smoothly, so a hard edge is spread over a 256th of
+     * the length of the gradient. The colors are blended without being
+     * multiplied by their alpha first, as the Canvas API does.
+     *
+     * @method Phaser.GameObjects.Graphics#fillLinearGradientStyle
+     * @since 4.3.0
+     *
+     * @param {number} x0 - The x coordinate of the start of the gradient.
+     * @param {number} y0 - The y coordinate of the start of the gradient.
+     * @param {number} x1 - The x coordinate of the end of the gradient.
+     * @param {number} y1 - The y coordinate of the end of the gradient.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object.
+     */
+    fillLinearGradientStyle: function (x0, y0, x1, y1, stops)
+    {
+        this.commandBuffer.push(
+            Commands.LINEAR_GRADIENT_FILL_STYLE,
+            x0, y0, x1, y1,
+            GetGradientStops(stops)
+        );
+
+        return this;
+    },
+
+    /**
+     * Sets a radial gradient as the fill style. It is used to fill all
+     * of the shapes and paths drawn after calling this method. To go back
+     * to a single color, call `fillStyle`.
+     *
+     * The gradient runs outwards from a circle of `innerRadius` to a
+     * circle of `outerRadius`, both centered on `x`, `y`. Its first color
+     * is on the inner circle, and everything inside that is the first
+     * color. Its last color is on the outer circle, and everything outside
+     * that is the last color. An `innerRadius` of 0 starts the gradient at
+     * the center.
+     *
+     * ```javascript
+     * graphics.fillRadialGradientStyle(400, 300, 0, 120, [ 0xffffff, 0xffcc00, { color: 0xff6600, alpha: 0 } ]);
+     * graphics.fillCircle(400, 300, 120);
+     * ```
+     *
+     * The center and the radii are in the coordinates of this Graphics
+     * object, and the gradient lies over the whole of it, as a linear one
+     * does. See `fillLinearGradientStyle` for that, and for what `stops`
+     * can be. The center doesn't have to be the middle of the shape which
+     * is filled. Moved up and to the left of the middle of a circle, it
+     * gives the circle the highlight of a ball.
+     *
+     * This works in both renderers, and with every shape and path which can
+     * be filled. If the two radii are the same, nothing is drawn, as with
+     * the Canvas API. If `innerRadius` is the larger, the two are swapped
+     * and the colors run the other way, so the first color is still on the
+     * circle of `innerRadius`.
+     *
+     * @method Phaser.GameObjects.Graphics#fillRadialGradientStyle
+     * @since 4.3.0
+     *
+     * @param {number} x - The x coordinate of the center of the gradient.
+     * @param {number} y - The y coordinate of the center of the gradient.
+     * @param {number} innerRadius - The radius of the circle the gradient starts on.
+     * @param {number} outerRadius - The radius of the circle the gradient ends on.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order, from the inner circle to the outer one. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object.
+     */
+    fillRadialGradientStyle: function (x, y, innerRadius, outerRadius, stops)
+    {
+        innerRadius = Math.max(innerRadius, 0);
+        outerRadius = Math.max(outerRadius, 0);
+
+        var reverse = (innerRadius > outerRadius);
+
+        this.commandBuffer.push(
+            Commands.RADIAL_GRADIENT_FILL_STYLE,
+            x, y,
+            (reverse) ? outerRadius : innerRadius,
+            (reverse) ? innerRadius : outerRadius,
+            GetGradientStops(stops, reverse)
         );
 
         return this;

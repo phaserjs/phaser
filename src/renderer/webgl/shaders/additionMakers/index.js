@@ -25,6 +25,7 @@ module.exports = {
     MakeOutInverseRotation: require('./MakeOutInverseRotation'),
     MakeRotationDatum: require('./MakeRotationDatum'),
     MakeSampleNormal: require('./MakeSampleNormal'),
+    MakeShapeGradient: require('./MakeShapeGradient'),
     MakeSmoothPixelArt: require('./MakeSmoothPixelArt'),
     MakeTexCoordFrameClamp: require('./MakeTexCoordFrameClamp'),
     MakeTexCoordFrameWrap: require('./MakeTexCoordFrameWrap')

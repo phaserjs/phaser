@@ -60,6 +60,18 @@ var BatchHandlerTriFlat = new Class({
         this._emptyTextures = [];
 
         /**
+         * The textures which are bound when the batch is drawn.
+         * A batch of flat triangles has none, so this is an empty list.
+         * `BatchHandlerShape` gives it the texture which holds the colors
+         * of its gradients.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerTriFlat#textures
+         * @type {Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper[]}
+         * @since 4.3.0
+         */
+        this.textures = this._emptyTextures;
+
+        /**
          * The number of vertices currently in the batch.
          *
          * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerTriFlat#vertexCount
@@ -377,7 +389,7 @@ var BatchHandlerTriFlat = new Class({
 
             renderer.drawElements(
                 drawingContext,
-                this._emptyTextures,
+                this.textures,
                 program,
                 vao,
                 instanceCount * indicesPerInstance,

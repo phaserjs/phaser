@@ -655,4 +655,128 @@ describe('FillPath', function ()
             expect(submitter.calls[2].colors).toEqual(submitter.calls[0].colors);
         });
     });
+
+    describe('run with a gradient', function ()
+    {
+        var gradientCalls;
+
+        //  One unit of the gradient is 100 across, starting from 50.
+        var gradient = [ 0.01, 0, 0, 0.01, -0.5, 0, -1, 0.125 ];
+
+        beforeEach(function ()
+        {
+            gradientCalls = [];
+
+            submitter.batchGradient = function (drawingContext, indexes, vertices, coords, inner, row, tint, lighting)
+            {
+                var count = 0;
+
+                for (var i = 0; i < indexes.length; i++)
+                {
+                    count = Math.max(count, indexes[i] + 1);
+                }
+
+                gradientCalls.push({
+                    indexes: indexes,
+                    vertices: vertices.slice(0, count * 2),
+                    coords: coords.slice(0, count * 2),
+                    inner: inner,
+                    row: row,
+                    tint: tint,
+                    lighting: lighting
+                });
+            };
+        });
+
+        it('should give the triangles to batchGradient, and not to batch', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, undefined, gradient);
+
+            expect(submitter.calls.length).toBe(0);
+            expect(gradientCalls.length).toBe(1);
+            expect(gradientCalls[0].indexes.length).toBe(6);
+        });
+
+        it('should pass on the inner radius, the row, the first tint and the lighting', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+            var lighting = {};
+
+            instance.run({}, makeMatrix(), submitter, path, 0x80ffffff, 1, 2, 0, lighting, 3, undefined, [ 0.01, 0, 0, 0.01, 0, 0, 0.75, 0.375 ]);
+
+            expect(gradientCalls[0].inner).toBe(0.75);
+            expect(gradientCalls[0].row).toBe(0.375);
+            expect(gradientCalls[0].tint).toBe(0x80ffffff);
+            expect(gradientCalls[0].lighting).toBe(lighting);
+        });
+
+        it('should give each point where it is in the gradient', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, undefined, gradient);
+
+            var coords = gradientCalls[0].coords;
+
+            expect(coords.length).toBe(8);
+            expect(coords[0]).toBeCloseTo(-0.5);
+            expect(coords[1]).toBeCloseTo(0);
+            expect(coords[2]).toBeCloseTo(0.5);
+            expect(coords[5]).toBeCloseTo(1);
+            expect(coords[6]).toBeCloseTo(-0.5);
+            expect(coords[7]).toBeCloseTo(1);
+        });
+
+        it('should measure the gradient before the matrix', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, undefined, gradient);
+            instance.run({}, makeMatrix(3, 400, 200, 1), submitter, path, 7, 7, 7, 0, false, 7, undefined, gradient);
+
+            expect(gradientCalls[1].coords).toEqual(gradientCalls[0].coords);
+            expect(gradientCalls[1].vertices).not.toEqual(gradientCalls[0].vertices);
+            expect(gradientCalls[1].vertices[0]).toBeCloseTo(400);
+            expect(gradientCalls[1].vertices[1]).toBeCloseTo(200);
+        });
+
+        it('should use the triangles it kept when it has a cache', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+            var cache = {};
+
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, cache, gradient);
+
+            var indexes = cache.indexes;
+
+            instance.run({}, makeMatrix(2), submitter, path, 7, 7, 7, 0, false, 7, cache, gradient);
+
+            expect(cache.indexes).toBe(indexes);
+            expect(gradientCalls[1].indexes).toBe(indexes);
+            expect(gradientCalls[1].coords).toEqual(gradientCalls[0].coords);
+        });
+
+        it('should fill with the tints again when the gradient is taken away', function ()
+        {
+            var path = makePath([ 0, 0, 100, 0, 100, 100, 0, 100 ]);
+            var cache = {};
+
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, cache, gradient);
+            instance.run({}, makeMatrix(), submitter, path, 7, 7, 7, 0, false, 7, cache);
+
+            expect(gradientCalls.length).toBe(1);
+            expect(submitter.calls.length).toBe(1);
+            expect(submitter.calls[0].colors).toEqual([ 7, 7, 7, 7 ]);
+        });
+
+        it('should not fill a path of two points', function ()
+        {
+            instance.run({}, makeMatrix(), submitter, makePath([ 0, 0, 100, 0 ]), 7, 7, 7, 0, false, 7, undefined, gradient);
+
+            expect(gradientCalls[0].indexes.length).toBe(0);
+            expect(submitter.calls.length).toBe(0);
+        });
+    });
 });

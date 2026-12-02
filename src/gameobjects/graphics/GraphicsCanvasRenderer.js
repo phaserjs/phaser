@@ -7,6 +7,26 @@
 var Commands = require('./Commands');
 var SetTransform = require('../../renderer/canvas/utils/SetTransform');
 
+//  Gives a Canvas gradient the stops of a Graphics gradient, and returns it.
+var AddStops = function (gradient, stops)
+{
+    var offsets = stops.offsets;
+    var colors = stops.colors;
+    var alphas = stops.alphas;
+
+    for (var i = 0; i < offsets.length; i++)
+    {
+        var color = colors[i];
+
+        gradient.addColorStop(
+            offsets[i],
+            'rgba(' + ((color & 0xFF0000) >>> 16) + ',' + ((color & 0xFF00) >>> 8) + ',' + (color & 0xFF) + ',' + alphas[i] + ')'
+        );
+    }
+
+    return gradient;
+};
+
 /**
  * Renders this Game Object with the Canvas Renderer to the given Camera.
  * The object will not render if any of its renderFlags are set or it is being actively filtered out by the Camera.
@@ -239,6 +259,35 @@ var GraphicsCanvasRenderer = function (renderer, src, camera, parentMatrix, rend
                 break;
 
             case Commands.GRADIENT_FILL_STYLE:
+                //  Four alphas and four colors, none of which are used in Canvas
+                index += 8;
+                break;
+
+            case Commands.LINEAR_GRADIENT_FILL_STYLE:
+                ctx.fillStyle = AddStops(
+                    ctx.createLinearGradient(
+                        commandBuffer[index + 1],
+                        commandBuffer[index + 2],
+                        commandBuffer[index + 3],
+                        commandBuffer[index + 4]
+                    ),
+                    commandBuffer[index + 5]
+                );
+                index += 5;
+                break;
+
+            case Commands.RADIAL_GRADIENT_FILL_STYLE:
+                ctx.fillStyle = AddStops(
+                    ctx.createRadialGradient(
+                        commandBuffer[index + 1],
+                        commandBuffer[index + 2],
+                        commandBuffer[index + 3],
+                        commandBuffer[index + 1],
+                        commandBuffer[index + 2],
+                        commandBuffer[index + 4]
+                    ),
+                    commandBuffer[index + 5]
+                );
                 index += 5;
                 break;
 

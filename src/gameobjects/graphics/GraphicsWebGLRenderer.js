@@ -321,7 +321,7 @@ var BuildShape = function (commands, path, lastPath)
 //  Kind 3 is the slice of the circle which the arc is the edge of, or the
 //  arc itself if it is stroked. Kind 4 is the circle on the arc's side of
 //  a straight line between its ends, which is an arc filled on its own.
-var BatchArc = function (shapeNode, currentContext, matrix, kind, halfStroke, tint, lighting, hardEdges)
+var BatchArc = function (shapeNode, currentContext, matrix, kind, halfStroke, tint, lighting, hardEdges, gradient)
 {
     var middle = shape.start + shape.sweep / 2;
     var half = Math.abs(shape.sweep) / 2;
@@ -345,7 +345,8 @@ var BatchArc = function (shapeNode, currentContext, matrix, kind, halfStroke, ti
         tint.BR,
         lighting,
         1, 0,
-        hardEdges
+        hardEdges,
+        gradient
     );
 };
 
@@ -582,6 +583,46 @@ var MatchStrokeRect = function (commands, index, lineWidth, out)
     return false;
 };
 
+//  The gradient which shapes are being filled with, as the eight values
+//  which `BatchHandlerShape.batchShape` takes. The first six take a position
+//  in the Graphics object to where it is in the gradient.
+var gradientValues = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+
+//  A rectangle or a triangle which is filled with a gradient.
+var gradientIndexes = [ 0, 1, 2, 2, 3, 0 ];
+var gradientTriangle = [ 0, 1, 2 ];
+var gradientVertices = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+var gradientCoords = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+
+//  Fills a rectangle or a triangle with a gradient. `points` is the x and y
+//  of each of its corners, in the Graphics object.
+var BatchGradient = function (node, currentContext, matrix, points, count, gradient, tint, lighting)
+{
+    for (var i = 0; i < count * 2; i += 2)
+    {
+        var x = points[i];
+        var y = points[i + 1];
+
+        gradientVertices[i] = matrix.getX(x, y);
+        gradientVertices[i + 1] = matrix.getY(x, y);
+        gradientCoords[i] = gradient[0] * x + gradient[2] * y + gradient[4];
+        gradientCoords[i + 1] = gradient[1] * x + gradient[3] * y + gradient[5];
+    }
+
+    node.batchGradient(
+        currentContext,
+        (count === 4) ? gradientIndexes : gradientTriangle,
+        gradientVertices,
+        gradientCoords,
+        gradient[6],
+        gradient[7],
+        tint,
+        lighting
+    );
+};
+
+var gradientPoints = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+
 var matrixStack = [];
 var tempMatrix = new TransformMatrix();
 var renderMatrix = new TransformMatrix();
@@ -655,6 +696,13 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
     //  How long the point of a join may be. A path can be given its own.
     var miterLimit = src.defaultMiterLimit;
+
+    //  The gradient which shapes are filled with, if there is one, and the
+    //  node which draws it. A gradient which has no length draws nothing.
+    var fillGradient = null;
+    var fillNothing = false;
+    var gradientNode = null;
+    var gradientStops, gradientScale;
 
     var cmd;
     var end, points, halfStroke;
@@ -786,6 +834,11 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.FILL_PATH:
             {
+                if (fillNothing)
+                {
+                    break;
+                }
+
                 calcMatrix.multiply(currentMatrix, renderMatrix);
 
                 if (shape.type === SHAPE_ARC)
@@ -795,7 +848,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     // between its ends.
                     if (shape.sweep !== 0)
                     {
-                        BatchArc(shapeNode, currentContext, renderMatrix, (shape.fromCenter || shape.toCenter) ? 3 : 4, 0, fillTint, lighting, hardEdges);
+                        BatchArc(shapeNode, currentContext, renderMatrix, (shape.fromCenter || shape.toCenter) ? 3 : 4, 0, fillTint, lighting, hardEdges, fillGradient);
                     }
                     break;
                 }
@@ -823,7 +876,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                             fillTint.BR,
                             lighting,
                             1, 0,
-                            hardEdges
+                            hardEdges,
+                            fillGradient
                         );
                         break;
                     }
@@ -851,7 +905,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     (customRenderNodes.FillPath || defaultRenderNodes.FillPath).run(
                         currentContext,
                         renderMatrix,
-                        submitterNode,
+                        (fillGradient) ? gradientNode : submitterNode,
                         path[pathIndex].getPoints(),
                         fillTint.TL,
                         fillTint.TR,
@@ -859,7 +913,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         pathDetailThreshold,
                         lighting,
                         (shapeNode) ? fillTint.BR : undefined,
-                        fillPathEntry
+                        fillPathEntry,
+                        fillGradient || undefined
                     );
                 }
                 break;
@@ -1009,11 +1064,87 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 fillTint.TR = fillTintColor;
                 fillTint.BL = fillTintColor;
                 fillTint.BR = fillTintColor;
+                fillGradient = null;
+                fillNothing = false;
+                break;
+            }
+
+            case Commands.LINEAR_GRADIENT_FILL_STYLE:
+            case Commands.RADIAL_GRADIENT_FILL_STYLE:
+            {
+                x = commands[++cmdIndex];
+                y = commands[++cmdIndex];
+
+                var gradientA = commands[++cmdIndex];
+                var gradientB = commands[++cmdIndex];
+
+                gradientStops = commands[++cmdIndex];
+
+                // The gradient is multiplied by white, with the alpha of this object.
+                fillTintColor = getTint(0xffffff, alpha);
+                fillTint.TL = fillTintColor;
+                fillTint.TR = fillTintColor;
+                fillTint.BL = fillTintColor;
+                fillTint.BR = fillTintColor;
+
+                fillGradient = gradientValues;
+                fillNothing = false;
+
+                if (cmd === Commands.LINEAR_GRADIENT_FILL_STYLE)
+                {
+                    // How far along the line a position is: 0 at the start
+                    // of the line and 1 at the end of it.
+                    gradientA -= x;
+                    gradientB -= y;
+                    gradientScale = gradientA * gradientA + gradientB * gradientB;
+
+                    fillGradient[0] = gradientA / gradientScale;
+                    fillGradient[1] = 0;
+                    fillGradient[2] = gradientB / gradientScale;
+                    fillGradient[3] = 0;
+                    fillGradient[4] = -(x * gradientA + y * gradientB) / gradientScale;
+                    fillGradient[5] = 0;
+                    fillGradient[6] = -1;
+                }
+                else
+                {
+                    // The way from the center to a position, in units
+                    // in which the two circles are 1 apart.
+                    gradientScale = gradientB - gradientA;
+
+                    fillGradient[0] = 1 / gradientScale;
+                    fillGradient[1] = 0;
+                    fillGradient[2] = 0;
+                    fillGradient[3] = 1 / gradientScale;
+                    fillGradient[4] = -x / gradientScale;
+                    fillGradient[5] = -y / gradientScale;
+                    fillGradient[6] = gradientA / gradientScale;
+                }
+
+                if (!(gradientScale > 0 && gradientScale < Infinity))
+                {
+                    // A gradient with no length draws nothing, as in Canvas.
+                    fillGradient = null;
+                    fillNothing = true;
+                    break;
+                }
+
+                if (!gradientNode)
+                {
+                    // The Submitter draws gradients if it can. If not,
+                    // they are drawn by the node which draws shapes.
+                    gradientNode = (submitterNode.batchGradient) ? submitterNode : renderer.renderNodes.getNode('BatchHandlerShape');
+                }
+
+                fillGradient[7] = gradientNode.getGradientRow(currentContext, gradientStops);
                 break;
             }
 
             case Commands.GRADIENT_FILL_STYLE:
             {
+                fillGradient = null;
+                fillNothing = false;
+
                 var alphaTL = commands[++cmdIndex] * alpha;
                 var alphaTR = commands[++cmdIndex] * alpha;
                 var alphaBL = commands[++cmdIndex] * alpha;
@@ -1106,7 +1237,34 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.FILL_RECT:
             {
+                if (fillNothing)
+                {
+                    cmdIndex += 4;
+                    break;
+                }
+
                 calcMatrix.multiply(currentMatrix, renderMatrix);
+
+                if (fillGradient)
+                {
+                    x = commands[++cmdIndex];
+                    y = commands[++cmdIndex];
+
+                    var rectRight = x + commands[++cmdIndex];
+                    var rectBottom = y + commands[++cmdIndex];
+
+                    gradientPoints[0] = x;
+                    gradientPoints[1] = y;
+                    gradientPoints[2] = x;
+                    gradientPoints[3] = rectBottom;
+                    gradientPoints[4] = rectRight;
+                    gradientPoints[5] = rectBottom;
+                    gradientPoints[6] = rectRight;
+                    gradientPoints[7] = y;
+
+                    BatchGradient(gradientNode, currentContext, renderMatrix, gradientPoints, 4, fillGradient, fillTint.TL, lighting);
+                    break;
+                }
 
                 (customRenderNodes.FillRect || defaultRenderNodes.FillRect).run(
                     currentContext,
@@ -1128,7 +1286,24 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.FILL_TRIANGLE:
             {
+                if (fillNothing)
+                {
+                    cmdIndex += 6;
+                    break;
+                }
+
                 calcMatrix.multiply(currentMatrix, renderMatrix);
+
+                if (fillGradient)
+                {
+                    for (pathIndex = 0; pathIndex < 6; pathIndex++)
+                    {
+                        gradientPoints[pathIndex] = commands[++cmdIndex];
+                    }
+
+                    BatchGradient(gradientNode, currentContext, renderMatrix, gradientPoints, 3, fillGradient, fillTint.TL, lighting);
+                    break;
+                }
 
                 (customRenderNodes.FillTri || defaultRenderNodes.FillTri).run(
                     currentContext,

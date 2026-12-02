@@ -78,6 +78,17 @@ var FillPath = new Class({
          * @since 4.3.0
          */
         this._colors = [];
+
+        /**
+         * Where each point of the path being filled is in the gradient it
+         * is filled with. It is used again for every path, as `_vertices` is.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.FillPath#_coords
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._coords = [];
     },
 
     /**
@@ -96,16 +107,17 @@ var FillPath = new Class({
      * @param {boolean} lighting - Whether to apply lighting effects to the path.
      * @param {number} [tintBR] - The bottom-right tint color. When this is given, the four tints are those of the corners of the bounds of the path, and blend smoothly across the whole of it. When it is left out, the first three tints are given to the corners of each triangle in turn.
      * @param {object} [cache] - An object to keep the triangles of this path in, so they can be used again the next time it is filled. Give the same object every time the same path is filled, and a different one for every other path. It can start out empty. This node checks every point of the path against the ones the triangles were made from, so nothing needs to be done to the object when the path changes. When this is left out, the triangles are worked out every time. See `runCached` for how the `detail` threshold is applied when this is given. Added in 4.3.0.
+     * @param {number[]} [gradient] - A gradient to fill the path with, in place of the tints, as the eight values which `BatchHandlerShape.batchShape` takes. The Submitter must have a `batchGradient` method, as `BatchHandlerShape` does. The gradient is multiplied by `tintTL`, which should be white with the alpha of the Game Object. Added in 4.3.0.
      */
-    run: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache)
+    run: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache, gradient)
     {
         this.onRunBegin(drawingContext);
 
         if (detail === undefined) { detail = 0; }
 
-        if (cache)
+        if (cache || gradient)
         {
-            this.runCached(drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache);
+            this.runCached(drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache || {}, gradient);
 
             this.onRunEnd(drawingContext);
 
@@ -299,8 +311,9 @@ var FillPath = new Class({
      * @param {boolean} lighting - Whether to apply lighting effects to the path.
      * @param {number} tintBR - The bottom-right tint color, or `undefined`. See `run`.
      * @param {object} cache - The object to keep the triangles of this path in. See `run`.
+     * @param {number[]} [gradient] - A gradient to fill the path with, in place of the tints. See `run`.
      */
-    runCached: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache)
+    runCached: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR, cache, gradient)
     {
         var length = path.length;
         var index, point, x, y;
@@ -423,6 +436,26 @@ var FillPath = new Class({
 
             vertices[index] = currentMatrix.getX(x, y);
             vertices[index + 1] = currentMatrix.getY(x, y);
+        }
+
+        if (gradient)
+        {
+            // Each point is given where it is in the gradient, which is
+            // worked out from where it is in the path, not on screen.
+            var coords = this._coords;
+
+            for (index = 0; index < count; index += 2)
+            {
+                x = points[index];
+                y = points[index + 1];
+
+                coords[index] = gradient[0] * x + gradient[2] * y + gradient[4];
+                coords[index + 1] = gradient[1] * x + gradient[3] * y + gradient[5];
+            }
+
+            submitterNode.batchGradient(drawingContext, indexes, vertices, coords, gradient[6], gradient[7], tintTL, lighting);
+
+            return;
         }
 
         var colors;

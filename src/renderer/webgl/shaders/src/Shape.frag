@@ -16,6 +16,11 @@ uniform vec2 uResolution;
 uniform float uEdgeSoftness;
 uniform vec4 uFragToContext;
 
+#ifdef FEATURE_GRADIENT
+// The colors of every gradient in the batch. Each one is a row.
+uniform sampler2D uRampSampler;
+#endif
+
 varying vec4 outTint;
 varying vec4 outLocal;
 varying vec4 outShape;
@@ -243,9 +248,20 @@ bool lineBefore (vec2 pos, vec2 from, vec2 joint, vec2 to, vec3 metric)
 void main ()
 {
     float inside = 1.0;
+    float kind = outShape.w;
+
+#ifdef FEATURE_GRADIENT
+    // A shape which is filled with a gradient has 8 added to its kind.
+    bool gradient = (kind > 7.5);
+
+    if (gradient)
+    {
+        kind -= 8.0;
+    }
+#endif
 
     // Kind 0 is a plain triangle, which is filled all the way across.
-    if (outShape.w > 4.5)
+    if (kind > 4.5)
     {
         // Kind 5 is one line of a stroked path. Its vertex is laid out differently.
         // xy is half the length of the line, and half its width.
@@ -284,7 +300,7 @@ void main ()
             discard;
         }
     }
-    else if (outShape.w > 0.5)
+    else if (kind > 0.5)
     {
         vec2 p = outLocal.xy;
         vec2 pixel = outLocal.zw * uEdgeSoftness;
@@ -294,11 +310,11 @@ void main ()
         vec2 far;
         float dist;
 
-        if (outShape.w < 1.5)
+        if (kind < 1.5)
         {
             dist = boxDistance(p, halfSize, outRadii, normal);
         }
-        else if (outShape.w < 2.5)
+        else if (kind < 2.5)
         {
             dist = ellipseDistance(p, halfSize, halfStroke + 2.0 * max(pixel.x, pixel.y), normal, far);
         }
@@ -323,7 +339,7 @@ void main ()
             inside = coverage(dist, pixelAcross);
         }
 
-        if (outShape.w > 3.5)
+        if (kind > 3.5)
         {
             // Kind 4 is the part of a circle on one side of a straight line,
             // which joins the two ends of an arc.
@@ -333,14 +349,14 @@ void main ()
                 -outRadii.z
             );
         }
-        else if (outShape.w > 2.5)
+        else if (kind > 2.5)
         {
             // Kind 3 is the part of a circle inside a wedge. It is a slice
             // of pie when it is filled, and an arc when it is stroked.
             // The sides of the wedge meet the circle square on.
             inside *= wedgeCoverage(p, outRadii, pixel);
         }
-        else if (outShape.w > 1.5 && halfStroke <= 0.0)
+        else if (kind > 1.5 && halfStroke <= 0.0)
         {
             // An ellipse which is thinner than a pixel has both of its
             // edges in it, so the pixel is only covered between them.
@@ -363,7 +379,25 @@ void main ()
         }
     }
 
-    vec4 fragColor = outTint * inside;
+    vec4 fill = outTint;
+
+#ifdef FEATURE_GRADIENT
+    if (gradient)
+    {
+        // How far along the gradient this pixel is. A linear gradient is
+        // given that as x, and has a negative z. A radial one is given the
+        // way from its center as xy, in which its two circles are 1 apart,
+        // and the radius of the inner one as z.
+        float along = (outLineA.z < 0.0) ? outLineA.x : length(outLineA.xy) - outLineA.z;
+
+        // The row is 256 colors, and the first and last are its two ends.
+        vec4 ramp = texture2D(uRampSampler, vec2((clamp(along, 0.0, 1.0) * 255.0 + 0.5) / 256.0, outLineA.w));
+
+        fill = vec4(ramp.rgb * ramp.a, ramp.a) * outTint;
+    }
+#endif
+
+    vec4 fragColor = fill * inside;
 
     #pragma phaserTemplate(fragmentProcess)
 
