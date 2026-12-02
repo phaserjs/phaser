@@ -416,6 +416,8 @@ var Graphics = new Class({
             lineWidth, alpha, topLeft, topRight, bottomLeft, bottomRight
         );
 
+        this._lineWidth = lineWidth;
+
         return this;
     },
 
