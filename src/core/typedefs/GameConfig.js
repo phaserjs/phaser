@@ -24,6 +24,7 @@
  * @property {Phaser.Types.Core.DOMContainerConfig} [dom] - The DOM Container configuration object.
  * @property {Phaser.Types.Core.FPSConfig} [fps] - Game loop configuration.
  * @property {Phaser.Types.Core.RenderConfig} [render] - Game renderer configuration.
+ * @property {Phaser.Types.Core.FiltersConfig} [filters] - Filters configuration.
  * @property {Phaser.Types.Core.CallbacksConfig} [callbacks] - Optional callbacks to run before or after game boot.
  * @property {Phaser.Types.Core.LoaderConfig} [loader] - Loader configuration.
  * @property {Phaser.Types.Core.ImagesConfig} [images] - Images configuration.
