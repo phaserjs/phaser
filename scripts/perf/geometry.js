@@ -137,9 +137,24 @@ function track (gl, describe)
         state.hash ^= value;
     };
 
-    var addProgramState = function ()
+    //  Two draw calls in a row, with the same program, the same uniform values and no
+    //  other call between them, draw the same thing as one call with all of the vertices.
+    //  So a draw call is only added to the hash when something has changed since the last one,
+    //  and a build that splits its batches in different places still matches.
+    var lastDraw = null;
+
+    var addDraw = function (name, mode)
     {
-        addText('program(' + (program ? program.id + ',' + (program.uniformState ? program.uniformState.hash : 0) : 0) + ')');
+        var key = name + '(' + mode + ',' + (program ? program.id + ',' + (program.uniformState ? program.uniformState.hash : 0) : 0) + ')';
+
+        if (key !== lastDraw)
+        {
+            addText(key);
+
+            lastDraw = key;
+        }
+
+        draws++;
     };
 
     var boundBuffer = function (target)
@@ -244,10 +259,7 @@ function track (gl, describe)
 
             var elements = vao.elements;
 
-            addText('drawElements(' + mode + ',' + count + ')');
-            addProgramState();
-
-            draws++;
+            addDraw('drawElements', mode);
 
             if (!elements || !elements.data) { return; }
 
@@ -268,10 +280,7 @@ function track (gl, describe)
         {
             if (!active) { return; }
 
-            addText('drawArrays(' + mode + ',' + count + ')');
-            addProgramState();
-
-            draws++;
+            addDraw('drawArrays', mode);
 
             for (var i = 0; i < count; i++) { addVertex(first + i); }
         }
@@ -295,6 +304,8 @@ function track (gl, describe)
                 for (var i = 0; i < arguments.length; i++) { args.push(describe(arguments[i])); }
 
                 addText(key + '(' + args.join(',') + ')');
+
+                lastDraw = null;
             }
 
             return fn.apply(gl, arguments);
@@ -328,6 +339,7 @@ function track (gl, describe)
             vertices = 0;
             uploadBytes = 0;
             uniformCalls = 0;
+            lastDraw = null;
         },
 
         stop: function ()

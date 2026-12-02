@@ -128,6 +128,19 @@
         }));
     }
 
+    //  Turns a flat list of x, y values into a list of points.
+    function toPoints (values)
+    {
+        var points = [];
+
+        for (var i = 0; i < values.length; i += 2)
+        {
+            points.push({ x: values[i], y: values[i + 1] });
+        }
+
+        return points;
+    }
+
     function placeImages (scene, rnd, count, keyFn, each)
     {
         var list = [];
@@ -339,6 +352,97 @@
                     graphics.strokeCircle(x, y, 12);
 
                     graphics.lineBetween(x, y, x + 30, y + 20);
+                }
+            }
+        },
+
+        'graphics-paths': {
+            title: 'A Graphics object redrawn every frame with every kind of path, fill and stroke',
+            create: function (scene)
+            {
+                return scene.add.graphics();
+            },
+            update: function (scene, graphics, frame)
+            {
+                graphics.clear();
+
+                for (var i = 0; i < 150; i++)
+                {
+                    var x = (i * 53 + frame * 3) % W;
+                    var y = (i * 97) % H;
+                    var color = (i * 4391) & 0xffffff;
+
+                    //  Thick closed strokes, which join their segments.
+                    graphics.lineStyle(6, color, 0.9);
+                    graphics.strokeCircle(x, y, 20);
+                    graphics.lineStyle(4, 0xffffff, 1);
+                    graphics.strokeRect(x - 30, y - 30, 60, 40);
+
+                    //  Triangles.
+                    graphics.fillStyle(color, 0.8);
+                    graphics.fillTriangle(x, y - 20, x + 20, y + 20, x - 20, y + 20);
+                    graphics.lineStyle(3, 0x00ff00, 1);
+                    graphics.strokeTriangle(x, y - 24, x + 24, y + 24, x - 24, y + 24);
+
+                    //  Polygons, which are triangulated.
+                    var points = [ x, y, x + 30, y + 5, x + 22, y + 28, x + 8, y + 16, x - 14, y + 30 ];
+
+                    graphics.fillPoints(toPoints(points), true);
+                    graphics.lineStyle(1, 0xff00ff, 1);
+                    graphics.strokePoints(toPoints(points), false);
+                    graphics.lineStyle(5, 0xffff00, 0.5);
+                    graphics.strokePoints(toPoints(points), true, true);
+
+                    //  Gradients.
+                    graphics.fillGradientStyle(0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 1);
+                    graphics.fillRect(x + 20, y - 40, 24, 18);
+                    graphics.lineGradientStyle(4, 0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 1);
+                    graphics.lineBetween(x - 40, y, x + 40, y + 10);
+
+                    //  A path built by hand, filled and stroked, with the transform changed.
+                    graphics.save();
+                    graphics.translateCanvas(x, y);
+                    graphics.rotateCanvas(i * 0.1 + frame * 0.01);
+                    graphics.scaleCanvas(1.5, 0.75);
+                    graphics.fillStyle(color ^ 0xffffff, 1);
+                    graphics.lineStyle(3, 0x000000, 1);
+                    graphics.beginPath();
+                    graphics.moveTo(-20, -10);
+                    graphics.lineTo(20, -10);
+                    graphics.arc(20, 0, 10, -Math.PI / 2, Math.PI / 2);
+                    graphics.lineTo(-20, 10);
+                    graphics.closePath();
+                    graphics.fillPath();
+                    graphics.strokePath();
+                    graphics.restore();
+
+                    //  Shapes made from arcs.
+                    graphics.fillStyle(0x3366ff, 1);
+                    graphics.fillRoundedRect(x - 60, y + 30, 50, 24, 8);
+                    graphics.lineStyle(2, 0xffffff, 1);
+                    graphics.strokeRoundedRect(x - 60, y + 30, 50, 24, 8);
+                    graphics.fillEllipse(x + 50, y + 40, 40, 20);
+                    graphics.strokeEllipse(x + 50, y + 40, 44, 24);
+                    graphics.slice(x, y + 60, 18, 0.3, 4.2, false);
+                    graphics.fillPath();
+                }
+            }
+        },
+
+        'shapes-stroked': {
+            title: '2,400 Shape objects of every kind, filled and stroked',
+            create: function (scene, rnd)
+            {
+                for (var i = 0; i < 300; i++)
+                {
+                    scene.add.rectangle(rnd() * W, rnd() * H, 24, 16, (rnd() * 0xffffff) | 0).setStrokeStyle(3, 0xffffff, 0.9);
+                    scene.add.circle(rnd() * W, rnd() * H, 10, (rnd() * 0xffffff) | 0).setStrokeStyle(4, 0x000000, 1);
+                    scene.add.star(rnd() * W, rnd() * H, 5, 6, 12, (rnd() * 0xffffff) | 0).setStrokeStyle(2, 0xffff00, 1);
+                    scene.add.ellipse(rnd() * W, rnd() * H, 30, 16, (rnd() * 0xffffff) | 0).setStrokeStyle(1, 0xffffff, 1);
+                    scene.add.triangle(rnd() * W, rnd() * H, 0, 20, 12, 0, 24, 20, (rnd() * 0xffffff) | 0).setStrokeStyle(3, 0x00ffff, 1);
+                    scene.add.polygon(rnd() * W, rnd() * H, [ 0, 0, 30, 5, 22, 28, 8, 16, -14, 30 ], (rnd() * 0xffffff) | 0).setStrokeStyle(5, 0xff00ff, 0.6);
+                    scene.add.line(rnd() * W, rnd() * H, 0, 0, 40, 20, (rnd() * 0xffffff) | 0).setLineWidth(3, 1);
+                    scene.add.arc(rnd() * W, rnd() * H, 14, 30, 260, false, (rnd() * 0xffffff) | 0).setStrokeStyle(3, 0xffffff, 1).setRotation(rnd() * 6);
                 }
             }
         },
