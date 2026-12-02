@@ -20,8 +20,8 @@
  * @since 3.0.0
  *
  * @param {Phaser.Input.Pointer} pointer - The Pointer responsible for triggering this event.
- * @param {number} dragX - The x coordinate where the Pointer stopped dragging the Game Object, in world space.
- * @param {number} dragY - The y coordinate where the Pointer stopped dragging the Game Object, in world space.
+ * @param {number} dragX - The x position of the Pointer relative to the origin of the Game Object, in the local space of the Game Object. This is not a position for the Game Object, unlike the `drag` event. It is taken from the last time the Pointer was over the Game Object, which may not be where it was released.
+ * @param {number} dragY - The y position of the Pointer relative to the origin of the Game Object, in the local space of the Game Object. This is not a position for the Game Object, unlike the `drag` event. It is taken from the last time the Pointer was over the Game Object, which may not be where it was released.
  * @param {boolean} dropped - Whether the Game Object was dropped onto a target.
  */
 module.exports = 'dragend';

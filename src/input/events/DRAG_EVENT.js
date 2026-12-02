@@ -21,7 +21,7 @@
  *
  * @param {Phaser.Input.Pointer} pointer - The Pointer responsible for triggering this event.
  * @param {Phaser.GameObjects.GameObject} gameObject - The interactive Game Object that this pointer is dragging.
- * @param {number} dragX - The x coordinate where the Pointer is currently dragging the Game Object, in world space.
- * @param {number} dragY - The y coordinate where the Pointer is currently dragging the Game Object, in world space.
+ * @param {number} dragX - The x position to move the Game Object to so it follows the Pointer. If the Game Object is in a Container, this is in the local space of the Container, otherwise it is in world space.
+ * @param {number} dragY - The y position to move the Game Object to so it follows the Pointer. If the Game Object is in a Container, this is in the local space of the Container, otherwise it is in world space.
  */
 module.exports = 'drag';
