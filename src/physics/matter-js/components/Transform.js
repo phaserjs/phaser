@@ -5,6 +5,7 @@
  */
 
 var Body = require('../lib/body/Body');
+var Vertices = require('../lib/geometry/Vertices');
 var MATH_CONST = require('../../../math/const');
 var WrapAngle = require('../../../math/angle/Wrap');
 var WrapAngleDegrees = require('../../../math/angle/WrapDegrees');
@@ -268,14 +269,53 @@ var Transform = {
      * Setting fixed rotation sets the Body inertia to Infinity, which stops it
      * from being able to rotate when forces are applied to it.
      *
+     * Call this method with `false` to let the Body rotate again. Its inertia is then
+     * calculated from its shape and mass, as Matter does when a Body is created. If you
+     * had given the Body a custom inertia, call `setInertia` again to restore it.
+     *
      * @method Phaser.Physics.Matter.Components.Transform#setFixedRotation
      * @since 3.0.0
      *
+     * @param {boolean} [value=true] - `true` to stop the Body from rotating, or `false` to let it rotate again.
+     *
      * @return {this} This Game Object instance.
      */
-    setFixedRotation: function ()
+    setFixedRotation: function (value)
     {
-        Body.setInertia(this.body, Infinity);
+        if (value === undefined) { value = true; }
+
+        var body = this.body;
+
+        if (value)
+        {
+            Body.setInertia(body, Infinity);
+        }
+        else if (body.inertia === Infinity && !body.isStatic)
+        {
+            var inertia;
+
+            if (body.parts.length > 1)
+            {
+                //  A compound Body gets its inertia from its parts
+                inertia = Body._totalProperties(body).inertia;
+            }
+            else
+            {
+                //  The inertia is calculated with the vertices centered on the Body position
+                var vertices = body.vertices;
+                var position = body.position;
+                var centered = [];
+
+                for (var i = 0; i < vertices.length; i++)
+                {
+                    centered.push({ x: vertices[i].x - position.x, y: vertices[i].y - position.y });
+                }
+
+                inertia = Body._inertiaScale * Vertices.inertia(centered, body.mass);
+            }
+
+            Body.setInertia(body, inertia);
+        }
 
         return this;
     },

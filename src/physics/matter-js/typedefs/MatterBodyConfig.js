@@ -27,6 +27,7 @@
  * @property {number} [circleRadius=0] - The radius of this body if a circle.
  * @property {number} [mass=0] - A `Number` that defines the mass of the body, although it may be more appropriate to specify the `density` property instead. If you modify this value, you must also modify the `body.inverseMass` property (`1 / mass`).
  * @property {number} [inverseMass=0] - A `Number` that defines the inverse mass of the body (`1 / mass`). If you modify this value, you must also modify the `body.mass` property.
+ * @property {number} [inertia] - A `Number` that defines the moment of inertia of the body, which is how hard it is to rotate. If not set, it is calculated from the shape and mass of the body. Set it to `Infinity` to stop the body from rotating, as `setFixedRotation` does.
  * @property {Phaser.Types.Math.Vector2Like} [scale] - A `Vector` that specifies the initial scale of the body.
  * @property {Phaser.Types.Math.Vector2Like} [gravityScale] - A `Vector` that scales the influence of World gravity when applied to this body.
  * @property {boolean} [ignoreGravity=false] - A boolean that toggles if this body should ignore world gravity or not.

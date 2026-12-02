@@ -8,7 +8,7 @@ var Body = require('../lib/body/Body');
 var Vector2 = require('../../../math/Vector2');
 
 /**
- * Allows accessing the mass, density, and center of mass of a Matter-enabled Game Object. Should be used as a mixin and not directly.
+ * Allows accessing the mass, density, inertia, and center of mass of a Matter-enabled Game Object. Should be used as a mixin and not directly.
  *
  * @namespace Phaser.Physics.Matter.Components.Mass
  * @since 3.0.0
@@ -45,6 +45,28 @@ var Mass = {
     setDensity: function (value)
     {
         Body.setDensity(this.body, value);
+
+        return this;
+    },
+
+    /**
+     * Sets the moment of inertia of the Game Object's Matter Body. This is how hard it is to
+     * rotate the Body: the higher the value, the less it rotates when forces are applied to it.
+     *
+     * Matter calculates the inertia from the shape and mass of a Body when it is created, and
+     * changes it when you change the mass or density. A value of `Infinity` stops the Body from
+     * rotating, which is what `setFixedRotation` does.
+     *
+     * @method Phaser.Physics.Matter.Components.Mass#setInertia
+     * @since 4.3.0
+     *
+     * @param {number} value - The new moment of inertia of the body.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setInertia: function (value)
+    {
+        Body.setInertia(this.body, value);
 
         return this;
     },
