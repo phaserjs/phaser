@@ -72,6 +72,7 @@ var Render = require('./GraphicsRender');
  *
  * @extends Phaser.GameObjects.Components.AlphaSingle
  * @extends Phaser.GameObjects.Components.BlendMode
+ * @extends Phaser.GameObjects.Components.CleanAlpha
  * @extends Phaser.GameObjects.Components.Depth
  * @extends Phaser.GameObjects.Components.Lighting
  * @extends Phaser.GameObjects.Components.Mask
@@ -90,6 +91,7 @@ var Graphics = new Class({
     Mixins: [
         Components.AlphaSingle,
         Components.BlendMode,
+        Components.CleanAlpha,
         Components.Depth,
         Components.Lighting,
         Components.Mask,
@@ -331,6 +333,11 @@ var Graphics = new Class({
          * @since 4.3.0
          */
         this.hardEdges = GetValue(options, 'hardEdges', false);
+
+        if (GetValue(options, 'cleanAlpha', false))
+        {
+            this.cleanAlpha = true;
+        }
 
         this.lineStyle(1, 0, 0);
         this.fillStyle(0, 0);

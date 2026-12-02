@@ -33,6 +33,7 @@ var Line = require('../../geom/line/Line');
  *
  * @extends Phaser.GameObjects.Components.AlphaSingle
  * @extends Phaser.GameObjects.Components.BlendMode
+ * @extends Phaser.GameObjects.Components.CleanAlpha
  * @extends Phaser.GameObjects.Components.Depth
  * @extends Phaser.GameObjects.Components.GetBounds
  * @extends Phaser.GameObjects.Components.Mask
@@ -53,6 +54,7 @@ var Shape = new Class({
     Mixins: [
         Components.AlphaSingle,
         Components.BlendMode,
+        Components.CleanAlpha,
         Components.Depth,
         Components.GetBounds,
         Components.Lighting,
