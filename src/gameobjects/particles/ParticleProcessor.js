@@ -20,8 +20,8 @@ var Class = require('../../utils/Class');
  * @constructor
  * @since 3.60.0
  *
- * @param {number} [x=0] - The x coordinate of the Particle Processor, in world space.
- * @param {number} [y=0] - The y coordinate of the Particle Processor, in world space.
+ * @param {number} [x=0] - The x coordinate of the Particle Processor, relative to the Particle Emitter, as the particles are.
+ * @param {number} [y=0] - The y coordinate of the Particle Processor, relative to the Particle Emitter, as the particles are.
  * @param {boolean} [active=true] - The active state of this Particle Processor.
  */
 var ParticleProcessor = new Class({
@@ -46,7 +46,7 @@ var ParticleProcessor = new Class({
         this.emitter;
 
         /**
-         * The x coordinate of the Particle Processor, in world space.
+         * The x coordinate of the Particle Processor, relative to the Particle Emitter, as the particles are.
          *
          * @name Phaser.GameObjects.Particles.ParticleProcessor#x
          * @type {number}
@@ -55,7 +55,7 @@ var ParticleProcessor = new Class({
         this.x = x;
 
         /**
-         * The y coordinate of the Particle Processor, in world space.
+         * The y coordinate of the Particle Processor, relative to the Particle Emitter, as the particles are.
          *
          * @name Phaser.GameObjects.Particles.ParticleProcessor#y
          * @type {number}
