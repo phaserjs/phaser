@@ -752,4 +752,99 @@ describe('Phaser.Input.Pointer', function ()
             expect(pointer.time).toBe(9999);
         });
     });
+
+    describe('when the mouse is locked', function ()
+    {
+        var InputManager = require('../../src/input/InputManager');
+        var pointer;
+
+        //  The browser keeps the position of the mouse events where it was when the lock began.
+        function mouseEvent (pageX, pageY, movementX, movementY)
+        {
+            return { pageX: pageX, pageY: pageY, movementX: movementX || 0, movementY: movementY || 0, button: 0, buttons: 1, timeStamp: 100, target: null };
+        }
+
+        beforeEach(function ()
+        {
+            var manager = {
+                time: 1000,
+                transformPointer: InputManager.prototype.transformPointer,
+                scaleManager: {
+                    transformXY: function (x, y, out)
+                    {
+                        out.x = x / 2;
+                        out.y = y / 2;
+
+                        return out;
+                    }
+                },
+                _tempPoint: { x: 0, y: 0 }
+            };
+
+            pointer = new Pointer(manager, 0);
+
+            pointer.move(mouseEvent(200, 100));
+        });
+
+        it('should take its position from the mouse events while it is not locked', function ()
+        {
+            expect(pointer.x).toBe(100);
+            expect(pointer.y).toBe(50);
+        });
+
+        it('should keep the position it had when the lock began', function ()
+        {
+            pointer.locked = true;
+
+            pointer.move(mouseEvent(200, 100, 5, 7));
+
+            expect(pointer.x).toBe(100);
+            expect(pointer.y).toBe(50);
+            expect(pointer.movementX).toBe(5);
+            expect(pointer.movementY).toBe(7);
+        });
+
+        it('should keep a position set by hand while it is locked', function ()
+        {
+            pointer.locked = true;
+
+            pointer.x = 300;
+            pointer.y = 250;
+
+            pointer.move(mouseEvent(200, 100, 5, 7));
+
+            expect(pointer.x).toBe(300);
+            expect(pointer.y).toBe(250);
+
+            pointer.down(mouseEvent(200, 100));
+
+            expect(pointer.x).toBe(300);
+            expect(pointer.downX).toBe(300);
+            expect(pointer.downY).toBe(250);
+
+            pointer.up(mouseEvent(200, 100));
+
+            expect(pointer.upX).toBe(300);
+            expect(pointer.upY).toBe(250);
+
+            pointer.wheel({ pageX: 200, pageY: 100, deltaX: 0, deltaY: 1, deltaZ: 0 });
+
+            expect(pointer.x).toBe(300);
+            expect(pointer.y).toBe(250);
+        });
+
+        it('should take its position from the mouse events again once the lock ends', function ()
+        {
+            pointer.locked = true;
+
+            pointer.x = 300;
+
+            pointer.locked = false;
+
+            pointer.move(mouseEvent(400, 300));
+
+            expect(pointer.x).toBe(200);
+            expect(pointer.y).toBe(150);
+        });
+    });
 });

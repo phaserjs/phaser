@@ -469,6 +469,12 @@ var Pointer = new Class({
          * You can request this by calling the `this.input.mouse.requestPointerLock()` method from
          * a `pointerdown` or `pointerup` event handler.
          *
+         * While the pointer is locked, the browser keeps the position of the mouse events where
+         * it was when the lock began, so the Pointer doesn't take its position from them. Its `x`
+         * and `y` keep the values they have, unless you change them, such as by adding
+         * `movementX` and `movementY` to them. Its world position, and the Game Objects it is
+         * over, are worked out from them, as they are when it isn't locked.
+         *
          * @name Phaser.Input.Pointer#locked
          * @readonly
          * @type {boolean}
@@ -620,8 +626,13 @@ var Pointer = new Class({
 
         this.upElement = event.target;
 
-        //  Sets the local x/y properties
-        this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        //  Sets the local x/y properties, unless the mouse is locked. The browser then
+        //  keeps the position of the mouse events where it was when the lock began,
+        //  so the Pointer keeps the position it has, which you can change yourself.
+        if (!this.locked)
+        {
+            this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        }
 
         //  0: Main button pressed, usually the left button or the un-initialized state
         if (event.button === 0)
@@ -664,8 +675,13 @@ var Pointer = new Class({
 
         this.downElement = event.target;
 
-        //  Sets the local x/y properties
-        this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        //  Sets the local x/y properties, unless the mouse is locked. The browser then
+        //  keeps the position of the mouse events where it was when the lock began,
+        //  so the Pointer keeps the position it has, which you can change yourself.
+        if (!this.locked)
+        {
+            this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        }
 
         //  0: Main button pressed, usually the left button or the un-initialized state
         if (event.button === 0)
@@ -710,14 +726,18 @@ var Pointer = new Class({
 
         this.event = event;
 
-        //  Sets the local x/y properties
-        this.manager.transformPointer(this, event.pageX, event.pageY, true);
-
+        //  Sets the local x/y properties, unless the mouse is locked. The browser then
+        //  keeps the position of the mouse events where it was when the lock began,
+        //  so the Pointer keeps the position it has, which you can change yourself.
         if (this.locked)
         {
             //  Multiple DOM events may occur within one frame, but only one Phaser event will fire
             this.movementX = event.movementX || event.mozMovementX || event.webkitMovementX || 0;
             this.movementY = event.movementY || event.mozMovementY || event.webkitMovementY || 0;
+        }
+        else
+        {
+            this.manager.transformPointer(this, event.pageX, event.pageY, true);
         }
 
         this.moveTime = event.timeStamp;
@@ -743,8 +763,13 @@ var Pointer = new Class({
 
         this.event = event;
 
-        //  Sets the local x/y properties
-        this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        //  Sets the local x/y properties, unless the mouse is locked. The browser then
+        //  keeps the position of the mouse events where it was when the lock began,
+        //  so the Pointer keeps the position it has, which you can change yourself.
+        if (!this.locked)
+        {
+            this.manager.transformPointer(this, event.pageX, event.pageY, false);
+        }
 
         this.deltaX = event.deltaX;
         this.deltaY = event.deltaY;
