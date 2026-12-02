@@ -16,22 +16,50 @@ var Point = function (x, y, width)
     this.width = width;
 };
 
+//  The points of the paths being drawn.
+//  A Graphics object builds its paths again every time it renders,
+//  so the points are taken from this pool, rather than created each time.
+//  They are free to use again as soon as a new path begins.
+var pointPool = [];
+var pointPoolIndex = 0;
+
+var GetPoint = function (x, y, width)
+{
+    var point = pointPool[pointPoolIndex];
+
+    if (point)
+    {
+        point.x = x;
+        point.y = y;
+        point.width = width;
+    }
+    else
+    {
+        point = new Point(x, y, width);
+
+        pointPool[pointPoolIndex] = point;
+    }
+
+    pointPoolIndex++;
+
+    return point;
+};
+
 var Path = function (x, y, width)
 {
-    this.points = [];
-    this.points[0] = new Point(x, y, width);
+    this.points = [ GetPoint(x, y, width) ];
+};
 
-    this.addPoint = function (x, y, width)
+Path.prototype.addPoint = function (x, y, width)
+{
+    var point = this.points[this.points.length - 1];
+
+    if (point.x === x && point.y === y)
     {
-        var point = this.points[this.points.length - 1];
+        return;
+    }
 
-        if (point.x === x && point.y === y)
-        {
-            return;
-        }
-
-        this.points.push(new Point(x, y, width));
-    };
+    this.points.push(GetPoint(x, y, width));
 };
 
 var matrixStack = [];
@@ -105,6 +133,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var pathOpen = true;
     var lastPath = null;
 
+    pointPoolIndex = 0;
+
     var getTint = Utils.getTintAppendFloatAlpha;
 
     for (var cmdIndex = 0; cmdIndex < commands.length; cmdIndex++)
@@ -118,6 +148,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 path.length = 0;
                 lastPath = null;
                 pathOpen = true;
+
+                // Nothing refers to the points of the previous paths now.
+                pointPoolIndex = 0;
                 break;
             }
 

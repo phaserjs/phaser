@@ -44,6 +44,10 @@ var DrawLine = new Class({
      * tapered shape. Eight values are appended (four x/y pairs) in the order
      * TL, BL, BR, TR, relative to the line's direction.
      *
+     * If `offset` is given, the eight values are written to `vertices`
+     * starting at that index instead, replacing whatever is there.
+     * This lets the same list be used again and again.
+     *
      * @method Phaser.Renderer.WebGL.RenderNodes.DrawLine#run
      * @since 4.0.0
      * @param {Phaser.Renderer.WebGL.DrawingContext} drawingContext - The context currently in use.
@@ -55,8 +59,9 @@ var DrawLine = new Class({
      * @param {number} aLineWidth - The width of the line at the start.
      * @param {number} bLineWidth - The width of the line at the end.
      * @param {number[]} vertices - The list to which the vertices are assigned.
+     * @param {number} [offset] - The index in `vertices` to write the first value to. If not given, the values are added to the end of `vertices`. Added in 4.3.0.
      */
-    run: function (drawingContext, currentMatrix, ax, ay, bx, by, aLineWidth, bLineWidth, vertices)
+    run: function (drawingContext, currentMatrix, ax, ay, bx, by, aLineWidth, bLineWidth, vertices, offset)
     {
         this.onRunBegin(drawingContext);
 
@@ -81,7 +86,10 @@ var DrawLine = new Class({
         var lx3 = ax + al0;
         var ly3 = ay + al1;
 
-        var offset = vertices.length;
+        if (offset === undefined)
+        {
+            offset = vertices.length;
+        }
 
         if (currentMatrix)
         {

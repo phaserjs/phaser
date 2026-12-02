@@ -40,6 +40,147 @@ var StrokePath = new Class({
          * @since 4.0.0
          */
         this.drawLineNode = this.manager.getNode('DrawLine');
+
+        /**
+         * The vertices of the path being drawn.
+         * This is used again for every path, so it is only as long as
+         * the longest path drawn so far, and may hold values from another path
+         * after the end of this one. The indices never refer to those.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_vertices
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._vertices = [];
+
+        /**
+         * The colors of the vertices of the path being drawn.
+         * This is used again for every path, in the same way as `_vertices`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_colors
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._colors = [];
+
+        /**
+         * The lists of indices which have been created for paths so far.
+         * The indices of a path depend only on how many line segments it has,
+         * and how they are connected, so paths of the same length share a list.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_indices
+         * @type {Array.<number[]>}
+         * @private
+         * @since 4.3.0
+         */
+        this._indices = [];
+
+        /**
+         * The longest path, in line segments, whose indices are kept in `_indices`.
+         * The indices of a longer path are created each time it is drawn.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_maxSharedSegments
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         * @default 128
+         */
+        this._maxSharedSegments = 128;
+    },
+
+    /**
+     * Returns the indices of the triangles of a path with the given number of
+     * line segments. Each segment is a quad, made of two triangles. If the
+     * segments are connected, another quad joins each segment to the one before it.
+     *
+     * The list is kept and returned again for paths of up to 128 segments,
+     * so it must not be modified.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.StrokePath#getIndices
+     * @private
+     * @since 4.3.0
+     * @param {number} segments - The number of line segments in the path.
+     * @param {boolean} connect - Whether each segment is joined to the previous one by a quad.
+     * @param {boolean} connectLoop - Whether the last segment is also joined to the first. Only used if `connect` is `true`.
+     * @return {number[]} The indices of the triangles.
+     */
+    getIndices: function (segments, connect, connectLoop)
+    {
+        connectLoop = connect && connectLoop;
+
+        var shared = (segments <= this._maxSharedSegments);
+        var key = segments * 4 + (connect ? 1 : 0) + (connectLoop ? 2 : 0);
+        var indices;
+
+        if (shared)
+        {
+            indices = this._indices[key];
+
+            if (indices)
+            {
+                return indices;
+            }
+        }
+
+        indices = [];
+
+        var indexOffset = 0;
+
+        for (var i = 0; i < segments; i++)
+        {
+            // Each segment has 4 vertices.
+            var vertexCount = (i + 1) * 4;
+
+            // Draw two triangles.
+            // The vertices are in the order: TL, BL, BR, TR
+            indices[indexOffset++] = vertexCount - 4;
+            indices[indexOffset++] = vertexCount - 3;
+            indices[indexOffset++] = vertexCount - 2;
+            indices[indexOffset++] = vertexCount - 2;
+            indices[indexOffset++] = vertexCount - 1;
+            indices[indexOffset++] = vertexCount - 4;
+
+            if (connect && i > 0)
+            {
+                // Draw a quad connecting to the previous line segment.
+                // The vertices are in the order:
+                // - TL
+                // - BL
+                // - Previous BR
+                // - Previous TR
+                indices[indexOffset++] = vertexCount - 4;
+                indices[indexOffset++] = vertexCount - 3;
+                indices[indexOffset++] = vertexCount - 6;
+                indices[indexOffset++] = vertexCount - 6;
+                indices[indexOffset++] = vertexCount - 5;
+                indices[indexOffset++] = vertexCount - 4;
+
+                if (connectLoop && i === segments - 1)
+                {
+                    // Connect the last line segment to the first.
+                    // The vertices are in the order:
+                    // - BR
+                    // - TR
+                    // - First TL
+                    // - First BL
+                    indices[indexOffset++] = vertexCount - 2;
+                    indices[indexOffset++] = vertexCount - 1;
+                    indices[indexOffset++] = 0;
+                    indices[indexOffset++] = 0;
+                    indices[indexOffset++] = 1;
+                    indices[indexOffset++] = vertexCount - 2;
+                }
+            }
+        }
+
+        if (shared)
+        {
+            this._indices[key] = indices;
+        }
+
+        return indices;
     },
 
     /**
@@ -85,24 +226,23 @@ var StrokePath = new Class({
             }
         }
 
-        var indices = [];
-        var indexOffset = 0;
-
-        var vertices = [];
+        // The vertices and colors are written to lists which are used
+        // again for every path, so that they don't become garbage.
+        var vertices = this._vertices;
         var vertexOffset = 0;
-        var vertexCount;
 
-        var colors = [];
+        var colors = this._colors;
         var colorOffset = 0;
+
+        var segments = 0;
 
         var dx, dy, tdx, tdy;
         var detailSquared = detail * detail;
 
-        var first, last, iterate;
+        var last, iterate;
 
         for (var i = 0; i < pathLength; i += iterate)
         {
-            first = i === 0;
             last = i === pathLength - 1;
             iterate = 1;
 
@@ -140,60 +280,24 @@ var StrokePath = new Class({
                 nextPoint.y,
                 point.width / 2,
                 nextPoint.width / 2,
-                vertices
+                vertices,
+                vertexOffset
             );
 
             // The previous operation added 4 vertices.
             vertexOffset += 8;
-
-            vertexCount = vertexOffset / 2;
 
             colors[colorOffset++] = tintTL;
             colors[colorOffset++] = tintBL;
             colors[colorOffset++] = tintBR;
             colors[colorOffset++] = tintTR;
 
-            // Draw two triangles.
-            // The vertices are in the order: TL, BL, BR, TR
-            indices[indexOffset++] = vertexCount - 4;
-            indices[indexOffset++] = vertexCount - 3;
-            indices[indexOffset++] = vertexCount - 2;
-            indices[indexOffset++] = vertexCount - 2;
-            indices[indexOffset++] = vertexCount - 1;
-            indices[indexOffset++] = vertexCount - 4;
-
-            if (connect && !first)
-            {
-                // Draw a quad connecting to the previous line segment.
-                // The vertices are in the order:
-                // - TL
-                // - BL
-                // - Previous BR
-                // - Previous TR
-                indices[indexOffset++] = vertexCount - 4;
-                indices[indexOffset++] = vertexCount - 3;
-                indices[indexOffset++] = vertexCount - 6;
-                indices[indexOffset++] = vertexCount - 6;
-                indices[indexOffset++] = vertexCount - 5;
-                indices[indexOffset++] = vertexCount - 4;
-
-                if (connectLoop && last)
-                {
-                    // Connect the last line segment to the first.
-                    // The vertices are in the order:
-                    // - BR
-                    // - TR
-                    // - First TL
-                    // - First BL
-                    indices[indexOffset++] = vertexCount - 2;
-                    indices[indexOffset++] = vertexCount - 1;
-                    indices[indexOffset++] = 0;
-                    indices[indexOffset++] = 0;
-                    indices[indexOffset++] = 1;
-                    indices[indexOffset++] = vertexCount - 2;
-                }
-            }
+            segments++;
         }
+
+        // The last segment drawn always ends at the last point of the path,
+        // so the indices depend only on the number of segments.
+        var indices = this.getIndices(segments, connect, connectLoop);
 
         submitterNode.batch(drawingContext, indices, vertices, colors, lighting);
 

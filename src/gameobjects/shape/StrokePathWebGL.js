@@ -6,6 +6,10 @@
 
 var Utils = require('../../renderer/webgl/Utils');
 
+//  The points of the path being drawn.
+//  They are used again for every Shape, rather than created for each one.
+var pointPool = [];
+
 /**
  * Renders a stroke outline around the given Shape.
  *
@@ -33,6 +37,7 @@ var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, d
     var strokePath = src.customRenderNodes.StrokePath || src.defaultRenderNodes.StrokePath;
 
     var pointPath = [];
+    var pointCount = 0;
 
     // Don't add the last point to open paths.
     if (openPath)
@@ -52,11 +57,21 @@ var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, d
                 continue;
             }
         }
-        pointPath.push({
-            x: x,
-            y: y,
-            width: lineWidth
-        });
+
+        var point = pointPool[pointCount];
+
+        if (!point)
+        {
+            point = { x: 0, y: 0, width: 0 };
+
+            pointPool[pointCount] = point;
+        }
+
+        point.x = x;
+        point.y = y;
+        point.width = lineWidth;
+
+        pointPath[pointCount++] = point;
     }
 
     strokePath.run(

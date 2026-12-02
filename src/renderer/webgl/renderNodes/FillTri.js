@@ -43,6 +43,28 @@ var FillTri = new Class({
         this._indexedTriangles = [
             0, 1, 2
         ];
+
+        /**
+         * The vertices of the triangle being drawn.
+         * This is used again for every triangle.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.FillTri#_vertices
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._vertices = [ 0, 0, 0, 0, 0, 0 ];
+
+        /**
+         * The tint colors of the triangle being drawn.
+         * This is used again for every triangle.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.FillTri#_colors
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._colors = [ 0, 0, 0 ];
     },
 
     /**
@@ -72,48 +94,39 @@ var FillTri = new Class({
     {
         this.onRunBegin(drawingContext);
 
+        var vertices = this._vertices;
+        var colors = this._colors;
+
         if (currentMatrix)
         {
-            submitterNode.batch(
-                drawingContext,
-                this._indexedTriangles,
-                [
-                    currentMatrix.getX(xA, yA),
-                    currentMatrix.getY(xA, yA),
-                    currentMatrix.getX(xB, yB),
-                    currentMatrix.getY(xB, yB),
-                    currentMatrix.getX(xC, yC),
-                    currentMatrix.getY(xC, yC)
-                ],
-                [
-                    tintA,
-                    tintB,
-                    tintC
-                ],
-                lighting
-            );
+            vertices[0] = currentMatrix.getX(xA, yA);
+            vertices[1] = currentMatrix.getY(xA, yA);
+            vertices[2] = currentMatrix.getX(xB, yB);
+            vertices[3] = currentMatrix.getY(xB, yB);
+            vertices[4] = currentMatrix.getX(xC, yC);
+            vertices[5] = currentMatrix.getY(xC, yC);
         }
         else
         {
-            submitterNode.batch(
-                drawingContext,
-                this._indexedTriangles,
-                [
-                    xA,
-                    yA,
-                    xB,
-                    yB,
-                    xC,
-                    yC
-                ],
-                [
-                    tintA,
-                    tintB,
-                    tintC
-                ],
-                lighting
-            );
+            vertices[0] = xA;
+            vertices[1] = yA;
+            vertices[2] = xB;
+            vertices[3] = yB;
+            vertices[4] = xC;
+            vertices[5] = yC;
         }
+
+        colors[0] = tintA;
+        colors[1] = tintB;
+        colors[2] = tintC;
+
+        submitterNode.batch(
+            drawingContext,
+            this._indexedTriangles,
+            vertices,
+            colors,
+            lighting
+        );
 
         this.onRunEnd(drawingContext);
     }

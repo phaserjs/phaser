@@ -66,6 +66,17 @@ var FillRect = new Class({
             0, 1, 2,
             2, 3, 0
         ];
+
+        /**
+         * The tint colors of the rectangle being drawn.
+         * This is used again for every rectangle.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.FillRect#_colors
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._colors = [ 0, 0, 0, 0 ];
     },
 
     /**
@@ -105,13 +116,18 @@ var FillRect = new Class({
 
         var quad = currentMatrix.setQuad(x, y, x + width, y + height);
 
+        var colors = this._colors;
+
+        colors[0] = tintTL;
+        colors[1] = tintBL;
+        colors[2] = tintBR;
+        colors[3] = tintTR;
+
         submitterNode.batch(
             drawingContext,
             this._indexedTriangles,
             quad,
-            [
-                tintTL, tintBL, tintBR, tintTR
-            ],
+            colors,
             lighting
         );
 

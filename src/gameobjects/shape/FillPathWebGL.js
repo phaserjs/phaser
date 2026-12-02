@@ -6,6 +6,13 @@
 
 var Utils = require('../../renderer/webgl/Utils');
 
+//  The vertices and colors of the path being drawn.
+//  They are used again for every Shape, so they are only as long
+//  as the longest path drawn so far, and may hold values from another Shape
+//  after the end of this one. The indexes never refer to those.
+var vertices = [];
+var colors = [];
+
 /**
  * Renders a filled path for the given Shape.
  *
@@ -33,9 +40,6 @@ var FillPathWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
 
     var length = path.length;
     var pathIndex, pointX, pointY, x, y;
-
-    var vertices = Array(length * 2);
-    var colors = Array(length);
 
     var verticesIndex = 0;
     var colorsIndex = 0;
