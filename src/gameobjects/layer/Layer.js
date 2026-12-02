@@ -7,7 +7,6 @@
 var BlendModes = require('../../renderer/BlendModes');
 var Class = require('../../utils/Class');
 var Components = require('../components');
-var EventEmitter = require('eventemitter3');
 var GameObject = require('../GameObject');
 var GameObjectEvents = require('../events');
 var List = require('../../structs/List');
@@ -59,7 +58,10 @@ var StableSort = require('../../utils/array/StableSort');
  * They can be children of layers, but not of anything else.
  *
  * Until Phaser version 4.1.0, Layer was not a true GameObject.
- * It is now a true GameObject.
+ * It is now a true GameObject. Since Phaser version 4.3.0 it also extends
+ * the GameObject class, so `layer instanceof Phaser.GameObjects.GameObject`
+ * is `true`. The methods for managing its children come from `Phaser.Structs.List`,
+ * which is mixed in, so `layer instanceof Phaser.Structs.List` is `false`.
  *
  * @class Layer
  * @extends Phaser.GameObjects.GameObject
@@ -78,11 +80,10 @@ var StableSort = require('../../utils/array/StableSort');
  */
 var Layer = new Class({
 
-    Extends: List,
+    Extends: GameObject,
 
     Mixins: [
-        EventEmitter,
-        GameObject,
+        List,
         Components.AlphaSingle,
         Components.BlendMode,
         Components.Depth,
@@ -96,7 +97,6 @@ var Layer = new Class({
     function Layer (scene, children)
     {
         List.call(this, scene);
-        EventEmitter.call(this);
         GameObject.call(this, scene, 'Layer');
 
         /**
