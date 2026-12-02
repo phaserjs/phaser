@@ -2573,6 +2573,13 @@ var ParticleEmitter = new Class({
      */
     depthSort: function ()
     {
+        //  The default callback is always set, even when there is no property to sort by.
+        //  In that case it has nothing to compare, so the order can't change. Don't sort at all.
+        if (this.sortProperty === '' && this.sortCallback === this.depthSortCallback)
+        {
+            return this;
+        }
+
         StableSort(this.alive, this.sortCallback.bind(this));
 
         return this;
@@ -2834,15 +2841,16 @@ var ParticleEmitter = new Class({
         var i = 0;
         var rip = [];
         var length = particles.length;
+        var particle;
 
         for (i = 0; i < length; i++)
         {
-            var particle = particles[i];
+            particle = particles[i];
 
             //  update returns `true` if the particle is now dead (lifeCurrent <= 0)
             if (particle.update(delta, step, processors))
             {
-                rip.push({ index: i, particle: particle });
+                rip.push(particle);
             }
         }
 
@@ -2851,26 +2859,46 @@ var ParticleEmitter = new Class({
 
         if (length > 0)
         {
+            //  Remove them all from the particles array in one pass, keeping the rest in order.
+            //  Removing them one at a time moves the rest of the array for each one,
+            //  which is slow when a lot of particles die in the same frame.
+            var total = particles.length;
+            var ripIndex = 0;
+            var write = 0;
+
+            for (i = 0; i < total; i++)
+            {
+                particle = particles[i];
+
+                if (ripIndex < length && particle === rip[ripIndex])
+                {
+                    ripIndex++;
+                }
+                else
+                {
+                    particles[write++] = particle;
+                }
+            }
+
+            particles.length = write;
+
             var deathCallback = this.deathCallback;
             var deathCallbackScope = this.deathCallbackScope;
 
             for (i = length - 1; i >= 0; i--)
             {
-                var entry = rip[i];
-
-                //  Remove from particles array
-                particles.splice(entry.index, 1);
+                particle = rip[i];
 
                 //  Add to dead array
-                dead.push(entry.particle);
+                dead.push(particle);
 
                 //  Callback
                 if (deathCallback)
                 {
-                    deathCallback.call(deathCallbackScope, entry.particle);
+                    deathCallback.call(deathCallbackScope, particle);
                 }
 
-                entry.particle.setPosition();
+                particle.setPosition();
             }
         }
 
