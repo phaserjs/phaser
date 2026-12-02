@@ -144,15 +144,16 @@ var TweenChain = new Class({
      * If the given Tween is currently playing then the chain will automatically move
      * to the next tween in the chain. If there are no more tweens, this chain will complete.
      *
-     * @method Phaser.Tweens.TweenChain#remove
-     * @since 3.60.0
-     * @override
+     * To remove this Tween Chain from the Tween Manager, call its `remove` method instead.
+     *
+     * @method Phaser.Tweens.TweenChain#removeTween
+     * @since 4.3.0
      *
      * @param {Phaser.Tweens.Tween} tween - The Tween to be removed.
      *
      * @return {this} This Tween Chain instance.
      */
-    remove: function (tween)
+    removeTween: function (tween)
     {
         //  Remove it immediately
         ArrayRemove(this.data, tween);

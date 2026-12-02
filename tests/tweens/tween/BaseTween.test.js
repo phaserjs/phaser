@@ -566,6 +566,23 @@ describe('BaseTween', function ()
             expect(received).toBe(tween);
         });
 
+        it('should call parent.removeTween when the parent is a Tween Chain', function ()
+        {
+            var parent = createParent();
+            var received = null;
+            var removeCalled = false;
+
+            parent.remove = function () { removeCalled = true; };
+            parent.removeTween = function (t) { received = t; };
+
+            var tween = createTween(parent);
+
+            tween.remove();
+
+            expect(received).toBe(tween);
+            expect(removeCalled).toBe(false);
+        });
+
         it('should return the tween instance for chaining', function ()
         {
             var tween = createTween();

@@ -467,6 +467,8 @@ var BaseTween = new Class({
      * Immediately removes this Tween from the TweenManager and all of its internal arrays,
      * no matter what stage it is at. Then sets the tween state to `REMOVED`.
      *
+     * If this Tween is part of a Tween Chain, it is removed from the Tween Chain instead.
+     *
      * You should dispose of your reference to this tween after calling this method, to
      * free it from memory. If you no longer require it, call `Tween.destroy()` on it.
      *
@@ -477,9 +479,19 @@ var BaseTween = new Class({
      */
     remove: function ()
     {
-        if (this.parent)
+        var parent = this.parent;
+
+        if (parent)
         {
-            this.parent.remove(this);
+            //  A Tween in a Tween Chain is removed from the chain, rather than the Tween Manager
+            if (parent.removeTween)
+            {
+                parent.removeTween(this);
+            }
+            else
+            {
+                parent.remove(this);
+            }
         }
 
         return this;

@@ -423,7 +423,7 @@ describe('TweenChain', function ()
         });
     });
 
-    describe('remove', function ()
+    describe('removeTween', function ()
     {
         it('should return the TweenChain instance', function ()
         {
@@ -432,7 +432,7 @@ describe('TweenChain', function ()
             chain.currentIndex = 1;
             chain.currentTween = chain.data[1];
 
-            var result = chain.remove(tween);
+            var result = chain.removeTween(tween);
 
             expect(result).toBe(chain);
         });
@@ -445,7 +445,7 @@ describe('TweenChain', function ()
             chain.currentTween = tweenB;
             chain.currentIndex = 1;
 
-            chain.remove(tweenA);
+            chain.removeTween(tweenA);
 
             expect(chain.data.indexOf(tweenA)).toBe(-1);
         });
@@ -459,7 +459,7 @@ describe('TweenChain', function ()
             chain.currentTween = tweenB;
             chain.currentIndex = 1;
 
-            chain.remove(tweenA);
+            chain.removeTween(tweenA);
 
             expect(removedStateCalled).toBe(true);
         });
@@ -472,9 +472,23 @@ describe('TweenChain', function ()
             chain.currentTween = tweenB;
             chain.currentIndex = 1;
 
-            chain.remove(tweenA);
+            chain.removeTween(tweenA);
 
             expect(chain.totalData).toBe(1);
+        });
+    
+        it('should not be called by remove, which removes the TweenChain from its parent', function ()
+        {
+            var tweenA = createMockTween();
+            var chain = createChainWithTweens([ tweenA, createMockTween() ]);
+            var removed = null;
+
+            chain.parent.remove = function (t) { removed = t; };
+
+            chain.remove();
+
+            expect(removed).toBe(chain);
+            expect(chain.data.indexOf(tweenA)).toBe(0);
         });
     });
 
