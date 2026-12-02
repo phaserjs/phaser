@@ -465,8 +465,8 @@ var SubmitterSpriteGPULayer = new Class({
             2,
             this._lightVector,
             layer.selfShadow.enabled,
-            layer.selfShadow.diffuseFlatThreshold,
-            layer.selfShadow.penumbra
+            layer.selfShadow.penumbra,
+            layer.selfShadow.diffuseFlatThreshold
         );
     },
 

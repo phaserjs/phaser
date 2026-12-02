@@ -343,8 +343,8 @@ var SubmitterTilemapGPULayer = new Class({
             3,
             this._lightVector,
             tilemapLayer.selfShadow.enabled,
-            tilemapLayer.selfShadow.diffuseFlatThreshold,
-            tilemapLayer.selfShadow.penumbra
+            tilemapLayer.selfShadow.penumbra,
+            tilemapLayer.selfShadow.diffuseFlatThreshold
         );
     },
 

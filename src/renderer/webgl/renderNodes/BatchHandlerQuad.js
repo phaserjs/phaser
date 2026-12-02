@@ -349,8 +349,8 @@ var BatchHandlerQuad = new Class({
                 1,
                 this._lightVector,
                 renderOptions.selfShadow,
-                renderOptions.selfShadowThreshold,
-                renderOptions.selfShadowPenumbra
+                renderOptions.selfShadowPenumbra,
+                renderOptions.selfShadowThreshold
             );
         }
     },
