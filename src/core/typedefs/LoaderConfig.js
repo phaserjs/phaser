@@ -4,6 +4,7 @@
  *
  * @property {string} [baseURL] - A URL used to resolve paths given to the loader. Example: 'http://labs.phaser.io/assets/'.
  * @property {string} [path] - A URL path used to resolve relative paths given to the loader. Example: 'images/sprites/'.
+ * @property {string} [prefix] - An optional prefix that is automatically prepended to the start of every file key given to the loader. If prefix was `MENU.` and you load an image with the key 'Background' the resulting key would be `MENU.Background`. A Scene can override this in its own loader config.
  * @property {number} [maxParallelDownloads=32] - The maximum number of resources the loader will start loading at once.
  * @property {(string|undefined)} [crossOrigin=undefined] - 'anonymous', 'use-credentials', or `undefined`. If you're not making cross-origin requests, leave this as `undefined`. See {@link https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes}.
  * @property {string} [responseType] - The response type of the XHR request, e.g. `blob`, `text`, etc.

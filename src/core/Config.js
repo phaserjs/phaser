@@ -529,6 +529,11 @@ var Config = new Class({
         this.loaderPath = GetValue(config, 'loader.path', '');
 
         /**
+         * @const {string} Phaser.Core.Config#loaderPrefix - An optional prefix that is automatically prepended to the start of every file key given to the loader. Example: 'MENU.'.
+         */
+        this.loaderPrefix = GetValue(config, 'loader.prefix', '');
+
+        /**
          * @const {number} Phaser.Core.Config#loaderMaxParallelDownloads - The maximum number of files the Loader will attempt to download in parallel. Defaults to 32, or 6 on Android where parallel connections are more constrained.
          */
         this.loaderMaxParallelDownloads = GetValue(config, 'loader.maxParallelDownloads', (Device.os.android) ? 6 : 32);
