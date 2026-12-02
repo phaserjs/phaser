@@ -492,16 +492,17 @@ var DynamicTexture = new Class({
                     x = commandBuffer[++index];
                     y = commandBuffer[++index];
 
+                    //  The coordinates are an offset, as they are in WebGL.
                     if (x !== undefined)
                     {
                         var prevX = object.x;
-                        object.x = x;
+                        object.x += x;
                     }
 
                     if (y !== undefined)
                     {
                         var prevY = object.y;
-                        object.y = y;
+                        object.y += y;
                     }
 
                     if (eraseMode)
@@ -773,11 +774,15 @@ var DynamicTexture = new Class({
      * Manager matching that string, and draw the base frame. If you need to specify
      * exactly which frame to draw then use the method `stamp` instead.
      *
-     * You can pass in the `x` and `y` coordinates to draw the objects at. The use of
-     * the coordinates differ based on what objects are being drawn. If the object is
-     * a Group, Container or Display List, the coordinates are _added_ to the positions
-     * of the children. For all other types of object, the coordinates are exact.
-     * For textures and frames, the `x` and `y` values are the middle of the texture.
+     * You can pass in the `x` and `y` coordinates to draw the objects at. For a Game Object,
+     * they are _added_ to its position, so it is drawn offset by them. Its position is put
+     * back after it has been drawn. If the object is a Group, Container or Display List,
+     * the coordinates are added to the positions of the children. For textures and frames,
+     * the `x` and `y` values are the middle of the texture.
+     *
+     * A Game Object used by a Mask filter is placed in the world, so the mask doesn't
+     * move with the offset. If you need it to, move the mask Game Object by the same
+     * amount before the texture is rendered, and back again afterwards.
      *
      * The `alpha` and `tint` values are only used by Texture Frames.
      * Game Objects use their own alpha and tint values when being drawn.
