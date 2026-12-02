@@ -43,6 +43,7 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 - Matter Physics static bodies are now skipped when the velocity of every body is recalculated at the end of each Engine update, as their velocity is zeroed when they are made static. This is the static part of Matter PR #1355. In testing, a scene of 3000 static and 100 dynamic bodies updated about 10% faster, and the simulation is unchanged (thanks @alexreardon)
 - Matter `Body.update` no longer calculates `speed` and `angularSpeed`, which were overwritten later in the same Engine update, saving a square root for every awake body every step. If you read them during a collision event, they now come from the end of the previous step, as they do in Matter itself.
 - The Matter World collision event handlers no longer create an array every step via `pairs.map`, or event data for both bodies in every collision pair. The `onCollide`, `onCollideActive` and `onCollideEnd` body events are now only triggered for bodies that are listening for them.
+- `Group.get`, `getFirst`, `getFirstNth`, `getFirstAlive` and `getFirstDead` no longer copy the children of the Group into an array every time they are called. They now search the children directly, stopping at the first match, so they are much faster when a matching member is near the start of the Group, such as a free member of a pool, but slightly slower when they have to search the whole Group. See the Performance section for the results. See #7140 (thanks @FireLustre)
 - `Clock.addEvent` now logs a warning if you give it a Timer Event that has been destroyed. The Clock destroys Timer Events when they finish, which removes their callback, so adding one again did nothing. To reuse a finished Timer Event, call its `reset` method with a new config before adding it. The new read-only `TimerEvent.isDestroyed` property is set when a Timer Event is destroyed and cleared when it is reset. Fix #7314 (thanks @unstoppablecarl)
 - `Display.Color.GetColor32` now returns an unsigned 32-bit integer. Previously, colors with an alpha value of 128 or above returned a negative number, which caused `IntegerToRGB` and `ColorToRGBA` to lose the alpha value. This also changes the value of `Color.color32` for these colors. Fix #7305 (thanks @samme @TheOnlyJason)
 - `Structs.Map.merge` now respects its `override` argument, as documented. Previously, entries that already existed in the Map were always replaced, even if `override` was `false` (thanks @Daytonrad)
@@ -57,7 +58,7 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 
 ### Performance
 
-The results of the Arcade Physics, RTree and Matter Physics optimizations in this release.
+The results of the Arcade Physics, RTree, Matter Physics and Group optimizations in this release.
 
 Arcade Physics, in milliseconds of physics per frame, measured in Chrome by running 200 World updates in a loop with the new `physics/arcade/arcade collision benchmark` example:
 
@@ -81,6 +82,19 @@ Matter Physics:
 | World update with 1600 bodies in a pile, in Chrome | 4.53 ms | 4.11 ms | About 9% faster |
 
 The two Chrome results are approximate, as the runs didn't start from exactly the same state. They were measured with the new `physics/matterjs/matter collision events benchmark` example.
+
+`Group.get`, in microseconds per call, measured in Chrome with Groups of Images, where one member is free:
+
+| Group size | Position of the free member | Before | 4.3 |
+|---|---|---|---|
+| 200 | Start | 0.24 | 0.01 |
+| 200 | Middle | 0.34 | 0.30 |
+| 200 | End | 0.48 | 0.60 |
+| 3000 | Start | 2.17 | 0.01 |
+| 3000 | A quarter of the way | 3.44 | 2.08 |
+| 3000 | Middle | 4.81 | 4.01 |
+| 3000 | Three quarters of the way | 5.71 | 5.95 |
+| 3000 | End | 6.96 | 8.14 |
 
 ### Fixes
 
@@ -162,6 +176,7 @@ The two Chrome results are approximate, as the runs didn't start from exactly th
 - The `RandomDataGenerator.weightedPick` docs now explain how the selection is weighted. Fix #7300 (thanks @Bertie690 @ICOM725)
 - Corrected errors in the `skills` docs and the Pixel Art Guide. Fix #7385 (thanks @ais4ocho)
 - Fixed dead links in the JSDoc (thanks @farisbasha)
+- The `plugins` property of the Scene Settings Config is now documented. It is an array of the keys of the Scene plugins to install in the Scene, and if `false`, the default Scene plugins are installed, which are Phaser's own and every Scene plugin added in the game config. Previously, it was typed as `(false|*)` and described as the plugin configuration object. See #7127 (thanks @samme)
 - `TweenChain.makeActive` is now included in the TypeScript types. Its `@override` tag made it look inherited from `BaseTween.makeActive`, so it was dropped. Its `tween` argument is now optional, to match `BaseTween.makeActive`, and if no Tween is given the Tween Chain is made active within the Tween Manager. Previously, calling it without a Tween threw an error.
 - Removed the `OBJFileConfig` typedef, which was left over from the OBJ File loader, which isn't part of Phaser 4.
 - The new `FiltersConfig` typedef, and the `filters` property of the Game Config typedef, document the `filters.glow.quality` and `filters.glow.distance` settings, which set the default quality and distance of the Glow filter. These were already read from the Game Config, but weren't documented.
