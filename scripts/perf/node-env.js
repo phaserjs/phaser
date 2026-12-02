@@ -284,6 +284,19 @@ api.methods.forEach(function (name)
     MockGL.prototype[name] = noop;
 });
 
+//  Phaser keeps its own references to the uniform functions when the renderer boots,
+//  so wrapping them on the context afterwards doesn't catch the calls. They report to
+//  a hook instead, which the recorder and the geometry tracker set when they need it.
+api.methods.forEach(function (name)
+{
+    if (name.indexOf('uniform') !== 0) { return; }
+
+    MockGL.prototype[name] = function ()
+    {
+        if (this._onUniform) { this._onUniform(name, arguments); }
+    };
+});
+
 var makeResource = function (kind)
 {
     return function (type)
@@ -321,7 +334,7 @@ var overrides = {
         {
             return {
                 createVertexArrayOES: function () { return { kind: 'vao', id: nextId++ }; },
-                bindVertexArrayOES: noop,
+                bindVertexArrayOES: function (vao) { if (gl._geometry) { gl._geometry.bindVertexArray(vao); } },
                 deleteVertexArrayOES: noop,
                 isVertexArrayOES: function () { return true; }
             };
@@ -487,10 +500,24 @@ function record (gl)
         };
     };
 
-    for (name in gl) { wrap(name); }
+    for (name in gl)
+    {
+        if (name.indexOf('uniform') !== 0) { wrap(name); }
+    }
+
+    gl._onUniform = function (key, values)
+    {
+        var args = [];
+
+        for (var i = 0; i < values.length; i++) { args.push(describe(values[i])); }
+
+        calls.push(key + '(' + args.join(', ') + ')');
+    };
 
     return function ()
     {
+        gl._onUniform = null;
+
         saved.forEach(function (entry)
         {
             if (entry.own)
@@ -553,7 +580,7 @@ function make2D (canvas)
  *
  * @return {object} `{ Phaser, record, contexts }`, where `contexts` is the list of mock WebGL contexts created.
  */
-function setup (bundle, mobile)
+function setup (bundle, mobile, trackGeometry)
 {
     //  Phaser batches one texture at a time on mobile devices, and up to 16 on desktop
     //  (see the `autoMobileTextures` game config), so the device matters to the renderer.
@@ -586,6 +613,11 @@ function setup (bundle, mobile)
             if (!this._gl)
             {
                 this._gl = new MockGL(this, options);
+
+                if (trackGeometry)
+                {
+                    this._gl._geometry = require('./geometry').track(this._gl, describe);
+                }
 
                 contexts.push(this._gl);
             }

@@ -6,7 +6,12 @@
  * because noise only ever adds time.
  *
  * It also compares the WebGL call stream of the last build against the first. If the
- * hashes match, the two builds sent exactly the same commands and data to WebGL.
+ * hashes match ("calls same"), the two builds sent exactly the same commands and data to WebGL.
+ *
+ * A build that lays out its buffers differently can't match that way, so each build is also
+ * run with `--geometry`, which expands every draw call into the vertices it draws. If those
+ * match ("drawn same"), the two builds draw the same triangles, in the same order, with the
+ * same state. "upload KB" is how much buffer data one frame sends to WebGL.
  *
  * Usage:
  *
@@ -44,7 +49,7 @@ for (var i = 2; i < process.argv.length; i++)
 
 if (names.length === 0) { names = Object.keys(S.scenarios); }
 
-function run (build, scenario)
+function run (build, scenario, geometry)
 {
     var args = [
         '--expose-gc', '--max-semi-space-size=128', '--max-old-space-size=2048',
@@ -53,6 +58,7 @@ function run (build, scenario)
     ];
 
     if (mobile) { args.push('--mobile'); }
+    if (geometry) { args.push('--geometry'); }
 
     try
     {
@@ -77,7 +83,7 @@ function pad (v, n)
 }
 
 var all = [];
-var header = pad('scenario', 16) + pad('build', 10) + pad('script', 9) + pad('update', 9) + pad('render', 9) + pad('scene MB', 10) + pad('KB/frame', 10) + pad('draws', 7) + pad('glCalls', 9) + '  stream';
+var header = pad('scenario', 16) + pad('build', 10) + pad('script', 9) + pad('update', 9) + pad('render', 9) + pad('scene MB', 10) + pad('KB/frame', 10) + pad('draws', 7) + pad('glCalls', 9) + pad('upload KB', 10) + '  stream    calls  drawn';
 
 console.log(header);
 
@@ -109,10 +115,21 @@ names.forEach(function (name)
                 if (result.script.median < b.script.median) { b.script = result.script; }
                 if (result.update.median < b.update.median) { b.update = result.update; }
                 if (result.render.median < b.render.median) { b.render = result.render; }
-                if (result.allocKBPerFrame < b.allocKBPerFrame) { b.allocKBPerFrame = result.allocKBPerFrame; }
+                //  A garbage collection during the measurement makes this figure too low, so keep the highest.
+                if (result.allocKBPerFrame > b.allocKBPerFrame) { b.allocKBPerFrame = result.allocKBPerFrame; }
             }
         });
     }
+
+    //  What each build draws, and how much data it uploads to do it.
+    builds.forEach(function (build)
+    {
+        if (best[build].error) { return; }
+
+        var result = run(build, name, true);
+
+        best[build].geometry = result.geometry || { hash: 'error', uploadBytes: 0 };
+    });
 
     builds.forEach(function (build, index)
     {
@@ -131,16 +148,17 @@ names.forEach(function (name)
         if (index > 0 && !best[builds[0]].error)
         {
             same = (b.glHash === best[builds[0]].glHash) ? '  same' : '  DIFFERENT';
+            same += (b.geometry.hash === best[builds[0]].geometry.hash) ? '  same' : '  DIFFERENT';
         }
 
         console.log(
             pad(name, 16) + pad(label, 10) +
             pad(b.script.median.toFixed(3), 9) + pad(b.update.median.toFixed(3), 9) + pad(b.render.median.toFixed(3), 9) +
             pad(b.sceneMB.toFixed(2), 10) + pad(b.allocKBPerFrame.toFixed(1), 10) +
-            pad(b.drawCalls, 7) + pad(b.glCalls, 9) + '  ' + b.glHash + same
+            pad(b.drawCalls, 7) + pad(b.glCalls, 9) + pad((b.geometry.uploadBytes / 1024).toFixed(1), 10) + '  ' + b.glHash + same
         );
 
-        all.push({ scenario: name, build: label, script: b.script.median, update: b.update.median, render: b.render.median, sceneMB: b.sceneMB, allocKB: b.allocKBPerFrame, drawCalls: b.drawCalls, glCalls: b.glCalls, glHash: b.glHash });
+        all.push({ scenario: name, build: label, script: b.script.median, update: b.update.median, render: b.render.median, sceneMB: b.sceneMB, allocKB: b.allocKBPerFrame, drawCalls: b.drawCalls, glCalls: b.glCalls, uploadKB: b.geometry.uploadBytes / 1024, glHash: b.glHash, geometryHash: b.geometry.hash });
     });
 });
 

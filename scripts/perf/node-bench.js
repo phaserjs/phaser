@@ -18,6 +18,7 @@
  *   --warmup <n>       Frames to run first (default 120)
  *   --profile [n]      Sample the measured frames with the V8 CPU profiler, print the top n functions (default 40)
  *   --trace <file>     Record every WebGL call of one frame to a file
+ *   --geometry         Don't time anything. Expand the draw calls of one frame into vertices and hash them (see geometry.js)
  *   --mobile           Pretend to be a mobile device, where Phaser batches one texture at a time
  *   --json             Print the results as one line of JSON
  *
@@ -49,7 +50,9 @@ var asJson = arg('json', false);
 
 var mobile = arg('mobile', false);
 
-var env = require('./node-env').setup(bundle, mobile);
+var geometry = arg('geometry', false);
+
+var env = require('./node-env').setup(bundle, mobile, geometry);
 var S = require('./scenarios');
 var P = env.Phaser;
 var scenario = S.scenarios[scenarioName];
@@ -177,6 +180,22 @@ function measure (scene)
         tRender = t2 - t1;
     }
 
+    //  Geometry check: no timing, just what one frame draws.
+    if (geometry)
+    {
+        for (i = 0; i < 30; i++) { step(); }
+
+        gl._geometry.start();
+
+        step();
+
+        result.geometry = gl._geometry.stop();
+
+        console.log(asJson ? JSON.stringify(result) : result.geometry);
+
+        process.exit(0);
+    }
+
     //  How much memory the Scene's objects hold on to.
     if (global.gc)
     {
@@ -231,17 +250,24 @@ function measure (scene)
     result.render = stats(renders);
 
     //  Pass 2: memory allocated per frame.
+    //  Collect the garbage before each frame, so that a collection part way through
+    //  can't hide what the frame allocated.
     if (global.gc)
     {
-        var allocFrames = 20;
+        var allocs = [];
 
-        global.gc();
+        for (i = 0; i < 9; i++)
+        {
+            global.gc();
 
-        var before = heapUsed();
+            var before = heapUsed();
 
-        for (i = 0; i < allocFrames; i++) { step(); }
+            step();
 
-        result.allocKBPerFrame = Math.max(0, heapUsed() - before) / allocFrames / 1024;
+            allocs.push(Math.max(0, heapUsed() - before));
+        }
+
+        result.allocKBPerFrame = stats(allocs).median / 1024;
     }
 
     //  Pass 3: count, and optionally record, the WebGL calls of one frame.
