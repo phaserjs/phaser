@@ -367,7 +367,7 @@ var DrawingContext = new Class({
             },
             blend: {
                 color: blend.color && blend.color.slice(),
-                enable: blend.enable,
+                enabled: blend.enabled,
                 equation: blend.equation,
                 func: blend.func
             },
@@ -467,7 +467,7 @@ var DrawingContext = new Class({
         var blend = this.state.blend;
         var blendModeData = this.renderer.blendModes[blendMode];
 
-        blend.enable = blendModeData.enable;
+        blend.enabled = blendModeData.enabled;
         blend.equation = blendModeData.equation;
         blend.func = blendModeData.func;
 

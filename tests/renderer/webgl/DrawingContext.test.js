@@ -28,9 +28,9 @@ function createMockRenderer (width, height)
             clear: vi.fn()
         },
         blendModes: [
-            { enable: false, equation: null, func: null },
-            { enable: true, equation: 'ADD', func: [ 1, 1 ] },
-            { enable: true, equation: 'MUL', func: [ 0, 1 ] }
+            { enabled: false, equation: null, func: null },
+            { enabled: true, equation: 'ADD', func: [ 1, 1 ] },
+            { enabled: true, equation: 'MUL', func: [ 0, 1 ] }
         ],
         createTexture2D: vi.fn(function () { return texture; }),
         createFramebuffer: vi.fn(function () { return framebuffer; }),
@@ -377,6 +377,16 @@ describe('DrawingContext', function ()
 
             expect(ctx.state.scissor.enable).toBe(false);
         });
+
+        it('should copy blend enabled from source', function ()
+        {
+            var source = new DrawingContext(renderer);
+            source.setBlendMode(1);
+            var ctx = new DrawingContext(renderer);
+            ctx.copy(source);
+
+            expect(ctx.state.blend.enabled).toBe(true);
+        });
     });
 
     describe('getClone', function ()
@@ -483,7 +493,7 @@ describe('DrawingContext', function ()
             var ctx = new DrawingContext(renderer);
             ctx.setBlendMode(1);
 
-            expect(ctx.state.blend.enable).toBe(renderer.blendModes[1].enable);
+            expect(ctx.state.blend.enabled).toBe(true);
             expect(ctx.state.blend.equation).toBe(renderer.blendModes[1].equation);
             expect(ctx.state.blend.func).toBe(renderer.blendModes[1].func);
         });
