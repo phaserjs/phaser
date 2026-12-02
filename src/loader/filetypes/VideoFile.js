@@ -105,7 +105,7 @@ var VideoFile = new Class({
     {
         //  We set these, but we don't actually load anything (the Video Game Object does that)
 
-        this.src = GetURL(this, this.loader.baseURL);
+        this.src = GetURL(this, this.baseURL);
 
         this.state = CONST.FILE_LOADED;
 

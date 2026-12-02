@@ -400,8 +400,9 @@ var LoaderPlugin = new Class({
      *
      * Useful if allowing the asset base url to be configured outside of the game code.
      *
-     * Once a base URL is set it will affect every file loaded by the Loader from that point on. It does _not_ change any
-     * file _already_ being loaded. To reset it, call this method with no arguments.
+     * Once a base URL is set it will affect every file added to the Loader from that point on. It does _not_ change any
+     * file which has _already_ been added, as each file keeps the base URL it was added with, in its `baseURL` property.
+     * So call this before you add the files it is for. To reset it, call this method with no arguments.
      *
      * @method Phaser.Loader.LoaderPlugin#setBaseURL
      * @since 3.0.0

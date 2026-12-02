@@ -114,6 +114,22 @@ var File = new Class({
         this.url = url;
 
         /**
+         * The base URL of the Loader when this file was created, which is when it
+         * was added to the Loader. If the `url` of this file is relative, it is
+         * prepended to it when the file loads.
+         *
+         * It is kept with the file, as the `path` and `prefix` are, so changing the
+         * base URL of the Loader afterwards doesn't change where this file loads from.
+         * This is what lets a section of a pack file, or a multi atlas, have a base
+         * URL of its own.
+         *
+         * @name Phaser.Loader.File#baseURL
+         * @type {string}
+         * @since 4.3.0
+         */
+        this.baseURL = loader.baseURL;
+
+        /**
          * The final URL this file will load from, including baseURL and path.
          * Set automatically when the Loader calls 'load' on this file.
          *
@@ -334,7 +350,7 @@ var File = new Class({
         {
             this.state = CONST.FILE_LOADING;
 
-            this.src = GetURL(this, this.loader.baseURL);
+            this.src = GetURL(this, this.baseURL);
 
             if (!this.src)
             {

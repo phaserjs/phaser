@@ -184,7 +184,7 @@ var HTML5AudioFile = new Class({
         for (i = 0; i < this.data.length; i++)
         {
             audio = this.data[i];
-            audio.src = GetURL(this, this.loader.baseURL);
+            audio.src = GetURL(this, this.baseURL);
 
             if (!this.locked)
             {

@@ -166,7 +166,7 @@ var ImageFile = new Class({
     {
         this.state = CONST.FILE_LOADING;
 
-        this.src = GetURL(this, this.loader.baseURL);
+        this.src = GetURL(this, this.baseURL);
 
         this.data = new Image();
 
