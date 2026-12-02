@@ -62,6 +62,310 @@ Path.prototype.addPoint = function (x, y, width)
     this.points.push(GetPoint(x, y, width));
 };
 
+var PI2 = Math.PI * 2;
+var HALF_PI = Math.PI / 2;
+var ITER_STEP = 0.01;
+
+//  The angle an arc turns through, from where it starts.
+var GetSweep = function (startAngle, endAngle, anticlockwise)
+{
+    endAngle -= startAngle;
+
+    if (anticlockwise)
+    {
+        if (endAngle < -PI2)
+        {
+            endAngle = -PI2;
+        }
+        else if (endAngle > 0)
+        {
+            endAngle = -PI2 + endAngle % PI2;
+        }
+    }
+    else if (endAngle > PI2)
+    {
+        endAngle = PI2;
+    }
+    else if (endAngle < 0)
+    {
+        endAngle = PI2 + endAngle % PI2;
+    }
+
+    return endAngle;
+};
+
+//  Adds the points of an arc to the last path, or starts a new path with them.
+var ArcTo = function (path, lastPath, x, y, radius, startAngle, sweep, overshoot, lineWidth)
+{
+    var iteration = 0;
+    var ta;
+
+    if (lastPath === null)
+    {
+        lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
+        path.push(lastPath);
+        iteration += ITER_STEP;
+    }
+
+    while (iteration < 1 + overshoot)
+    {
+        ta = sweep * iteration + startAngle;
+
+        lastPath.addPoint(x + Math.cos(ta) * radius, y + Math.sin(ta) * radius, lineWidth);
+
+        iteration += ITER_STEP;
+    }
+
+    ta = sweep + startAngle;
+
+    lastPath.addPoint(x + Math.cos(ta) * radius, y + Math.sin(ta) * radius, lineWidth);
+
+    return lastPath;
+};
+
+//  Builds the points of the path made by a run of commands,
+//  which must hold nothing but MOVE_TO, LINE_TO and ARC.
+//  A shape which was recognised in the command list is drawn without its
+//  points. This makes them after all, if the path is added to afterwards.
+var BuildPath = function (commands, from, to, path, lineWidth)
+{
+    var lastPath = null;
+    var x, y, radius, startAngle, endAngle, anticlockwise;
+
+    for (var i = from; i < to; i++)
+    {
+        switch (commands[i])
+        {
+            case Commands.MOVE_TO:
+            {
+                x = commands[++i];
+                y = commands[++i];
+
+                lastPath = new Path(x, y, lineWidth);
+                path.push(lastPath);
+                break;
+            }
+
+            case Commands.LINE_TO:
+            {
+                x = commands[++i];
+                y = commands[++i];
+
+                if (lastPath !== null)
+                {
+                    lastPath.addPoint(x, y, lineWidth);
+                }
+                else
+                {
+                    lastPath = new Path(x, y, lineWidth);
+                    path.push(lastPath);
+                }
+                break;
+            }
+
+            case Commands.ARC:
+            {
+                x = commands[++i];
+                y = commands[++i];
+                radius = commands[++i];
+                startAngle = commands[++i];
+                endAngle = commands[++i];
+                anticlockwise = commands[++i];
+
+                lastPath = ArcTo(path, lastPath, x, y, radius, startAngle, GetSweep(startAngle, endAngle, anticlockwise), commands[++i], lineWidth);
+                break;
+            }
+        }
+    }
+
+    return lastPath;
+};
+
+var Near = function (a, b)
+{
+    return Math.abs(a - b) <= 0.000001 * (1 + Math.abs(a) + Math.abs(b));
+};
+
+//  The shapes which can be recognised in the command list.
+var SHAPE_NONE = 0;
+var SHAPE_CIRCLE = 1;
+var SHAPE_ROUNDED = 2;
+
+//  The shape which is waiting to be filled or stroked.
+//  `from` and `to` are the commands which make its path.
+var shape = {
+    type: SHAPE_NONE,
+    from: 0,
+    to: 0,
+    lineWidth: 0,
+    split: false,
+    x: 0,
+    y: 0,
+    halfWidth: 0,
+    halfHeight: 0,
+    tl: 0,
+    tr: 0,
+    br: 0,
+    bl: 0
+};
+
+//  Are the commands after the BEGIN_PATH at `index` the path of a rectangle
+//  with rounded corners, exactly as `fillRoundedRect` writes it, or as
+//  `strokeRoundedRect` does, which begins a new path at every corner?
+//  Every value is checked, because a command and a coordinate are both just
+//  numbers. Returns the index of the command after the path, or 0.
+var MatchRoundedRect = function (commands, index, split, out)
+{
+    var skip = split ? 3 : 0;
+    var step = 11 + skip;
+    var first = index + 7 + skip;
+    var end = first + step * 3 + 8;
+
+    if (end > commands.length)
+    {
+        return 0;
+    }
+
+    var arc;
+
+    for (var i = 0; i < 4; i++)
+    {
+        arc = first + step * i;
+
+        //  Each corner is a line, then an arc which turns clockwise.
+        //  One which turns the other way is a corner which curves inwards.
+        if (commands[arc] !== Commands.ARC || commands[arc + 6] || commands[arc - 3 - skip] !== Commands.LINE_TO)
+        {
+            return 0;
+        }
+
+        if (split && (
+            commands[arc - 3] !== Commands.MOVE_TO ||
+            commands[arc - 2] !== commands[arc - 5] ||
+            commands[arc - 1] !== commands[arc - 4]
+        ))
+        {
+            return 0;
+        }
+    }
+
+    var a0 = first;
+    var a1 = first + step;
+    var a2 = a1 + step;
+    var a3 = a2 + step;
+
+    var tr = commands[a0 + 3];
+    var br = commands[a1 + 3];
+    var bl = commands[a2 + 3];
+    var tl = commands[a3 + 3];
+
+    var right = commands[a0 + 1] + tr;
+    var top = commands[a0 + 2] - tr;
+    var bottom = commands[a1 + 2] + br;
+    var left = commands[a2 + 1] - bl;
+
+    var width = right - left;
+    var height = bottom - top;
+    var maxRadius = Math.min(width, height) / 2 + 0.000001;
+
+    //  The corners can only be drawn if none of them reaches past the middle.
+    if (!(
+        width >= 0 && height >= 0 &&
+        tl >= 0 && tr >= 0 && br >= 0 && bl >= 0 &&
+        tl <= maxRadius && tr <= maxRadius && br <= maxRadius && bl <= maxRadius
+    ))
+    {
+        return 0;
+    }
+
+    if (
+        Near(commands[index + 2], left + tl) && Near(commands[index + 3], top) &&
+
+        Near(commands[a0 - 2 - skip], right - tr) && Near(commands[a0 - 1 - skip], top) &&
+        Near(commands[a0 + 4], -HALF_PI) && Near(commands[a0 + 5], 0) &&
+
+        Near(commands[a1 - 2 - skip], right) && Near(commands[a1 - 1 - skip], bottom - br) &&
+        Near(commands[a1 + 1], right - br) &&
+        Near(commands[a1 + 4], 0) && Near(commands[a1 + 5], HALF_PI) &&
+
+        Near(commands[a2 - 2 - skip], left + bl) && Near(commands[a2 - 1 - skip], bottom) &&
+        Near(commands[a2 + 2], bottom - bl) &&
+        Near(commands[a2 + 4], HALF_PI) && Near(commands[a2 + 5], Math.PI) &&
+
+        Near(commands[a3 - 2 - skip], left) && Near(commands[a3 - 1 - skip], top + tl) &&
+        Near(commands[a3 + 1], left + tl) && Near(commands[a3 + 2], top + tl) &&
+        Near(commands[a3 + 4], -Math.PI) && Near(commands[a3 + 5], -HALF_PI)
+    )
+    {
+        out.split = split;
+        out.x = left + width / 2;
+        out.y = top + height / 2;
+        out.halfWidth = width / 2;
+        out.halfHeight = height / 2;
+        out.tl = tl;
+        out.tr = tr;
+        out.br = br;
+        out.bl = bl;
+
+        return end;
+    }
+
+    return 0;
+};
+
+//  Are the commands from the BEGIN_PATH at `index` the four lines which
+//  `strokeRect` writes? If so, the rectangle is put in `out`.
+var MatchStrokeRect = function (commands, index, lineWidth, out)
+{
+    if (index + 32 > commands.length || !(lineWidth > 0))
+    {
+        return false;
+    }
+
+    for (var i = index; i < index + 32; i += 8)
+    {
+        if (
+            commands[i] !== Commands.BEGIN_PATH ||
+            commands[i + 1] !== Commands.MOVE_TO ||
+            commands[i + 4] !== Commands.LINE_TO ||
+            commands[i + 7] !== Commands.STROKE_PATH
+        )
+        {
+            return false;
+        }
+    }
+
+    var left = commands[index + 2];
+    var top = commands[index + 3];
+    var bottom = commands[index + 6];
+    var right = commands[index + 10];
+    var half = lineWidth / 2;
+
+    if (
+        right >= left && bottom >= top &&
+
+        //  The left side, then the right side.
+        commands[index + 5] === left &&
+        commands[index + 11] === top && commands[index + 13] === right && commands[index + 14] === bottom &&
+
+        //  The top, then the bottom. They reach out to the corners.
+        Near(commands[index + 18], left - half) && commands[index + 19] === top &&
+        Near(commands[index + 21], right + half) && commands[index + 22] === top &&
+        Near(commands[index + 26], left - half) && commands[index + 27] === bottom &&
+        Near(commands[index + 29], right + half) && commands[index + 30] === bottom
+    )
+    {
+        out.x = (left + right) / 2;
+        out.y = (top + bottom) / 2;
+        out.halfWidth = (right - left) / 2;
+        out.halfHeight = (bottom - top) / 2;
+
+        return true;
+    }
+
+    return false;
+};
+
 var matrixStack = [];
 var tempMatrix = new TransformMatrix();
 var renderMatrix = new TransformMatrix();
@@ -100,6 +404,12 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var submitterNode = customRenderNodes.Submitter || defaultRenderNodes.Submitter;
     var lighting = src.lighting;
 
+    //  A Submitter which can draw shapes takes a circle, a rectangle with
+    //  rounded corners, a stroked rectangle or a single line as one quad.
+    //  Everything else is drawn as triangles, and so are these when another
+    //  node has been set to fill or stroke paths.
+    var shapeNode = (submitterNode.sdf && !customRenderNodes.FillPath && !customRenderNodes.StrokePath) ? submitterNode : null;
+
     var currentContext = drawingContext;
 
     var camera = currentContext.camera;
@@ -120,13 +430,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
     var lineWidth = 1;
 
-    var tx = 0;
-    var ty = 0;
-    var ta = 0;
-    var iterStep = 0.01;
-    var PI2 = Math.PI * 2;
-
     var cmd;
+    var end, points, halfStroke;
 
     var path = [];
     var pathIndex = 0;
@@ -134,6 +439,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var lastPath = null;
 
     pointPoolIndex = 0;
+
+    shape.type = SHAPE_NONE;
 
     var getTint = Utils.getTintAppendFloatAlpha;
 
@@ -151,6 +458,54 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
                 // Nothing refers to the points of the previous paths now.
                 pointPoolIndex = 0;
+
+                shape.type = SHAPE_NONE;
+
+                if (shapeNode && commands[cmdIndex + 1] === Commands.MOVE_TO)
+                {
+                    if (MatchStrokeRect(commands, cmdIndex, lineWidth, shape))
+                    {
+                        // The four lines of `strokeRect` are drawn as one shape,
+                        // so they don't overlap at the corners.
+                        calcMatrix.multiply(currentMatrix, renderMatrix);
+
+                        shapeNode.batchShape(
+                            currentContext,
+                            renderMatrix,
+                            1,
+                            shape.x,
+                            shape.y,
+                            shape.halfWidth,
+                            shape.halfHeight,
+                            lineWidth / 2,
+                            0, 0, 0, 0,
+                            strokeTint.TL,
+                            strokeTint.TR,
+                            strokeTint.BL,
+                            strokeTint.BR,
+                            lighting
+                        );
+
+                        // Leave the path as the fourth line, as it would have been.
+                        cmdIndex += 24;
+                        lastPath = BuildPath(commands, cmdIndex + 1, cmdIndex + 7, path, lineWidth);
+                        cmdIndex += 7;
+                    }
+                    else
+                    {
+                        end = MatchRoundedRect(commands, cmdIndex, false, shape) || MatchRoundedRect(commands, cmdIndex, true, shape);
+
+                        if (end)
+                        {
+                            shape.type = SHAPE_ROUNDED;
+                            shape.from = cmdIndex + 1;
+                            shape.to = end;
+                            shape.lineWidth = lineWidth;
+
+                            cmdIndex = end - 1;
+                        }
+                    }
+                }
                 break;
             }
 
@@ -169,6 +524,38 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
             {
                 calcMatrix.multiply(currentMatrix, renderMatrix);
 
+                if (shape.type !== SHAPE_NONE)
+                {
+                    if (!shape.split)
+                    {
+                        shapeNode.batchShape(
+                            currentContext,
+                            renderMatrix,
+                            1,
+                            shape.x,
+                            shape.y,
+                            shape.halfWidth,
+                            shape.halfHeight,
+                            0,
+                            shape.tl,
+                            shape.tr,
+                            shape.br,
+                            shape.bl,
+                            fillTint.TL,
+                            fillTint.TR,
+                            fillTint.BL,
+                            fillTint.BR,
+                            lighting
+                        );
+                        break;
+                    }
+
+                    // The path of `strokeRoundedRect` is five separate
+                    // pieces, which don't fill as a rectangle.
+                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
+                    shape.type = SHAPE_NONE;
+                }
+
                 for (pathIndex = 0; pathIndex < path.length; pathIndex++)
                 {
                     (customRenderNodes.FillPath || defaultRenderNodes.FillPath).run(
@@ -180,7 +567,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         fillTint.TR,
                         fillTint.BL,
                         pathDetailThreshold,
-                        lighting
+                        lighting,
+                        (shapeNode) ? fillTint.BR : undefined
                     );
                 }
                 break;
@@ -190,12 +578,75 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
             {
                 calcMatrix.multiply(currentMatrix, renderMatrix);
 
+                if (shape.type !== SHAPE_NONE)
+                {
+                    halfStroke = shape.lineWidth / 2;
+
+                    if (halfStroke > 0)
+                    {
+                        shapeNode.batchShape(
+                            currentContext,
+                            renderMatrix,
+                            1,
+                            shape.x,
+                            shape.y,
+                            shape.halfWidth,
+                            shape.halfHeight,
+                            halfStroke,
+                            shape.tl,
+                            shape.tr,
+                            shape.br,
+                            shape.bl,
+                            strokeTint.TL,
+                            strokeTint.TR,
+                            strokeTint.BL,
+                            strokeTint.BR,
+                            lighting
+                        );
+                    }
+                    break;
+                }
+
                 for (pathIndex = 0; pathIndex < path.length; pathIndex++)
                 {
+                    points = path[pathIndex].points;
+
+                    if (shapeNode && points.length === 2 && points[0].width === points[1].width)
+                    {
+                        // A single line is a long thin box, which lies along it.
+                        x = points[1].x - points[0].x;
+                        y = points[1].y - points[0].y;
+
+                        var lineLength = Math.sqrt(x * x + y * y);
+
+                        if (lineLength > 0 && points[0].width > 0)
+                        {
+                            shapeNode.batchShape(
+                                currentContext,
+                                renderMatrix,
+                                1,
+                                (points[0].x + points[1].x) / 2,
+                                (points[0].y + points[1].y) / 2,
+                                lineLength / 2,
+                                points[0].width / 2,
+                                0,
+                                0, 0, 0, 0,
+                                strokeTint.TL,
+                                strokeTint.TR,
+                                strokeTint.BL,
+                                strokeTint.BR,
+                                lighting,
+                                x / lineLength,
+                                y / lineLength
+                            );
+                        }
+                        continue;
+                    }
+
                     (customRenderNodes.StrokePath || defaultRenderNodes.StrokePath).run(
                         currentContext,
                         submitterNode,
-                        path[pathIndex].points,
+                        points,
                         lineWidth,
                         pathOpen,
                         renderMatrix,
@@ -262,7 +713,6 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.ARC:
             {
-                var iteration = 0;
                 var x = commands[++cmdIndex];
                 var y = commands[++cmdIndex];
                 var radius = commands[++cmdIndex];
@@ -271,51 +721,34 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 var anticlockwise = commands[++cmdIndex];
                 var overshoot = commands[++cmdIndex];
 
-                endAngle -= startAngle;
+                endAngle = GetSweep(startAngle, endAngle, anticlockwise);
 
-                if (anticlockwise)
+                if (shape.type !== SHAPE_NONE)
                 {
-                    if (endAngle < -PI2)
-                    {
-                        endAngle = -PI2;
-                    }
-                    else if (endAngle > 0)
-                    {
-                        endAngle = -PI2 + endAngle % PI2;
-                    }
+                    // The path is being added to, so it needs its points.
+                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
+                    shape.type = SHAPE_NONE;
                 }
-                else if (endAngle > PI2)
+                else if (shapeNode && path.length === 0 && radius > 0 && Math.abs(endAngle) >= PI2 - 0.000001)
                 {
-                    endAngle = PI2;
-                }
-                else if (endAngle < 0)
-                {
-                    endAngle = PI2 + endAngle % PI2;
-                }
-
-                if (lastPath === null)
-                {
-                    lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
-                    path.push(lastPath);
-                    iteration += iterStep;
+                    // An arc which goes all the way round, on its own, is a circle.
+                    shape.type = SHAPE_CIRCLE;
+                    shape.from = cmdIndex - 7;
+                    shape.to = cmdIndex + 1;
+                    shape.lineWidth = lineWidth;
+                    shape.split = false;
+                    shape.x = x;
+                    shape.y = y;
+                    shape.halfWidth = radius;
+                    shape.halfHeight = radius;
+                    shape.tl = radius;
+                    shape.tr = radius;
+                    shape.br = radius;
+                    shape.bl = radius;
+                    break;
                 }
 
-                while (iteration < 1 + overshoot)
-                {
-                    ta = endAngle * iteration + startAngle;
-                    tx = x + Math.cos(ta) * radius;
-                    ty = y + Math.sin(ta) * radius;
-
-                    lastPath.addPoint(tx, ty, lineWidth);
-
-                    iteration += iterStep;
-                }
-
-                ta = endAngle + startAngle;
-                tx = x + Math.cos(ta) * radius;
-                ty = y + Math.sin(ta) * radius;
-
-                lastPath.addPoint(tx, ty, lineWidth);
+                lastPath = ArcTo(path, lastPath, x, y, radius, startAngle, endAngle, overshoot, lineWidth);
 
                 break;
             }
@@ -407,6 +840,13 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 x = commands[++cmdIndex];
                 y = commands[++cmdIndex];
 
+                if (shape.type !== SHAPE_NONE)
+                {
+                    // The path is being added to, so it needs its points.
+                    lastPath = BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
+                    shape.type = SHAPE_NONE;
+                }
+
                 if (lastPath !== null)
                 {
                     lastPath.addPoint(x, y, lineWidth);
@@ -421,6 +861,13 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.MOVE_TO:
             {
+                if (shape.type !== SHAPE_NONE)
+                {
+                    // The path is being added to, so it needs its points.
+                    BuildPath(commands, shape.from, shape.to, path, shape.lineWidth);
+                    shape.type = SHAPE_NONE;
+                }
+
                 lastPath = new Path(commands[++cmdIndex], commands[++cmdIndex], lineWidth);
                 path.push(lastPath);
                 break;

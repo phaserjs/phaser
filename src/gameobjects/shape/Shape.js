@@ -5,6 +5,7 @@
  */
 
 var DefaultGraphicsNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsNodes');
+var DefaultGraphicsSDFNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsSDFNodes');
 var Class = require('../../utils/Class');
 var Components = require('../components');
 var GameObject = require('../GameObject');
@@ -241,7 +242,9 @@ var Shape = new Class({
     _defaultRenderNodesMap: {
         get: function ()
         {
-            return DefaultGraphicsNodes;
+            var renderer = this.scene.sys.renderer;
+
+            return (renderer && renderer.config && renderer.config.sdfShapes) ? DefaultGraphicsSDFNodes : DefaultGraphicsNodes;
         }
     },
 

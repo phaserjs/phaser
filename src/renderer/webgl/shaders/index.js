@@ -61,6 +61,8 @@ module.exports = {
     Ramp: require('./Ramp-glsl.js'),
     ShaderQuadFrag: require('./ShaderQuad-frag.js'),
     ShaderQuadVert: require('./ShaderQuad-vert.js'),
+    ShapeFrag: require('./Shape-frag.js'),
+    ShapeVert: require('./Shape-vert.js'),
     SimpleTextureVert: require('./SimpleTexture-vert.js'),
     SpriteGPULayerFrag: require('./SpriteGPULayer-frag.js'),
     SpriteGPULayerVert: require('./SpriteGPULayer-vert.js'),

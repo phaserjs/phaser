@@ -21,6 +21,7 @@
  *   --trace <file>     Record every WebGL call of one frame to a file
  *   --geometry         Don't time anything. Expand the draw calls of one frame into vertices and hash them (see geometry.js)
  *   --mobile           Pretend to be a mobile device, where Phaser batches one texture at a time
+ *   --sdf              Set `sdfShapes` in the render config, so Graphics and Shapes draw signed distance fields
  *   --json             Print the results as one line of JSON
  *
  * Without `--expose-gc` the memory figures are left out.
@@ -53,6 +54,7 @@ var mobile = arg('mobile', false);
 
 var geometry = arg('geometry', false);
 var allocationsArg = arg('allocations', false);
+var sdf = arg('sdf', false);
 
 var env = require('./node-env').setup(bundle, mobile, geometry);
 var S = require('./scenarios');
@@ -120,6 +122,11 @@ var config = {
         }
     }
 };
+
+if (sdf)
+{
+    config.render = { sdfShapes: true };
+}
 
 if (scenario.physics)
 {

@@ -25,6 +25,24 @@ var RenderNode = require('./RenderNode');
  * @extends Phaser.Renderer.WebGL.RenderNodes.RenderNode
  * @param {Phaser.Renderer.WebGL.RenderNodes.RenderNodeManager} manager - The manager that owns this RenderNode.
  */
+//  Blends the tints of four corners, for a point between them.
+//  `u` runs from 0 at the left to 1 at the right, and `v` from 0 at the top
+//  to 1 at the bottom. A tint is four bytes, and each is blended on its own.
+var BlendTints = function (tintTL, tintTR, tintBL, tintBR, u, v)
+{
+    var result = 0;
+
+    for (var shift = 0; shift < 32; shift += 8)
+    {
+        var top = ((tintTL >>> shift) & 0xff) * (1 - u) + ((tintTR >>> shift) & 0xff) * u;
+        var bottom = ((tintBL >>> shift) & 0xff) * (1 - u) + ((tintBR >>> shift) & 0xff) * u;
+
+        result |= (Math.round(top + (bottom - top) * v) & 0xff) << shift;
+    }
+
+    return result >>> 0;
+};
+
 var FillPath = new Class({
     Extends: RenderNode,
 
@@ -47,8 +65,9 @@ var FillPath = new Class({
      * @param {number} tintBL - The bottom-left tint color.
      * @param {number} detail - The level of detail to use when filling the path, in pixels. Any interior point whose x and y distances from the previous accepted point are both within this threshold is skipped. The first and last points are always kept. A value of 0 disables simplification and keeps all points.
      * @param {boolean} lighting - Whether to apply lighting effects to the path.
+     * @param {number} [tintBR] - The bottom-right tint color. When this is given, the four tints are those of the corners of the bounds of the path, and blend smoothly across the whole of it. When it is left out, the first three tints are given to the corners of each triangle in turn.
      */
-    run: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting)
+    run: function (drawingContext, currentMatrix, submitterNode, path, tintTL, tintTR, tintBL, detail, lighting, tintBR)
     {
         this.onRunBegin(drawingContext);
 
@@ -64,9 +83,28 @@ var FillPath = new Class({
         var colors = [];
         var colorsIndex = 0;
 
+        var flat = (tintTL === tintTR && tintTL === tintBL && (tintBR === undefined || tintTL === tintBR));
+
+        // A gradient across the bounds of the path needs to know
+        // where the bounds are, and where each point is within them.
+        var bounded = (!flat && tintBR !== undefined);
+        var locals = (bounded) ? [] : null;
+        var minX = Infinity;
+        var minY = Infinity;
+        var maxX = -Infinity;
+        var maxY = -Infinity;
+
         for (pathIndex = 0; pathIndex < length; pathIndex++)
         {
             point = path[pathIndex];
+
+            if (bounded)
+            {
+                if (point.x < minX) { minX = point.x; }
+                if (point.x > maxX) { maxX = point.x; }
+                if (point.y < minY) { minY = point.y; }
+                if (point.y > maxY) { maxY = point.y; }
+            }
 
             // Transform the point.
             x = currentMatrix.getX(point.x, point.y);
@@ -84,13 +122,38 @@ var FillPath = new Class({
                 continue;
             }
 
+            if (bounded)
+            {
+                locals[polygonCacheIndex] = point.x;
+                locals[polygonCacheIndex + 1] = point.y;
+            }
+
             polygonCache[polygonCacheIndex++] = x;
             polygonCache[polygonCacheIndex++] = y;
         }
 
         polygonIndexArray = Earcut(polygonCache);
 
-        if (tintTL === tintTR && tintTL === tintBL)
+        if (bounded)
+        {
+            // Each point takes the color of where it is in the bounds,
+            // so the triangles can share them.
+
+            var boundsWidth = maxX - minX;
+            var boundsHeight = maxY - minY;
+
+            for (index = 0; index < polygonCache.length; index += 2)
+            {
+                colors[colorsIndex++] = BlendTints(
+                    tintTL, tintTR, tintBL, tintBR,
+                    (boundsWidth > 0) ? (locals[index] - minX) / boundsWidth : 0,
+                    (boundsHeight > 0) ? (locals[index + 1] - minY) / boundsHeight : 0
+                );
+            }
+
+            submitterNode.batch(drawingContext, polygonIndexArray, polygonCache, colors, lighting);
+        }
+        else if (flat)
         {
             // If the tint colors are all the same,
             // then we can share vertices between the triangles.

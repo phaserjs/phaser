@@ -11,6 +11,7 @@ var Components = require('../components');
 var Ellipse = require('../../geom/ellipse/Ellipse');
 var GameObject = require('../GameObject');
 var DefaultGraphicsNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsNodes.js');
+var DefaultGraphicsSDFNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsSDFNodes.js');
 var GetFastValue = require('../../utils/object/GetFastValue');
 var GetValue = require('../../utils/object/GetValue');
 var MATH_CONST = require('../../math/const');
@@ -250,7 +251,9 @@ var Graphics = new Class({
     _defaultRenderNodesMap: {
         get: function ()
         {
-            return DefaultGraphicsNodes;
+            var renderer = this.scene.sys.renderer;
+
+            return (renderer && renderer.config && renderer.config.sdfShapes) ? DefaultGraphicsSDFNodes : DefaultGraphicsNodes;
         }
     },
 

@@ -14,6 +14,7 @@ var BaseFilterShader = require('./filters/BaseFilterShader');
 var BatchHandlerPointLight = require('./BatchHandlerPointLight');
 var BatchHandlerQuad = require('./BatchHandlerQuad');
 var BatchHandlerQuadSingle = require('./BatchHandlerQuadSingle');
+var BatchHandlerShape = require('./BatchHandlerShape');
 var BatchHandlerStrip = require('./BatchHandlerStrip');
 var BatchHandlerTileSprite = require('./BatchHandlerTileSprite');
 var BatchHandlerTri = require('./BatchHandlerTri');
@@ -174,6 +175,7 @@ var RenderNodeManager = new Class({
             BatchHandlerPointLight: BatchHandlerPointLight,
             BatchHandlerQuad: BatchHandlerQuad,
             BatchHandlerQuadSingle: BatchHandlerQuadSingle,
+            BatchHandlerShape: BatchHandlerShape,
             BatchHandlerStrip: BatchHandlerStrip,
             BatchHandlerTileSprite: BatchHandlerTileSprite,
             BatchHandlerTri: BatchHandlerTri,

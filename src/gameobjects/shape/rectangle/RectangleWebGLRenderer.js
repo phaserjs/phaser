@@ -6,6 +6,7 @@
 
 var FillPathWebGL = require('../FillPathWebGL');
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var ShapeSDFWebGL = require('../ShapeSDFWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 var Utils = require('../../../renderer/webgl/Utils');
 
@@ -38,6 +39,21 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
     var defaultRenderNodes = src.defaultRenderNodes;
     var submitter = customRenderNodes.Submitter || defaultRenderNodes.Submitter;
 
+    // A Submitter which can draw shapes takes the rounded corners and the
+    // stroke as one quad each. A plain fill is still two triangles,
+    // so that rectangles which touch have no gap between them.
+    var sdf = (submitter && submitter.sdf && !customRenderNodes.StrokePath && src.width >= 0 && src.height >= 0);
+    var halfWidth = src.width / 2;
+    var halfHeight = src.height / 2;
+    var radius = (src.isRounded) ? Math.min(src.radius, halfWidth, halfHeight) : 0;
+
+    if (sdf && (src.isRounded || !src.isFilled))
+    {
+        ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, halfWidth - dx, halfHeight - dy, halfWidth, halfHeight, radius);
+
+        return;
+    }
+
     if (src.isFilled)
     {
         if (src.isRounded)
@@ -65,7 +81,32 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
 
     if (src.isStroked)
     {
-        StrokePathWebGL(drawingContext, submitter, calcMatrix, src, alpha, dx, dy);
+        if (sdf)
+        {
+            if (src.lineWidth > 0)
+            {
+                var strokeTintColor = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+
+                submitter.batchShape(
+                    drawingContext,
+                    calcMatrix,
+                    1,
+                    halfWidth - dx, halfHeight - dy,
+                    halfWidth, halfHeight,
+                    src.lineWidth / 2,
+                    0, 0, 0, 0,
+                    strokeTintColor,
+                    strokeTintColor,
+                    strokeTintColor,
+                    strokeTintColor,
+                    src.lighting
+                );
+            }
+        }
+        else
+        {
+            StrokePathWebGL(drawingContext, submitter, calcMatrix, src, alpha, dx, dy);
+        }
     }
 };
 

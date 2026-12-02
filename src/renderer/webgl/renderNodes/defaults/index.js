@@ -12,6 +12,7 @@ var Defaults = {
     DefaultBitmapTextNodes: require('./DefaultBitmapTextNodes'),
     DefaultBlitterNodes: require('./DefaultBlitterNodes'),
     DefaultGraphicsNodes: require('./DefaultGraphicsNodes'),
+    DefaultGraphicsSDFNodes: require('./DefaultGraphicsSDFNodes'),
     DefaultImageNodes: require('./DefaultImageNodes'),
     DefaultParticleEmitterNodes: require('./DefaultParticleEmitterNodes'),
     DefaultPointLightNodes: require('./DefaultPointLightNodes'),

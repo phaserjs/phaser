@@ -6,6 +6,7 @@
 
 var GetCalcMatrix = require('../../GetCalcMatrix');
 var FillPathWebGL = require('../FillPathWebGL');
+var ShapeSDFWebGL = require('../ShapeSDFWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 
 /**
@@ -35,6 +36,30 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
     var alpha = src.alpha;
 
     var submitter = src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter;
+
+    if (submitter && submitter.sdf && !src.customRenderNodes.StrokePath)
+    {
+        // An arc which goes all the way round is a circle,
+        // which the Submitter can draw as a single quad.
+        var radius = src.geom.radius;
+        var sweep = src._endAngle - src._startAngle;
+
+        if (src._anticlockwise)
+        {
+            sweep = (sweep > 0) ? -360 + sweep % 360 : Math.max(sweep, -360);
+        }
+        else
+        {
+            sweep = (sweep < 0) ? 360 + sweep % 360 : Math.min(sweep, 360);
+        }
+
+        if (radius > 0 && Math.abs(sweep) >= 359.9999)
+        {
+            ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius);
+
+            return;
+        }
+    }
 
     if (src.isFilled)
     {

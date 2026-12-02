@@ -16,6 +16,7 @@ var RenderNodes = {
     BatchHandlerPointLight: require('./BatchHandlerPointLight'),
     BatchHandlerQuad: require('./BatchHandlerQuad'),
     BatchHandlerQuadSingle: require('./BatchHandlerQuadSingle'),
+    BatchHandlerShape: require('./BatchHandlerShape'),
     BatchHandlerStrip: require('./BatchHandlerStrip'),
     BatchHandlerTileSprite: require('./BatchHandlerTileSprite'),
     BatchHandlerTri: require('./BatchHandlerTri'),

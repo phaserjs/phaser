@@ -114,6 +114,7 @@ var WebGLRenderer = new Class({
             contextCreation: contextCreationConfig,
             roundPixels: gameConfig.roundPixels,
             pathDetailThreshold: gameConfig.pathDetailThreshold,
+            sdfShapes: gameConfig.sdfShapes,
             maxTextures: gameConfig.maxTextures,
             maxTextureSize: gameConfig.maxTextureSize,
             batchSize: gameConfig.batchSize,

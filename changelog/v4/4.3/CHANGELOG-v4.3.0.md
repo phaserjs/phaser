@@ -37,6 +37,8 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 - `BatchHandlerQuad.batchQuad` is a new method which adds a quad to the batch, exactly as `batch` does, but takes the vertices, texture coordinates and tint colors from typed arrays and objects, rather than from 24 arguments. Most of those arguments are numbers which JavaScript has to store on the heap to pass, so every quad drawn created around 180 bytes of garbage. `SubmitterQuad` now uses `batchQuad` for every quad it submits, unless the batch handler has a `batch` method of its own, in which case it calls that as before. Custom batch handlers which override `batch` are not affected.
 - The `DrawLine` Render Node `run` method has a new optional `offset` parameter, the index in `vertices` to write the first value to. If not given, the values are added to the end of `vertices`, as before. This lets the same list be used again for every line.
 - Added a performance harness in `scripts/perf`. It has 26 deterministic stress scenarios, a Node runner which uses a mock WebGL context to time the update and render steps, measure memory, profile CPU time and allocations, and a browser runner for checking the pixels on a real GPU. `node scripts/perf/node-compare.js` compares two builds and reports whether they send the same calls to WebGL, and whether they draw the same thing. All of the renderer results in the Performance section below were measured with it.
+- The new `render.sdfShapes` Game Config setting changes how the WebGL Renderer draws the Graphics Game Object and the Shape Game Objects. When it is set, a circle, an ellipse, a rectangle with rounded corners, a stroked rectangle or a single line is drawn as one quad, and the fragment shader works out which pixels of the quad are inside the shape, using a signed distance field. Without it, every shape is cut into triangles each time it is drawn, as before. A circle is two triangles whatever its size, so its edge is perfectly round, and smooth, however far a Camera zooms in, and a shape smaller than a pixel is drawn faintly, rather than vanishing or flickering. A stroke is drawn by a single quad, so a stroke you can see through no longer overlaps itself at the joins. `fillGradientStyle` and `lineGradientStyle` run the gradient across the whole of a shape or filled path, rather than across each of its triangles. The edges are smoothed by the shader, so they are also smooth in a Render Texture, a Dynamic Texture, a Filter and a Camera which is drawn to a framebuffer, where triangles have hard edges. If the `antialiasGL` or `pixelArt` config settings turn antialiasing off, the edges are hard. In a Graphics object this applies to `fillCircle`, `strokeCircle`, `fillRoundedRect`, `strokeRoundedRect`, `strokeRect`, `lineBetween`, and any other path which is a full circle or a single straight line. In the Shape objects it applies to `Arc`, when it is a full circle, `Ellipse`, `Line`, and `Rectangle`, when it is rounded or stroked. Everything else is drawn with triangles, as before, in the same batch and the same order: plain filled rectangles, so that rectangles which touch have no seam between them, `fillEllipse` and `strokeEllipse`, partial arcs, slices, polygons and other paths. The public API of the Game Objects, and the command buffer of the Graphics object, are unchanged. The Canvas Renderer is unchanged. The setting is `false` by default. A single Game Object can be drawn this way without it, by calling `setRenderNodeRole('Submitter', 'BatchHandlerShape')`, or drawn the old way with it, by calling `setRenderNodeRole('Submitter', 'BatchHandlerTriFlat')`. The work is done by the new `BatchHandlerShape` Render Node, which has a `batchShape` method to add a shape to the batch, the new `Shape` shader, and the new `DefaultGraphicsSDFNodes` map. `BatchHandlerShape` passes triangles to `BatchHandlerTriFlat` unless it has shapes waiting, so a Graphics object with no shapes in it costs what it did before. It needs high precision floats in the fragment shader, and draws triangles on a device without them. The Node runner of the performance harness has a new `--sdf` option, which sets it. See the Performance section for results.
+- The `FillPath` Render Node `run` method has a new optional `tintBR` parameter. If it is given, and the four tint colors are not the same, each point of the path takes its color from where it is in the bounds of the path, so the gradient runs across the whole path. If not given, the three colors are given to the corners of each triangle, as before.
 
 ### Changes
 
@@ -140,6 +142,24 @@ A Particle Emitter with 20000 live particles, measured in the same way:
 | Update, in milliseconds | 1.42 | 0.70 |
 | Render, in milliseconds | 1.11 | 0.71 |
 | Garbage per frame, in megabytes | 3.6 | 0.3 |
+
+Graphics and Shape objects with the new `render.sdfShapes` setting, measured with the Node runner and its `--sdf` option. Each row draws 1000 of the shape. The times are milliseconds of rendering per frame:
+
+| 1000 of each | `sdfShapes` off | `sdfShapes` on | Draw calls | Triangles |
+|---|---|---|---|---|
+| `Graphics.fillCircle`, radius 32 | 8.28 | 0.07 | 6 → 1 | 98189 → 2000 |
+| `Graphics.strokeCircle`, radius 32 | 8.91 | 0.07 | 25 → 1 | 398000 → 2000 |
+| `Graphics.fillRoundedRect` | 8.14 | 0.13 | 3 → 1 | 43000 → 2000 |
+| `Graphics.strokeRoundedRect` | 10.01 | 0.14 | 14 → 1 | 218000 → 2000 |
+| `Graphics.strokeRect` | 0.44 | 0.12 | 1 → 1 | 8000 → 2000 |
+| `Graphics.lineBetween` | 0.12 | 0.12 | 1 → 1 | 2000 → 2000 |
+| Filled `Arc` Shapes | 1.75 | 0.06 | 7 → 1 | 99000 → 2000 |
+| Stroked `Arc` Shapes | 8.05 | 0.06 | 25 → 1 | 404000 → 2000 |
+| Filled `Ellipse` Shapes | 1.16 | 0.07 | 4 → 1 | 62000 → 2000 |
+| Rounded `Rectangle` Shapes, filled and stroked | 2.07 | 0.10 | 6 → 1 | 98000 → 4000 |
+| `Line` Shapes | 0.09 | 0.07 | 1 → 1 | 2000 → 2000 |
+
+In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles, including the time the GPU took to draw it, went from 11.7 ms to 1.4 ms. A frame of 200 filled circles of radius 256, which cover the screen many times over, went from 4.0 ms to 3.0 ms, so the shader costs no more for each pixel than the triangles did.
 
 ### Fixes
 

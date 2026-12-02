@@ -6,6 +6,7 @@
 
 var FillPathWebGL = require('../FillPathWebGL');
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var ShapeSDFWebGL = require('../ShapeSDFWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 
 /**
@@ -35,6 +36,28 @@ var EllipseWebGLRenderer = function (renderer, src, drawingContext, parentMatrix
     var alpha = src.alpha;
 
     var submitter = src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter;
+
+    if (submitter && submitter.sdf && !src.customRenderNodes.StrokePath)
+    {
+        var geom = src.geom;
+        var halfWidth = geom.width / 2;
+        var halfHeight = geom.height / 2;
+
+        if (halfWidth > 0 && halfHeight > 0)
+        {
+            // An ellipse which is as wide as it is tall is a circle,
+            // which is quicker to draw as a box with round corners.
+            ShapeSDFWebGL(
+                drawingContext, submitter, calcMatrix, src, alpha,
+                (halfWidth === halfHeight) ? 1 : 2,
+                geom.x - dx, geom.y - dy,
+                halfWidth, halfHeight,
+                halfWidth
+            );
+
+            return;
+        }
+    }
 
     if (src.isFilled)
     {

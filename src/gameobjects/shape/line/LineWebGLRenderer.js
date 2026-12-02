@@ -53,9 +53,41 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         tempPath[1].y = src.geom.y2 - dy;
         tempPath[1].width = src._endWidth;
 
+        var submitter = src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter;
+
+        if (submitter && submitter.sdf && !src.customRenderNodes.StrokePath && src._startWidth === src._endWidth)
+        {
+            // A line which is the same width all the way along is a long
+            // thin box, which the Submitter can draw as a single quad.
+            var lineX = tempPath[1].x - tempPath[0].x;
+            var lineY = tempPath[1].y - tempPath[0].y;
+            var lineLength = Math.sqrt(lineX * lineX + lineY * lineY);
+
+            if (lineLength > 0 && src._startWidth > 0)
+            {
+                submitter.batchShape(
+                    drawingContext,
+                    calcMatrix,
+                    1,
+                    (tempPath[0].x + tempPath[1].x) / 2,
+                    (tempPath[0].y + tempPath[1].y) / 2,
+                    lineLength / 2,
+                    src._startWidth / 2,
+                    0,
+                    0, 0, 0, 0,
+                    color, color, color, color,
+                    src.lighting,
+                    lineX / lineLength,
+                    lineY / lineLength
+                );
+            }
+
+            return;
+        }
+
         (src.customRenderNodes.StrokePath || src.defaultRenderNodes.StrokePath).run(
             drawingContext,
-            src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter,
+            submitter,
             tempPath,
             1,
             true,
