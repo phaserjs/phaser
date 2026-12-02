@@ -36,8 +36,8 @@ var Shape = require('../Shape');
  * 32 sides, such as a hexagon, so it is drawn as that polygon, with triangles.
  *
  * An Arc which is not a complete circle is filled as far as a straight line between its two
- * ends. When it is stroked, that line is stroked as well, and it is drawn with triangles.
- * Call `setClosePath(false)` to stroke the arc alone, which the shader draws.
+ * ends. When it is stroked, that line is stroked as well, and the stroke is drawn as a path
+ * of many short lines. Call `setClosePath(false)` to stroke the arc alone, as a single quad.
  *
  * @class Arc
  * @extends Phaser.GameObjects.Shape

@@ -237,10 +237,11 @@ var Graphics = new Class({
          * fields have hard edges?
          *
          * When the `render.sdfShapes` game config setting is on, which it is
-         * by default, circles, rounded rectangles, stroked rectangles and
-         * single lines are drawn with an edge which is smoothed across one
-         * pixel. Set this to `true` and every pixel is either inside the
-         * shape or outside it. The shape is still perfectly round.
+         * by default, circles, ellipses, arcs, slices, rounded rectangles,
+         * stroked rectangles, lines and stroked paths are drawn with an edge
+         * which is smoothed across one pixel. Set this to `true` and every
+         * pixel is either inside the shape or outside it. The shape is still
+         * perfectly round.
          *
          * Use it when this Graphics object is a mask which needs a sharp
          * edge, or for pixel art. A Graphics object which is drawn by a
@@ -438,11 +439,11 @@ var Graphics = new Class({
      * The gradient is used to color all stroked shapes and paths drawn after calling this method.
      * If you wish to turn a gradient off, call `lineStyle` and provide a new single line color.
      *
-     * This feature is best used only on single lines. All other shapes will give strange results.
+     * When the `render.sdfShapes` game config setting is on, which it is by default, the gradient runs across
+     * the whole of each shape or path which is stroked. The four colors are those of the corners of its bounds.
      *
-     * Note that for objects such as arcs or ellipses, or anything which is made out of triangles, each triangle used
-     * will be filled with a gradient on its own. There is no ability to gradient stroke a shape or path as a single
-     * entity at this time.
+     * When the setting is off, each line of a path has the gradient on its own, as does each triangle of anything
+     * which is made out of triangles, such as an arc or an ellipse. The feature is then best used only on single lines.
      *
      * @method Phaser.GameObjects.Graphics#lineGradientStyle
      * @webglOnly
@@ -544,6 +545,15 @@ var Graphics = new Class({
 
     /**
      * Stroke the current path.
+     *
+     * Where two lines of the path meet, their outside edges carry on until
+     * they meet too, which makes a point. A join which turns back on itself
+     * so sharply that the point would be very long is cut off instead,
+     * straight across from one edge to the other. A path which isn't closed
+     * is cut off square at both ends.
+     *
+     * In WebGL, when the `render.sdfShapes` game config setting is off, every
+     * join is cut off, and a line 2 pixels wide or less has no joins at all.
      *
      * @method Phaser.GameObjects.Graphics#strokePath
      * @since 3.0.0

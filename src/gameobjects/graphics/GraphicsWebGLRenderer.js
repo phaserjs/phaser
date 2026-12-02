@@ -879,7 +879,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         strokeTint.BL,
                         strokeTint.BR,
                         pathDetailThreshold,
-                        lighting
+                        lighting,
+                        hardEdges
                     );
                 }
                 break;
@@ -1079,7 +1080,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     strokeTint.BL,
                     strokeTint.BR,
                     0,
-                    lighting
+                    lighting,
+                    hardEdges
                 );
                 break;
             }

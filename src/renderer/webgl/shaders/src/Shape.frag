@@ -14,11 +14,15 @@ precision mediump float;
 
 uniform vec2 uResolution;
 uniform float uEdgeSoftness;
+uniform vec4 uFragToContext;
 
 varying vec4 outTint;
 varying vec4 outLocal;
 varying vec4 outShape;
 varying vec4 outRadii;
+varying vec4 outLineA;
+varying vec4 outLineB;
+varying vec3 outMetric;
 
 #pragma phaserTemplate(outVariables)
 
@@ -154,12 +158,133 @@ float wedgeCoverage (vec2 p, vec4 wedge, vec2 pixel)
     return (reflex) ? 1.0 - both : both;
 }
 
+// How much of a pixel is inside one line of a stroked path, and the join
+// at the nearer end of it. `p` is measured from the middle of the line,
+// along it and across it. `turn` is the cosine and sine of half the angle
+// the path turns through at the join. `join` is 0 where the path ends,
+// 1 for a join which comes to a point, and 2 for one which is cut off.
+float lineCoverage (vec2 p, vec2 pixel, float halfLength, float halfWidth, vec2 turn, float join)
+{
+    // How far past the end of the line this is.
+    float past = abs(p.x) - halfLength;
+
+    if (join < 0.5)
+    {
+        // The path ends here, and is cut off square.
+        float across = abs(p.y);
+
+        return (coverage(across - halfWidth, pixel.y) - coverage(across + halfWidth, pixel.y)) * coverage(past, pixel.x);
+    }
+
+    float cosTurn = turn.x * turn.x - turn.y * turn.y;
+    float sinTurn = 2.0 * turn.x * turn.y;
+
+    // The path turns towards one side, and the join is on the other.
+    // Both lines are measured from their middles, towards the join.
+    float side = (turn.y > 0.0) ? -1.0 : 1.0;
+    float own = side * p.y;
+    float other = side * (p.y * cosTurn - past * sinTurn);
+    float pixelOther = length(vec2(sinTurn, cosTurn) * pixel);
+
+    // On the outside of the turn, the edges of the two lines meet at a point.
+    float outer = corner(
+        coverage(own - halfWidth, pixel.y),
+        coverage(other - halfWidth, pixelOther),
+        cosTurn
+    );
+
+    if (join > 1.5)
+    {
+        // The point is cut off, straight across from one edge to the other.
+        float bevel = past * abs(turn.y) + own * turn.x - halfWidth * turn.x;
+
+        outer = corner(outer, coverage(bevel, length(turn.yx * pixel)), turn.x);
+    }
+
+    // On the inside of the turn, a pixel is out of the path when it is
+    // past the edges of both lines. The other line only matters right at
+    // the corner, so it is only asked about there.
+    float out1 = coverage(own + halfWidth, pixel.y);
+    float inner = (out1 < 1.0) ? corner(out1, coverage(other + halfWidth, pixelOther), cosTurn) : 1.0;
+
+    return max(outer - inner, 0.0);
+}
+
+// Does this pixel belong to the line which ends at `joint`, having come
+// from `from`, and not to the line which goes on from there to `to`?
+// It belongs to whichever is nearer. Past the ends of both, on the outside
+// of the turn, the two lines share the join down the middle, and each has
+// the half which is beside it.
+// Both lines ask this with the same numbers, so they get the same answer,
+// and every pixel of a join is drawn exactly once.
+bool lineBefore (vec2 pos, vec2 from, vec2 joint, vec2 to, vec3 metric)
+{
+    vec2 p = pos - joint;
+    vec2 a = from - joint;
+    vec2 b = to - joint;
+    vec2 mp = vec2(metric.x * p.x + metric.y * p.y, metric.y * p.x + metric.z * p.y);
+    float alongA = dot(a, mp);
+    float alongB = dot(b, mp);
+    float lengthA = dot(a, vec2(metric.x * a.x + metric.y * a.y, metric.y * a.x + metric.z * a.y));
+    float lengthB = dot(b, vec2(metric.x * b.x + metric.y * b.y, metric.y * b.x + metric.z * b.y));
+
+    if (alongA <= 0.0 && alongB <= 0.0)
+    {
+        // The half beside a line is the half which is less far past its end.
+        return (alongA * alongA * lengthB <= alongB * alongB * lengthA);
+    }
+
+    float ha = clamp(alongA / lengthA, 0.0, 1.0);
+    float hb = clamp(alongB / lengthB, 0.0, 1.0);
+
+    return (ha * (ha * lengthA - 2.0 * alongA) <= hb * (hb * lengthB - 2.0 * alongB));
+}
+
 void main ()
 {
     float inside = 1.0;
 
     // Kind 0 is a plain triangle, which is filled all the way across.
-    if (outShape.w > 0.5)
+    if (outShape.w > 4.5)
+    {
+        // Kind 5 is one line of a stroked path. Its vertex is laid out differently.
+        // xy is half the length of the line, and half its width.
+        // z holds the joins at its two ends: the start, plus four times the end.
+        vec2 p = outLocal.xy;
+        float endJoin = floor((outShape.z + 0.5) / 4.0);
+        float startJoin = outShape.z - endJoin * 4.0;
+        bool atEnd = (p.x > 0.0);
+
+        inside = lineCoverage(
+            p,
+            outLocal.zw * uEdgeSoftness,
+            outShape.x,
+            outShape.y,
+            (atEnd) ? outRadii.zw : outRadii.xy,
+            (atEnd) ? endJoin : startJoin
+        );
+
+        if (inside > 0.0)
+        {
+            // Where this pixel is, measured the same way for every line.
+            vec2 pos = gl_FragCoord.xy * uFragToContext.xy + uFragToContext.zw;
+
+            if (endJoin > 0.5 && !lineBefore(pos, outLineA.zw, outLineB.xy, outLineB.zw, outMetric))
+            {
+                inside = 0.0;
+            }
+            else if (startJoin > 0.5 && lineBefore(pos, outLineA.xy, outLineA.zw, outLineB.xy, outMetric))
+            {
+                inside = 0.0;
+            }
+        }
+
+        if (inside <= 0.0)
+        {
+            discard;
+        }
+    }
+    else if (outShape.w > 0.5)
     {
         vec2 p = outLocal.xy;
         vec2 pixel = outLocal.zw * uEdgeSoftness;

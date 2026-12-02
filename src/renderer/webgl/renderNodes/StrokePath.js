@@ -12,11 +12,22 @@ var RenderNode = require('./RenderNode');
  * A RenderNode which renders a stroke path as a series of connected line
  * segments, optionally closing the path by connecting the last segment back
  * to the first. It is used by the WebGL renderer to draw stroked shapes, such
- * as those created by the Graphics Game Object. Each segment is rendered as a
- * quad (two triangles), and adjacent segments are joined with an additional
- * connecting quad when the stroke width exceeds two pixels. A level-of-detail
- * mechanism allows intermediate points that are too close together in screen
- * space to be skipped, reducing overdraw on dense paths.
+ * as those created by the Graphics Game Object.
+ *
+ * When the Submitter node is a `BatchHandlerShape`, which it is unless the
+ * `render.sdfShapes` game config setting is off, each segment is a quad, and
+ * the fragment shader draws the line and the joins at its ends. The joins
+ * come to a point, as they do in the Canvas Renderer, unless the point would
+ * be longer than the `miterLimit` property allows. No pixel is drawn by two
+ * segments, so a path which you can see through doesn't overlap itself where
+ * its segments join.
+ *
+ * Otherwise, and for a path whose points have different widths, each segment
+ * is rendered as a quad (two triangles), and adjacent segments are joined
+ * with an additional connecting quad when the stroke width exceeds two pixels.
+ *
+ * A level-of-detail mechanism allows intermediate points that are too close
+ * together in screen space to be skipped, reducing overdraw on dense paths.
  *
  * @class StrokePath
  * @memberof Phaser.Renderer.WebGL.RenderNodes
@@ -88,6 +99,171 @@ var StrokePath = new Class({
          * @default 128
          */
         this._maxSharedSegments = 128;
+
+        /**
+         * How long the point of a join may be, before it is cut off.
+         *
+         * Where two segments meet, their outside edges carry on until they
+         * meet too, which makes a point. The sharper the turn, the longer the
+         * point. When it would reach further from the join than this many
+         * times half the width of the line, the join is cut off instead,
+         * straight across from one edge to the other.
+         *
+         * The default of 10 is what the Canvas Renderer uses, and cuts off
+         * a join which turns back on itself at less than about 11 degrees.
+         * Set this to 1 to cut off every join.
+         *
+         * This is only used when the Submitter node is a `BatchHandlerShape`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#miterLimit
+         * @type {number}
+         * @since 4.3.0
+         * @default 10
+         */
+        this.miterLimit = 10;
+
+        /**
+         * The points of the path being drawn, as pairs of x and y values,
+         * once those which are too close together have been left out.
+         * This is used again for every path, in the same way as `_vertices`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_points
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._points = [];
+    },
+
+    /**
+     * Draws the path with the `batchStroke` method of a `BatchHandlerShape`,
+     * if it can be. Every point must have the same width, and a path which
+     * is closed must end where it started.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.StrokePath#runShape
+     * @private
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} drawingContext - The context currently in use.
+     * @param {Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape} submitterNode - The Submitter node to use.
+     * @param {Phaser.Types.GameObjects.Graphics.WidePoint[]} path - The points that define the line segments.
+     * @param {boolean} open - Is the path open?
+     * @param {Phaser.GameObjects.Components.TransformMatrix} currentMatrix - The current transform matrix.
+     * @param {number} tintTL - The top-left tint color.
+     * @param {number} tintTR - The top-right tint color.
+     * @param {number} tintBL - The bottom-left tint color.
+     * @param {number} tintBR - The bottom-right tint color.
+     * @param {number} detail - The minimum distance, in screen-space pixels, between consecutive path points.
+     * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
+     * @param {boolean} hardEdges - Give the stroke a hard edge?
+     * @return {boolean} `true` if the path was drawn, or `false` if it must be drawn with triangles.
+     */
+    runShape: function (drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges)
+    {
+        var length = path.length;
+
+        if (length < 2)
+        {
+            return true;
+        }
+
+        var width = path[0].width;
+        var i;
+
+        for (i = 1; i < length; i++)
+        {
+            if (path[i].width !== width)
+            {
+                return false;
+            }
+        }
+
+        if (!open && (path[0].x !== path[length - 1].x || path[0].y !== path[length - 1].y))
+        {
+            return false;
+        }
+
+        var points = this._points;
+        var count = 0;
+        var detailSquared = detail * detail;
+        var tooShort = width * width * 0.000001;
+        var x = 0;
+        var y = 0;
+        var dx, dy;
+
+        for (i = 0; i < length; i++)
+        {
+            var point = path[i];
+
+            if (count > 0)
+            {
+                dx = point.x - x;
+                dy = point.y - y;
+
+                if (dx * dx + dy * dy <= tooShort)
+                {
+                    // A line with no length has no direction, and one which
+                    // is a tiny part of its own width can't be seen, but
+                    // would still turn the joins at its ends. Shapes have
+                    // these where two points should be in the same place,
+                    // and the sums which made them didn't quite agree.
+                    continue;
+                }
+
+                if (detailSquared && i < length - 1)
+                {
+                    var tdx = currentMatrix.getX(dx, dy) - currentMatrix.tx;
+                    var tdy = currentMatrix.getY(dx, dy) - currentMatrix.ty;
+
+                    if (tdx * tdx + tdy * tdy <= detailSquared)
+                    {
+                        // Skip this point if it's too close to the last one
+                        // drawn, and is not the last point in the path.
+                        continue;
+                    }
+                }
+            }
+
+            x = point.x;
+            y = point.y;
+
+            points[count * 2] = x;
+            points[count * 2 + 1] = y;
+
+            count++;
+        }
+
+        if (!open)
+        {
+            // The path ends where it started, and the line which
+            // closes it is drawn back to the first point.
+            while (count > 1)
+            {
+                dx = points[count * 2 - 2] - points[0];
+                dy = points[count * 2 - 1] - points[1];
+
+                if (dx * dx + dy * dy > tooShort)
+                {
+                    break;
+                }
+
+                count--;
+            }
+        }
+
+        submitterNode.batchStroke(
+            drawingContext,
+            currentMatrix,
+            points,
+            count,
+            !open,
+            width / 2,
+            this.miterLimit,
+            tintTL, tintTR, tintBL, tintBR,
+            lighting,
+            hardEdges
+        );
+
+        return true;
     },
 
     /**
@@ -194,16 +370,24 @@ var StrokePath = new Class({
      * @param {number} lineWidth - The width of the stroke.
      * @param {boolean} open - If `true`, the path is open and the last segment will not be connected back to the first. If `false`, the path is closed and a connecting quad is drawn between the last and first segments.
      * @param {Phaser.GameObjects.Components.TransformMatrix} currentMatrix - The current transform matrix.
-     * @param {number} tintTL - The top-left tint color.
+     * @param {number} tintTL - The top-left tint color. When the Submitter node is a `BatchHandlerShape`, the four tints are those of the corners of the bounds of the path, and blend smoothly across the whole of it. Otherwise they are those of the corners of each segment.
      * @param {number} tintTR - The top-right tint color.
      * @param {number} tintBL - The bottom-left tint color.
      * @param {number} tintBR - The bottom-right tint color.
      * @param {number} detail - The minimum distance, in screen-space pixels, between consecutive path points. Any intermediate point closer than this distance to the current point is skipped, reducing overdraw on dense paths. The final point of each segment is always preserved. Set to `0` to disable LOD and render every point.
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
+     * @param {boolean} [hardEdges=false] - Give the stroke a hard edge, rather than smoothing it across one pixel? Only used when the Submitter node is a `BatchHandlerShape`.
      */
-    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting)
+    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges)
     {
         this.onRunBegin(drawingContext);
+
+        if (submitterNode.sdf && this.runShape(drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges))
+        {
+            this.onRunEnd(drawingContext);
+
+            return;
+        }
 
         var drawLineNode = this.drawLineNode;
 

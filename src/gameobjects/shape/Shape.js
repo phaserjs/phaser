@@ -188,11 +188,11 @@ var Shape = new Class({
          * distance field?
          *
          * When the `render.sdfShapes` game config setting is on, which it is
-         * by default, an Arc which is a full circle, an Ellipse, a Line, and
-         * a Rectangle which is rounded or stroked, are drawn with an edge
-         * which is smoothed across one pixel. Set this to `true` and every
-         * pixel is either inside the Shape or outside it. The Shape is
-         * still perfectly round.
+         * by default, an Arc, an Ellipse, a Line, a Rectangle which is
+         * rounded or stroked, and the stroke of a Curve, Polygon, Star or
+         * Triangle, are drawn with an edge which is smoothed across one
+         * pixel. Set this to `true` and every pixel is either inside the
+         * Shape or outside it. The Shape is still perfectly round.
          *
          * Use it when this Shape is a mask which needs a sharp edge, or for
          * pixel art. A Shape which is drawn by a Stencil always has hard

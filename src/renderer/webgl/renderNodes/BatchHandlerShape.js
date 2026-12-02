@@ -13,13 +13,34 @@ var ShaderSourceFS = require('../shaders/Shape-frag');
 var ShaderSourceVS = require('../shaders/Shape-vert');
 var BatchHandlerTriFlat = require('./BatchHandlerTriFlat');
 
+//  Blends the tints of four corners, for a point between them.
+//  `u` runs from 0 at the left to 1 at the right, and `v` from 0 at the top
+//  to 1 at the bottom. A tint is four bytes, and each is blended on its own.
+var BlendTints = function (tintTL, tintTR, tintBL, tintBR, u, v)
+{
+    var result = 0;
+
+    for (var shift = 0; shift < 32; shift += 8)
+    {
+        var top = ((tintTL >>> shift) & 0xff) * (1 - u) + ((tintTR >>> shift) & 0xff) * u;
+        var bottom = ((tintBL >>> shift) & 0xff) * (1 - u) + ((tintBR >>> shift) & 0xff) * u;
+
+        result |= (Math.round(top + (bottom - top) * v) & 0xff) << shift;
+    }
+
+    return result >>> 0;
+};
+
+//  The number of floats in a vertex.
+var VERTEX_SIZE = 26;
+
 /**
  * @classdesc
  * A render node that draws flat-shaded shapes in batches, using the
  * WebGL renderer. It is used to render untextured geometry such as
  * Graphics objects and Shapes.
  *
- * It draws two sorts of thing in the same batch. The first is shapes,
+ * It draws three sorts of thing in the same batch. The first is shapes,
  * submitted via the `batchShape` method. A shape is a rectangle, a rectangle
  * with rounded corners, a circle, an ellipse, a straight line, an arc,
  * a slice of a circle or a circle cut off by a straight line. It is drawn
@@ -31,8 +52,14 @@ var BatchHandlerTriFlat = require('./BatchHandlerTriFlat');
  * A shape can be filled or stroked. When it is stroked, the whole stroke is
  * drawn by one quad, so it never overlaps itself.
  *
- * The second is triangles, submitted via the `batch` method, in exactly the
- * same way as `BatchHandlerTriFlat`. A vertex of a shape is five times the
+ * The second is stroked paths, submitted via the `batchStroke` method.
+ * Each line of a path is a single quad. The fragment shader works out the
+ * join at each end of it, and which of the two lines at a join each pixel
+ * belongs to. So the lines never overlap each other, and a path which you
+ * can see through is the same all the way along.
+ *
+ * The third is triangles, submitted via the `batch` method, in exactly the
+ * same way as `BatchHandlerTriFlat`. A vertex of a shape is many times the
  * size of a vertex of a plain triangle, so triangles only go into this batch
  * if it already has shapes waiting in it, which saves drawing the shapes
  * early. Otherwise they are passed on to `BatchHandlerTriFlat`. So a
@@ -83,6 +110,30 @@ var BatchHandlerShape = new Class({
          * @since 4.3.0
          */
         this.triangleNode = manager.getNode('BatchHandlerTriFlat');
+
+        /**
+         * What `batchStroke` has worked out about each point of the path it
+         * is drawing. This is used again for every path, so that it doesn't
+         * become garbage.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_strokeData
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._strokeData = [];
+
+        /**
+         * The values of the `uFragToContext` uniform, which takes the
+         * position of a pixel in the framebuffer to its position in the
+         * drawing context.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#_fragToContext
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._fragToContext = [ 1, 1, 0, 0 ];
     },
 
     defaultConfig: {
@@ -124,6 +175,18 @@ var BatchHandlerShape = new Class({
                     size: 4,
                     type: 'UNSIGNED_BYTE',
                     normalized: true
+                },
+                {
+                    name: 'inLineA',
+                    size: 4
+                },
+                {
+                    name: 'inLineB',
+                    size: 4
+                },
+                {
+                    name: 'inMetric',
+                    size: 3
                 }
             ]
         }
@@ -158,6 +221,19 @@ var BatchHandlerShape = new Class({
             !writesStencil;
 
         this.programManager.setUniform('uEdgeSoftness', smooth ? 1 : 0.001);
+
+        // The lines of a stroked path work out which of them a pixel belongs
+        // to from where the pixel is, which the shader is told as a position
+        // in the framebuffer. This takes it back to the drawing context.
+        var projection = drawingContext.renderer.projectionMatrix.val;
+        var fragToContext = this._fragToContext;
+
+        fragToContext[0] = 2 / (drawingContext.width * projection[0]);
+        fragToContext[1] = 2 / (drawingContext.height * projection[5]);
+        fragToContext[2] = (-1 - projection[12]) / projection[0];
+        fragToContext[3] = (-1 - projection[13]) / projection[5];
+
+        this.programManager.setUniform('uFragToContext', fragToContext);
     },
 
     /**
@@ -438,7 +514,7 @@ var BatchHandlerShape = new Class({
         var vertexViewF32 = vertexBuffer.viewF32;
         var vertexViewU32 = vertexBuffer.viewU32;
         var vertexCount = this.vertexCount;
-        var offset = vertexCount * 15;
+        var offset = vertexCount * VERTEX_SIZE;
 
         // The corners go top-left, bottom-left, bottom-right, top-right.
         for (var i = 0; i < 4; i++)
@@ -462,7 +538,7 @@ var BatchHandlerShape = new Class({
             vertexViewF32[offset + 13] = radiusBL;
             vertexViewU32[offset + 14] = (i === 0) ? tintTL : ((i === 1) ? tintBL : ((i === 2) ? tintBR : tintTR));
 
-            offset += 15;
+            offset += VERTEX_SIZE;
         }
 
         var indexView16 = this.indexBuffer.viewU16;
@@ -486,6 +562,322 @@ var BatchHandlerShape = new Class({
         )
         {
             this.run(currentContext);
+        }
+    },
+
+    /**
+     * Add a stroked path to the batch. Each line of the path is one quad,
+     * and the fragment shader draws the line and the joins at its ends.
+     *
+     * Where two lines meet, their outside edges carry on until they meet too,
+     * which makes a point. This is a miter join, and it is what the Canvas
+     * Renderer draws. The sharper the turn, the longer the point is, so when
+     * it would be longer than `miterLimit` times half the width of the line,
+     * it is cut off, straight across from one edge to the other. This is a
+     * bevel join. A path which isn't closed is cut off square at both ends.
+     *
+     * A pixel is drawn by the line it is nearest to, and never by two, so
+     * the path doesn't overlap itself where its lines join. It does overlap
+     * where it crosses itself, or where it turns back on itself within the
+     * width of the line.
+     *
+     * The tints are those of the corners of the bounds of the path, and
+     * blend smoothly across the whole of it.
+     *
+     * Only call this if the `sdf` property of this node is `true`.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#batchStroke
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
+     * @param {Phaser.GameObjects.Components.TransformMatrix} matrix - The matrix which takes the path to the screen.
+     * @param {number[]} points - The points of the path, as pairs of x and y values. No point may be in the same place as the one after it.
+     * @param {number} count - The number of points in the path.
+     * @param {boolean} closed - Is the last point joined to the first by a line? The first point must not be given again at the end.
+     * @param {number} halfWidth - Half the width of the line.
+     * @param {number} miterLimit - A join comes to a point if the point is no further from the join than this many times `halfWidth`. Otherwise it is cut off. 10 is the limit the Canvas Renderer uses. 1 cuts off every join.
+     * @param {number} tintTL - The tint of the top-left corner of the bounds of the path, as a Uint32 value.
+     * @param {number} tintTR - The tint of the top-right corner, as a Uint32 value.
+     * @param {number} tintBL - The tint of the bottom-left corner, as a Uint32 value.
+     * @param {number} tintBR - The tint of the bottom-right corner, as a Uint32 value.
+     * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
+     * @param {boolean} [hardEdges=false] - Give the path a hard edge, rather than smoothing it across one pixel?
+     */
+    batchStroke: function (currentContext, matrix, points, count, closed, halfWidth, miterLimit, tintTL, tintTR, tintBL, tintBR, lighting, hardEdges)
+    {
+        if (closed && count < 3)
+        {
+            // Two points make one line, there and back.
+            closed = false;
+        }
+
+        if (count < 2 || !(halfWidth > 0))
+        {
+            return;
+        }
+
+        var m = matrix.matrix;
+        var a = m[0];
+        var b = m[1];
+        var c = m[2];
+        var d = m[3];
+        var e = m[4];
+        var f = m[5];
+
+        var determinant = a * d - b * c;
+        var area = Math.abs(determinant);
+
+        // A path which has been scaled to nothing can't be seen.
+        // This also stops a matrix with a bad value in it.
+        if (!(area > 0 && area < Infinity))
+        {
+            return;
+        }
+
+        // The lines at a join decide which of them is nearer to a pixel.
+        // They measure that on the screen, but it has to be the distance
+        // along the path, or a path which has been stretched would be
+        // shared out differently from the way it is drawn.
+        // This turns the one into the other.
+        var area2 = area * area;
+        var metricX = (d * d + b * b) / area2;
+        var metricY = -(c * d + a * b) / area2;
+        var metricZ = (c * c + a * a) / area2;
+
+        var segments = (closed) ? count : count - 1;
+        var flat = (tintTL === tintTR && tintTL === tintBL && tintTL === tintBR);
+
+        // Each point has nine values: where it is on the screen, the
+        // direction and the length of the line which starts at it, the cosine
+        // and sine of half the angle the path turns through at it, the kind
+        // of join there, and its tint.
+        var data = this._strokeData;
+        var i, offset, other, x, y, dx, dy, length;
+        var minX = Infinity;
+        var minY = Infinity;
+        var maxX = -Infinity;
+        var maxY = -Infinity;
+
+        for (i = 0; i < count; i++)
+        {
+            offset = i * 9;
+            x = points[i * 2];
+            y = points[i * 2 + 1];
+
+            data[offset] = a * x + c * y + e;
+            data[offset + 1] = b * x + d * y + f;
+
+            if (i < segments)
+            {
+                other = ((i + 1) % count) * 2;
+                dx = points[other] - x;
+                dy = points[other + 1] - y;
+                length = Math.sqrt(dx * dx + dy * dy);
+
+                data[offset + 2] = dx / length;
+                data[offset + 3] = dy / length;
+                data[offset + 4] = length;
+            }
+
+            if (!flat)
+            {
+                if (x < minX) { minX = x; }
+                if (x > maxX) { maxX = x; }
+                if (y < minY) { minY = y; }
+                if (y > maxY) { maxY = y; }
+            }
+        }
+
+        var boundsWidth = maxX - minX;
+        var boundsHeight = maxY - minY;
+
+        for (i = 0; i < count; i++)
+        {
+            offset = i * 9;
+
+            if (!flat)
+            {
+                data[offset + 8] = BlendTints(
+                    tintTL, tintTR, tintBL, tintBR,
+                    (boundsWidth > 0) ? (points[i * 2] - minX) / boundsWidth : 0,
+                    (boundsHeight > 0) ? (points[i * 2 + 1] - minY) / boundsHeight : 0
+                );
+            }
+
+            if (!closed && (i === 0 || i === count - 1))
+            {
+                // The path ends here.
+                data[offset + 5] = 1;
+                data[offset + 6] = 0;
+                data[offset + 7] = 0;
+
+                continue;
+            }
+
+            // The line which ends at this point.
+            other = ((i === 0) ? count - 1 : i - 1) * 9;
+
+            var cosTurn = data[other + 2] * data[offset + 2] + data[other + 3] * data[offset + 3];
+            var sinTurn = data[other + 2] * data[offset + 3] - data[other + 3] * data[offset + 2];
+            var cosHalf = Math.sqrt(Math.max(0, (1 + cosTurn) / 2));
+            var sinHalf = Math.sqrt(Math.max(0, (1 - cosTurn) / 2));
+
+            data[offset + 5] = cosHalf;
+            data[offset + 6] = (sinTurn < 0) ? -sinHalf : sinHalf;
+
+            // The point of a join is 1 / cosHalf times the half width from it.
+            data[offset + 7] = (cosHalf * miterLimit >= 1) ? 1 : 2;
+        }
+
+        if (this.instanceCount === 0)
+        {
+            this.manager.setCurrentBatchNode(this, currentContext);
+        }
+
+        // Check render options and run the batch if they differ.
+        this.updateRenderOptions(lighting, currentContext.alphaStrategy);
+        if (this._renderOptionsChanged)
+        {
+            this.run(currentContext);
+            this.updateShaderConfig();
+        }
+
+        var instancesPerBatch = this.instancesPerBatch;
+        var indicesPerInstance = this.indicesPerInstance;
+        var verticesPerInstance = this.verticesPerInstance;
+        var indexView16 = this.indexBuffer.viewU16;
+        var indexLength = indexView16.length;
+        var vertexBuffer = this.vertexBufferLayout.buffer;
+        var vertexViewF32 = vertexBuffer.viewF32;
+        var vertexViewU32 = vertexBuffer.viewU32;
+        var softness = (hardEdges) ? 0.001 : 1;
+
+        for (i = 0; i < segments; i++)
+        {
+            var start = i * 9;
+            var end = ((i + 1) % count) * 9;
+            var before = ((i === 0) ? count - 1 : i - 1) * 9;
+            var after = ((i + 2) % count) * 9;
+
+            var directionX = data[start + 2];
+            var directionY = data[start + 3];
+            var halfLength = data[start + 4] / 2;
+
+            // The line, and the direction across it, as they lie on the screen.
+            var xAxisX = a * directionX + c * directionY;
+            var xAxisY = b * directionX + d * directionY;
+            var yAxisX = c * directionX - a * directionY;
+            var yAxisY = d * directionX - b * directionY;
+
+            // How far one pixel reaches along the line, and across it.
+            var pixelX = Math.sqrt(yAxisX * yAxisX + yAxisY * yAxisY) / area;
+            var pixelY = Math.sqrt(xAxisX * xAxisX + xAxisY * xAxisY) / area;
+
+            // How far the join at each end reaches past the end of the line.
+            var startJoin = data[start + 7];
+            var endJoin = data[end + 7];
+            var startReach = 0;
+            var endReach = 0;
+
+            if (startJoin === 1)
+            {
+                startReach = halfWidth * Math.abs(data[start + 6]) / data[start + 5];
+            }
+            else if (startJoin === 2)
+            {
+                startReach = halfWidth * 2 * Math.abs(data[start + 6]) * data[start + 5];
+            }
+
+            if (endJoin === 1)
+            {
+                endReach = halfWidth * Math.abs(data[end + 6]) / data[end + 5];
+            }
+            else if (endJoin === 2)
+            {
+                endReach = halfWidth * 2 * Math.abs(data[end + 6]) * data[end + 5];
+            }
+
+            // The quad reaches a pixel past the outside of the line and its joins.
+            var left = -(halfLength + startReach + pixelX);
+            var right = halfLength + endReach + pixelX;
+            var extentY = halfWidth + pixelY;
+
+            var centerX = (data[start] + data[end]) / 2;
+            var centerY = (data[start + 1] + data[end + 1]) / 2;
+
+            // The quad is two triangles, so there must be room for both.
+            if (
+                this.instanceCount + 2 > instancesPerBatch ||
+                (this.instanceCount + 2) * indicesPerInstance >= indexLength
+            )
+            {
+                this.run(currentContext);
+            }
+
+            var vertexCount = this.vertexCount;
+            var instanceCount = this.instanceCount;
+
+            offset = vertexCount * VERTEX_SIZE;
+
+            // The corners go top-left, bottom-left, bottom-right, top-right.
+            for (var corner = 0; corner < 4; corner++)
+            {
+                var localX = (corner < 2) ? left : right;
+                var localY = (corner === 0 || corner === 3) ? -extentY : extentY;
+
+                vertexViewF32[offset] = centerX + xAxisX * localX + yAxisX * localY;
+                vertexViewF32[offset + 1] = centerY + xAxisY * localX + yAxisY * localY;
+                vertexViewF32[offset + 2] = localX;
+                vertexViewF32[offset + 3] = localY;
+                vertexViewF32[offset + 4] = pixelX * softness;
+                vertexViewF32[offset + 5] = pixelY * softness;
+                vertexViewF32[offset + 6] = halfLength;
+                vertexViewF32[offset + 7] = halfWidth;
+                vertexViewF32[offset + 8] = startJoin + endJoin * 4;
+                vertexViewF32[offset + 9] = 5;
+                vertexViewF32[offset + 10] = data[start + 5];
+                vertexViewF32[offset + 11] = data[start + 6];
+                vertexViewF32[offset + 12] = data[end + 5];
+                vertexViewF32[offset + 13] = data[end + 6];
+                vertexViewU32[offset + 14] = (flat) ? tintTL : ((corner < 2) ? data[start + 8] : data[end + 8]);
+
+                // The two lines at a join must be given exactly the same
+                // points, so these are copied, and never worked out again.
+                vertexViewF32[offset + 15] = data[before];
+                vertexViewF32[offset + 16] = data[before + 1];
+                vertexViewF32[offset + 17] = data[start];
+                vertexViewF32[offset + 18] = data[start + 1];
+                vertexViewF32[offset + 19] = data[end];
+                vertexViewF32[offset + 20] = data[end + 1];
+                vertexViewF32[offset + 21] = data[after];
+                vertexViewF32[offset + 22] = data[after + 1];
+                vertexViewF32[offset + 23] = metricX;
+                vertexViewF32[offset + 24] = metricY;
+                vertexViewF32[offset + 25] = metricZ;
+
+                offset += VERTEX_SIZE;
+            }
+
+            var indexOffset16 = instanceCount * indicesPerInstance;
+
+            indexView16[indexOffset16] = vertexCount;
+            indexView16[indexOffset16 + 1] = vertexCount + 1;
+            indexView16[indexOffset16 + 2] = vertexCount + 2;
+            indexView16[indexOffset16 + 3] = vertexCount + 2;
+            indexView16[indexOffset16 + 4] = vertexCount + 3;
+            indexView16[indexOffset16 + 5] = vertexCount;
+
+            this.vertexCount = vertexCount + 4;
+            this.instanceCount = instanceCount + 2;
+
+            // Draw the batch now if there is no room for another triangle,
+            // which is what `batch` relies on.
+            if (
+                this.instanceCount >= instancesPerBatch ||
+                indexOffset16 + 6 + verticesPerInstance >= indexLength
+            )
+            {
+                this.run(currentContext);
+            }
         }
     }
 });

@@ -20,11 +20,17 @@ attribute vec4 inLocal;
 attribute vec4 inShape;
 attribute vec4 inRadii;
 attribute vec4 inTint;
+attribute vec4 inLineA;
+attribute vec4 inLineB;
+attribute vec3 inMetric;
 
 varying vec4 outTint;
 varying vec4 outLocal;
 varying vec4 outShape;
 varying vec4 outRadii;
+varying vec4 outLineA;
+varying vec4 outLineB;
+varying vec3 outMetric;
 
 #pragma phaserTemplate(outVariables)
 
@@ -46,6 +52,17 @@ void main ()
 
     // The corner radii: top-left, top-right, bottom-right, bottom-left.
     outRadii = inRadii;
+
+    // Only a line of a stroked path uses these. They are where the line
+    // before it started, where it starts and ends, and where the line after
+    // it ends, and they are the same at all four of its corners. The two
+    // lines at a join are given the same points, so they agree on which
+    // pixels belong to which.
+    outLineA = inLineA;
+    outLineB = inLineB;
+
+    // How distance on the screen becomes distance along the path.
+    outMetric = inMetric;
 
     #pragma phaserTemplate(vertexProcess)
 }
