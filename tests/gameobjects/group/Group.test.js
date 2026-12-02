@@ -598,6 +598,68 @@ describe('Group', function ()
         });
     });
 
+    describe('getFirstNth', function ()
+    {
+        it('should return the nth member matching the active state', function ()
+        {
+            var group = new Group(scene);
+            var inactive1 = createMockChild(false);
+            var active1 = createMockChild(true);
+            var inactive2 = createMockChild(false);
+            var inactive3 = createMockChild(false);
+
+            group.add(inactive1);
+            group.add(active1);
+            group.add(inactive2);
+            group.add(inactive3);
+
+            expect(group.getFirstNth(2, false, false)).toBe(inactive2);
+            expect(group.getFirstNth(3, false, false)).toBe(inactive3);
+        });
+
+        it('should return null when the Group is empty', function ()
+        {
+            var group = new Group(scene);
+
+            expect(group.getFirstNth(1, false, false)).toBeNull();
+        });
+
+        it('should not copy the children into an array', function ()
+        {
+            var group = new Group(scene);
+
+            group.add(createMockChild(true));
+            group.add(createMockChild(false));
+
+            var spy = vi.spyOn(Array, 'from');
+
+            group.getFirst(false, false);
+
+            expect(spy).not.toHaveBeenCalled();
+
+            spy.mockRestore();
+        });
+    });
+
+    describe('getLastNth', function ()
+    {
+        it('should return the nth member matching the active state, searching from the end', function ()
+        {
+            var group = new Group(scene);
+            var inactive1 = createMockChild(false);
+            var inactive2 = createMockChild(false);
+            var active1 = createMockChild(true);
+            var inactive3 = createMockChild(false);
+
+            group.add(inactive1);
+            group.add(inactive2);
+            group.add(active1);
+            group.add(inactive3);
+
+            expect(group.getLastNth(2, false, false)).toBe(inactive2);
+        });
+    });
+
     describe('getLast', function ()
     {
         it('should return the last member matching the active state', function ()

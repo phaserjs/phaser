@@ -946,15 +946,17 @@ var Group = new Class({
 
         var gameObject;
 
-        var i;
         var total = 0;
-        var children = Array.from(this.children);
 
         if (forwards)
         {
-            for (i = 0; i < children.length; i++)
+            //  Iterate the Set directly, rather than copying it into an array
+            var iterator = this.children.values();
+            var next = iterator.next();
+
+            while (!next.done)
             {
-                gameObject = children[i];
+                gameObject = next.value;
 
                 if (gameObject.active === state)
                 {
@@ -969,11 +971,15 @@ var Group = new Class({
                 {
                     gameObject = null;
                 }
+
+                next = iterator.next();
             }
         }
         else
         {
-            for (i = children.length - 1; i >= 0; i--)
+            var children = Array.from(this.children);
+
+            for (var i = children.length - 1; i >= 0; i--)
             {
                 gameObject = children[i];
 
