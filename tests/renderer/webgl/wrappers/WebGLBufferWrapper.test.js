@@ -241,6 +241,36 @@ describe('WebGLBufferWrapper', function ()
             expect(call[0].bindings.arrayBuffer).toBe(wrapper);
         });
 
+        it('should pass force to the state wrapper', function ()
+        {
+            var gl = makeMockGl();
+            var renderer = makeMockRenderer(gl);
+            var arrayWrapper = new WebGLBufferWrapper(renderer, new ArrayBuffer(16), ARRAY_BUFFER, DYNAMIC_DRAW);
+            var indexWrapper = new WebGLBufferWrapper(renderer, new ArrayBuffer(16), gl.ELEMENT_ARRAY_BUFFER, DYNAMIC_DRAW);
+
+            renderer.glWrapper.updateBindingsArrayBuffer.mockClear();
+            renderer.glWrapper.updateBindingsElementArrayBuffer.mockClear();
+
+            arrayWrapper.bind(false, true);
+            indexWrapper.bind(false, true);
+
+            expect(renderer.glWrapper.updateBindingsArrayBuffer.mock.calls[0][1]).toBe(true);
+            expect(renderer.glWrapper.updateBindingsElementArrayBuffer.mock.calls[0][1]).toBe(true);
+        });
+
+        it('should not force the bind by default', function ()
+        {
+            var gl = makeMockGl();
+            var renderer = makeMockRenderer(gl);
+            var wrapper = new WebGLBufferWrapper(renderer, new ArrayBuffer(16), ARRAY_BUFFER, DYNAMIC_DRAW);
+
+            renderer.glWrapper.updateBindingsArrayBuffer.mockClear();
+
+            wrapper.bind();
+
+            expect(renderer.glWrapper.updateBindingsArrayBuffer.mock.calls[0][1]).toBeFalsy();
+        });
+
         it('should pass null when unbinding (unbind=true)', function ()
         {
             var gl = makeMockGl();

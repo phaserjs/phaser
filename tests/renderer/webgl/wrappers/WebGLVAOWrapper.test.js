@@ -162,6 +162,17 @@ describe('WebGLVAOWrapper', function ()
             expect(indexBuffer.bind).toHaveBeenCalled();
         });
 
+        it('should bind the index buffer and the attribute buffers with force', function ()
+        {
+            var indexBuffer = { bind: vi.fn() };
+            var abl = makeAttributeBufferLayout([ makeLayout('aPosition') ]);
+
+            new WebGLVAOWrapper(mockRenderer, mockProgram, indexBuffer, [ abl ]);
+
+            expect(indexBuffer.bind).toHaveBeenCalledWith(false, true);
+            expect(abl.buffer.bind).toHaveBeenCalledWith(false, true);
+        });
+
         it('should not call indexBuffer.bind() when index buffer is null', function ()
         {
             // No error should be thrown and no bind is called on null
@@ -393,6 +404,109 @@ describe('WebGLVAOWrapper', function ()
                 // Second destroy — renderer is null so accessing renderer.gl throws.
                 // We just verify the first destroy completed cleanly.
             }).not.toThrow();
+        });
+    });
+
+    describe('with the WebGL state of the renderer', function ()
+    {
+        var WebGLGlobalWrapper = require('../../../../src/renderer/webgl/wrappers/WebGLGlobalWrapper');
+        var WebGLBufferWrapper = require('../../../../src/renderer/webgl/wrappers/WebGLBufferWrapper');
+
+        var ARRAY_BUFFER = 34962;
+        var ELEMENT_ARRAY_BUFFER = 34963;
+
+        var renderer;
+        var indexBuffer;
+        var vertexBuffer;
+        var defaultVAO;
+        var boundVAO;
+
+        //  A context which keeps the element array buffer of each VAO, as WebGL does,
+        //  and the state wrapper of the renderer, with its real methods.
+        beforeEach(function ()
+        {
+            defaultVAO = { elementArrayBuffer: null };
+            boundVAO = defaultVAO;
+
+            var gl = {
+                ARRAY_BUFFER: ARRAY_BUFFER,
+                ELEMENT_ARRAY_BUFFER: ELEMENT_ARRAY_BUFFER,
+                createVertexArray: function () { return { elementArrayBuffer: null }; },
+                bindVertexArray: function (vao) { boundVAO = vao || defaultVAO; },
+                bindBuffer: function (target, buffer)
+                {
+                    if (target === ELEMENT_ARRAY_BUFFER)
+                    {
+                        boundVAO.elementArrayBuffer = buffer;
+                    }
+                },
+                enableVertexAttribArray: vi.fn(),
+                vertexAttribPointer: vi.fn(),
+                vertexAttribDivisor: vi.fn()
+            };
+
+            var glWrapper = {
+                state: { vao: null, bindings: { arrayBuffer: null, elementArrayBuffer: null } },
+                updateVAO: WebGLGlobalWrapper.prototype.updateVAO,
+                updateBindings: WebGLGlobalWrapper.prototype.updateBindings,
+                updateBindingsArrayBuffer: WebGLGlobalWrapper.prototype.updateBindingsArrayBuffer,
+                updateBindingsElementArrayBuffer: WebGLGlobalWrapper.prototype.updateBindingsElementArrayBuffer
+            };
+
+            renderer = { gl: gl, glWrapper: glWrapper };
+            glWrapper.renderer = renderer;
+
+            //  Buffers with the real bind method.
+            var makeBuffer = function (bufferType, key)
+            {
+                var buffer = {
+                    renderer: renderer,
+                    bufferType: bufferType,
+                    webGLBuffer: { name: key },
+                    _bindState: { bindings: {} },
+                    _unbindState: { bindings: {} },
+                    bind: WebGLBufferWrapper.prototype.bind
+                };
+
+                buffer._bindState.bindings[key] = buffer;
+                buffer._unbindState.bindings[key] = null;
+
+                return buffer;
+            };
+
+            indexBuffer = makeBuffer(ELEMENT_ARRAY_BUFFER, 'elementArrayBuffer');
+            vertexBuffer = makeBuffer(ARRAY_BUFFER, 'arrayBuffer');
+        });
+
+        it('should give a new VAO its index buffer when the state records it as bound in another VAO', function ()
+        {
+            var layouts = [ makeAttributeBufferLayout([ makeLayout('aPosition') ]) ];
+
+            layouts[0].buffer = vertexBuffer;
+
+            var first = new WebGLVAOWrapper(renderer, mockProgram, indexBuffer, layouts);
+
+            //  As BatchHandlerTriFlat does before it draws, which leaves the
+            //  index buffer recorded as bound.
+            first.bind();
+            indexBuffer.bind();
+
+            expect(renderer.glWrapper.state.bindings.elementArrayBuffer).toBe(indexBuffer);
+
+            //  A new VAO for the same index buffer, such as for a new variant of the shader.
+            var second = new WebGLVAOWrapper(renderer, mockProgram, indexBuffer, layouts);
+
+            expect(first.vertexArrayObject.elementArrayBuffer).toBe(indexBuffer.webGLBuffer);
+            expect(second.vertexArrayObject.elementArrayBuffer).toBe(indexBuffer.webGLBuffer);
+        });
+
+        it('should leave the default VAO without an index buffer', function ()
+        {
+            new WebGLVAOWrapper(renderer, mockProgram, indexBuffer, []);
+
+            expect(defaultVAO.elementArrayBuffer).toBeNull();
+            expect(renderer.glWrapper.state.vao).toBeNull();
+            expect(renderer.glWrapper.state.bindings.elementArrayBuffer).toBeNull();
         });
     });
 });

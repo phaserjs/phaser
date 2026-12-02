@@ -123,9 +123,13 @@ var WebGLVAOWrapper = new Class({
 
         this.bind();
 
+        //  The buffers are bound with force. The renderer records the element array
+        //  buffer which was bound last, but that binding belongs to the VAO it was
+        //  bound in, and this new VAO has none. Several VAOs share an index buffer,
+        //  so if the record says it is bound, it may be bound in another VAO only.
         if (this.indexBuffer)
         {
-            this.indexBuffer.bind();
+            this.indexBuffer.bind(false, true);
         }
 
         var program = this.program;
@@ -136,7 +140,7 @@ var WebGLVAOWrapper = new Class({
         {
             var attributeBufferLayout = this.attributeBufferLayouts[i];
 
-            attributeBufferLayout.buffer.bind();
+            attributeBufferLayout.buffer.bind(false, true);
             var stride = attributeBufferLayout.layout.stride;
             var instanceDivisor = attributeBufferLayout.layout.instanceDivisor;
 
