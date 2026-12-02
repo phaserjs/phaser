@@ -648,10 +648,19 @@ var CameraManager = new Class({
      */
     getVisibleChildren: function (children, camera)
     {
-        return children.filter(function (child)
+        var visible = [];
+
+        for (var i = 0; i < children.length; i++)
         {
-            return child.willRender(camera);
-        });
+            var child = children[i];
+
+            if (child.willRender(camera))
+            {
+                visible.push(child);
+            }
+        }
+
+        return visible;
     },
 
     /**

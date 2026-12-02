@@ -893,8 +893,17 @@ var TransformMatrix = new Class({
     {
         var matrix = this.matrix;
 
-        var radianSin = Math.sin(rotation);
-        var radianCos = Math.cos(rotation);
+        // Most Game Objects aren't rotated, and this runs for every one of them
+        // every frame, so only work out the sine and cosine when there is a rotation.
+        // The sine of zero is zero, with the same sign, so the results are identical.
+        var radianSin = rotation;
+        var radianCos = 1;
+
+        if (rotation !== 0)
+        {
+            radianSin = Math.sin(rotation);
+            radianCos = Math.cos(rotation);
+        }
 
         // Translate
         matrix[4] = x;
