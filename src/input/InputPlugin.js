@@ -293,6 +293,16 @@ var InputPlugin = new Class({
         this._tempZones = [];
 
         /**
+         * Used to temporarily store the position a dragged Game Object is moved to.
+         *
+         * @name Phaser.Input.InputPlugin#_dragPosition
+         * @type {Phaser.Types.Math.Vector2Like}
+         * @private
+         * @since 4.3.0
+         */
+        this._dragPosition = { x: 0, y: 0 };
+
+        /**
          * A list of all Game Objects that have been set to be interactive in the Scene this Input Plugin is managing.
          *
          * @name Phaser.Input.InputPlugin#_list
@@ -1418,32 +1428,9 @@ var InputPlugin = new Class({
                 this.emit(Events.DRAG_ENTER, pointer, gameObject, target);
             }
 
-            var dragX;
-            var dragY;
-
-            var dragWorldXY = pointer.positionToCamera(input.dragStartCamera);
-
-            if (!gameObject.parentContainer)
-            {
-                dragX = dragWorldXY.x - input.dragX;
-                dragY = dragWorldXY.y - input.dragY;
-            }
-            else
-            {
-                var dx = dragWorldXY.x - input.dragStartXGlobal;
-                var dy = dragWorldXY.y - input.dragStartYGlobal;
-
-                var rotation = gameObject.getParentRotation();
-
-                var dxRotated = dx * Math.cos(rotation) + dy * Math.sin(rotation);
-                var dyRotated = dy * Math.cos(rotation) - dx * Math.sin(rotation);
-
-                dxRotated *= (1 / gameObject.parentContainer.scaleX);
-                dyRotated *= (1 / gameObject.parentContainer.scaleY);
-
-                dragX = dxRotated + input.dragStartX;
-                dragY = dyRotated + input.dragStartY;
-            }
+            var dragPosition = this.getDragPosition(pointer, gameObject);
+            var dragX = dragPosition.x;
+            var dragY = dragPosition.y;
 
             gameObject.emit(Events.GAMEOBJECT_DRAG, pointer, dragX, dragY);
 
@@ -1451,6 +1438,58 @@ var InputPlugin = new Class({
         }
 
         return list.length;
+    },
+
+    /**
+     * Works out the position a Game Object being dragged by the given Pointer should be
+     * moved to, so that the Pointer stays over the same point of it as when the drag started.
+     *
+     * The position is in the same space as the position of the Game Object: world space,
+     * or the space of its parent Container if it has one. It is the `dragX` and `dragY`
+     * of the `drag` and `dragend` events.
+     *
+     * The object returned is reused, so copy its values if you need to keep them.
+     *
+     * @method Phaser.Input.InputPlugin#getDragPosition
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.Input.Pointer} pointer - The Pointer dragging the Game Object.
+     * @param {Phaser.GameObjects.GameObject} gameObject - The Game Object being dragged.
+     *
+     * @return {Phaser.Types.Math.Vector2Like} The position to move the Game Object to.
+     */
+    getDragPosition: function (pointer, gameObject)
+    {
+        var input = gameObject.input;
+        var out = this._dragPosition;
+
+        var dragWorldXY = pointer.positionToCamera(input.dragStartCamera);
+
+        if (!gameObject.parentContainer)
+        {
+            //  While dragging, input.dragX and dragY hold the distance from the Game Object to the Pointer.
+            out.x = dragWorldXY.x - input.dragX;
+            out.y = dragWorldXY.y - input.dragY;
+        }
+        else
+        {
+            var dx = dragWorldXY.x - input.dragStartXGlobal;
+            var dy = dragWorldXY.y - input.dragStartYGlobal;
+
+            var rotation = gameObject.getParentRotation();
+
+            var dxRotated = dx * Math.cos(rotation) + dy * Math.sin(rotation);
+            var dyRotated = dy * Math.cos(rotation) - dx * Math.sin(rotation);
+
+            dxRotated *= (1 / gameObject.parentContainer.scaleX);
+            dyRotated *= (1 / gameObject.parentContainer.scaleY);
+
+            out.x = dxRotated + input.dragStartX;
+            out.y = dyRotated + input.dragStartY;
+        }
+
+        return out;
     },
 
     /**
@@ -1489,8 +1528,11 @@ var InputPlugin = new Class({
             {
                 input.dragState = 0;
 
-                input.dragX = input.localX - gameObject.displayOriginX;
-                input.dragY = input.localY - gameObject.displayOriginY;
+                //  Where the Pointer has dragged the Game Object to, as in the drag event.
+                var dragPosition = this.getDragPosition(pointer, gameObject);
+
+                input.dragX = dragPosition.x;
+                input.dragY = dragPosition.y;
 
                 input.dragStartCamera = null;
 

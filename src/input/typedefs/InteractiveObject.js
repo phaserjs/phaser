@@ -20,6 +20,6 @@
  * @property {number} dragStartY - The y coordinate of the Game Object that owns this Interactive Object when the drag started.
  * @property {number} dragStartXGlobal - The x coordinate that the Pointer started dragging this Interactive Object from.
  * @property {number} dragStartYGlobal - The y coordinate that the Pointer started dragging this Interactive Object from.
- * @property {number} dragX - The x coordinate that this Interactive Object is currently being dragged to.
- * @property {number} dragY - The y coordinate that this Interactive Object is currently being dragged to.
+ * @property {number} dragX - While it is being dragged, the horizontal distance from the Game Object to the Pointer when the drag started. When the drag ends, the x coordinate it was dragged to, as given to the `dragend` event.
+ * @property {number} dragY - While it is being dragged, the vertical distance from the Game Object to the Pointer when the drag started. When the drag ends, the y coordinate it was dragged to, as given to the `dragend` event.
  */

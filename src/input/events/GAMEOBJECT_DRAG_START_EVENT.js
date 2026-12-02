@@ -18,12 +18,16 @@
  * There are lots of useful drag related properties that are set within the Game Object when dragging occurs.
  * For example, `gameObject.input.dragStartX`, `dragStartY` and so on.
  *
+ * The `dragX` and `dragY` values are not a position. They are the distance from the position of the Game Object
+ * to the Pointer, when the drag starts: `pointer.worldX - gameObject.x` and `pointer.worldY - gameObject.y`.
+ * The `drag` and `dragend` events give the position to move the Game Object to.
+ *
  * @event Phaser.Input.Events#GAMEOBJECT_DRAG_START
  * @type {'dragstart'}
  * @since 3.0.0
  *
  * @param {Phaser.Input.Pointer} pointer - The Pointer responsible for triggering this event.
- * @param {number} dragX - The x coordinate where the Pointer is currently dragging the Game Object, in world space.
- * @param {number} dragY - The y coordinate where the Pointer is currently dragging the Game Object, in world space.
+ * @param {number} dragX - The horizontal distance from the position of the Game Object to the Pointer: `pointer.worldX - gameObject.x`.
+ * @param {number} dragY - The vertical distance from the position of the Game Object to the Pointer: `pointer.worldY - gameObject.y`.
  */
 module.exports = 'dragstart';
