@@ -382,4 +382,100 @@ describe('StrokePath', function ()
             expect(indices[5]).toBe(0); // TL
         });
     });
+
+    describe('run with a Submitter which draws shapes', function ()
+    {
+        function makeShapeSubmitter ()
+        {
+            return {
+                sdf: true,
+                batch: vi.fn(),
+                batchStroke: vi.fn()
+            };
+        }
+
+        function runPath (submitter, hardEdges, miterLimit)
+        {
+            var path = [ makePoint(0, 0, 6), makePoint(10, 0, 6), makePoint(10, 10, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeMatrix(), 1, 2, 3, 4, 0, false, hardEdges, miterLimit);
+        }
+
+        it('should have a miterLimit of 10 by default', function ()
+        {
+            expect(instance.miterLimit).toBe(10);
+        });
+
+        it('should draw the path with batchStroke, and not with triangles', function ()
+        {
+            var submitter = makeShapeSubmitter();
+
+            runPath(submitter);
+
+            expect(submitter.batchStroke).toHaveBeenCalledTimes(1);
+            expect(submitter.batch).not.toHaveBeenCalled();
+            expect(drawLineNode.run).not.toHaveBeenCalled();
+        });
+
+        it('should give batchStroke the points, half the width, and that the path is open', function ()
+        {
+            var submitter = makeShapeSubmitter();
+
+            runPath(submitter);
+
+            var args = submitter.batchStroke.mock.calls[0];
+
+            expect(args[2].slice(0, 6)).toEqual([ 0, 0, 10, 0, 10, 10 ]);
+            expect(args[3]).toBe(3);
+            expect(args[4]).toBe(false);
+            expect(args[5]).toBe(3);
+        });
+
+        it('should give batchStroke the miter limit of the node when run is given none', function ()
+        {
+            var submitter = makeShapeSubmitter();
+
+            runPath(submitter);
+
+            expect(submitter.batchStroke.mock.calls[0][6]).toBe(10);
+
+            instance.miterLimit = 3;
+
+            runPath(submitter);
+
+            expect(submitter.batchStroke.mock.calls[1][6]).toBe(3);
+        });
+
+        it('should give batchStroke the miter limit which run is given', function ()
+        {
+            var submitter = makeShapeSubmitter();
+
+            runPath(submitter, false, 1);
+
+            expect(submitter.batchStroke.mock.calls[0][6]).toBe(1);
+            expect(instance.miterLimit).toBe(10);
+        });
+
+        it('should give batchStroke the hard edges setting last', function ()
+        {
+            var submitter = makeShapeSubmitter();
+
+            runPath(submitter, true, 1);
+
+            var args = submitter.batchStroke.mock.calls[0];
+
+            expect(args[args.length - 1]).toBe(true);
+        });
+
+        it('should draw a path whose points have different widths with triangles', function ()
+        {
+            var submitter = makeShapeSubmitter();
+            var path = [ makePoint(0, 0, 6), makePoint(10, 0, 2), makePoint(10, 10, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeMatrix(), 1, 2, 3, 4, 0, false, false, 1);
+
+            expect(submitter.batchStroke).not.toHaveBeenCalled();
+            expect(submitter.batch).toHaveBeenCalledTimes(1);
+        });
+    });
 });

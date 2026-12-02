@@ -106,6 +106,9 @@ var RectangleCanvasRenderer = function (renderer, src, camera, parentMatrix)
         if (src.isStroked)
         {
             LineStyleCanvas(ctx, src);
+
+            //  A Rectangle always has square corners, as it does in WebGL.
+            ctx.miterLimit = 10;
             
             ctx.beginPath();
 

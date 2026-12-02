@@ -172,4 +172,28 @@ describe('LineStyleCanvas', function ()
 
         expect(ctx.lineWidth).toBe(1.5);
     });
+
+    it('should set miterLimit from src.miterLimit', function ()
+    {
+        src.miterLimit = 4;
+
+        LineStyleCanvas(ctx, src);
+
+        expect(ctx.miterLimit).toBe(4);
+    });
+
+    it('should treat a miterLimit below 1 as 1', function ()
+    {
+        src.miterLimit = 0;
+
+        LineStyleCanvas(ctx, src);
+
+        expect(ctx.miterLimit).toBe(1);
+
+        src.miterLimit = -5;
+
+        LineStyleCanvas(ctx, src);
+
+        expect(ctx.miterLimit).toBe(1);
+    });
 });

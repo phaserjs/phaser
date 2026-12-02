@@ -584,6 +584,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
     var lineWidth = 1;
 
+    //  How long the point of a join may be. A path can be given its own.
+    var miterLimit = src.defaultMiterLimit;
+
     var cmd;
     var end, points, halfStroke;
 
@@ -880,8 +883,21 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         strokeTint.BR,
                         pathDetailThreshold,
                         lighting,
-                        hardEdges
+                        hardEdges,
+                        miterLimit
                     );
+                }
+                break;
+            }
+
+            case Commands.MITER_LIMIT:
+            {
+                //  Zero stands for the default of the Graphics object.
+                miterLimit = commands[++cmdIndex];
+
+                if (!(miterLimit > 0))
+                {
+                    miterLimit = src.defaultMiterLimit;
                 }
                 break;
             }
@@ -1081,7 +1097,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     strokeTint.BR,
                     0,
                     lighting,
-                    hardEdges
+                    hardEdges,
+                    miterLimit
                 );
                 break;
             }

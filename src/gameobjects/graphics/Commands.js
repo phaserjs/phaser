@@ -24,6 +24,7 @@ module.exports = {
     SCALE: 17,
     ROTATE: 18,
     GRADIENT_FILL_STYLE: 21,
-    GRADIENT_LINE_STYLE: 22
+    GRADIENT_LINE_STYLE: 22,
+    MITER_LIMIT: 23
 
 };

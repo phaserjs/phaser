@@ -77,4 +77,20 @@ describe('StrokePathWebGL', function ()
         ]);
         expect(strokePath.run.mock.calls[0][4]).toBe(true);
     });
+
+    it('gives the hard edges and the miter limit of the Shape to the node, after the lighting', function ()
+    {
+        src.lighting = false;
+        src.hardEdges = true;
+        src.miterLimit = 1;
+
+        StrokePathWebGL({}, {}, {}, src, 1, 3, 3);
+
+        var args = strokePath.run.mock.calls[0];
+
+        expect(args.length).toBe(14);
+        expect(args[11]).toBe(false);
+        expect(args[12]).toBe(true);
+        expect(args[13]).toBe(1);
+    });
 });

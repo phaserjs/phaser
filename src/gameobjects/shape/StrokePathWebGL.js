@@ -84,7 +84,8 @@ var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, d
         strokeTintColor, strokeTintColor, strokeTintColor, strokeTintColor,
         undefined,
         src.lighting,
-        src.hardEdges
+        src.hardEdges,
+        src.miterLimit
     );
 };
 

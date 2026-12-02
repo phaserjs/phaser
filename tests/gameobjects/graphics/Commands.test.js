@@ -97,6 +97,11 @@ describe('Commands', function ()
         expect(Commands.GRADIENT_LINE_STYLE).toBe(22);
     });
 
+    it('should export MITER_LIMIT as 23', function ()
+    {
+        expect(Commands.MITER_LIMIT).toBe(23);
+    });
+
     it('should have no duplicate values', function ()
     {
         var values = Object.values(Commands);
@@ -105,9 +110,9 @@ describe('Commands', function ()
         expect(unique.size).toBe(values.length);
     });
 
-    it('should export exactly 19 constants', function ()
+    it('should export exactly 20 constants', function ()
     {
-        expect(Object.keys(Commands).length).toBe(19);
+        expect(Object.keys(Commands).length).toBe(20);
     });
 
     it('should have all values as integers', function ()

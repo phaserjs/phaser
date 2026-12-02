@@ -210,6 +210,49 @@ var Shape = new Class({
         this.hardEdges = false;
 
         /**
+         * The miter limit of this Shape. It decides how the joins of its
+         * stroke are drawn.
+         *
+         * Where two lines of the stroke meet, their outside edges carry on
+         * until they meet too, which makes a point. This is a miter join.
+         * The sharper the turn, the longer the point. The miter limit is how
+         * long the point may be, from the inside corner of the join to its
+         * tip, as a multiple of the width of the line. A join whose point
+         * would be longer than that is cut off instead, straight across from
+         * one edge to the other, which is a bevel join.
+         *
+         * The default is 10, which is the default of the Canvas API. Every
+         * join has a point, unless the stroke turns back on itself at less
+         * than about 11 degrees. A value of 2 cuts off the joins which are
+         * sharper than 60 degrees.
+         *
+         * Set it to 1 and every join is cut off. This is how Phaser drew
+         * the strokes of Shapes in WebGL before version 4.3, so set it if
+         * you prefer that, or if your game was made to look right with it:
+         *
+         * ```javascript
+         * const star = this.add.star(400, 300, 5, 60, 120);
+         *
+         * star.setStrokeStyle(8, 0xffcc00);
+         * star.setMiterLimit(1);
+         * ```
+         *
+         * It applies to the stroke of a Curve, Polygon, Star or Triangle,
+         * and of an Arc or Ellipse which has straight lines in its path.
+         * A Rectangle always has square corners. A value below 1 is treated
+         * as 1.
+         *
+         * In WebGL, it has no effect when the `render.sdfShapes` game config
+         * setting is off. The joins are then always cut off.
+         *
+         * @name Phaser.GameObjects.Shape#miterLimit
+         * @type {number}
+         * @default 10
+         * @since 4.3.0
+         */
+        this.miterLimit = 10;
+
+        /**
          * Private internal value.
          * A Line used when parsing internal path data to avoid constant object re-creation.
          *
@@ -364,6 +407,29 @@ var Shape = new Class({
         if (value === undefined) { value = true; }
 
         this.hardEdges = value;
+
+        return this;
+    },
+
+    /**
+     * Sets the miter limit of this Shape, which decides whether the joins
+     * of its stroke come to a point, or are cut off. 10 gives every join a
+     * point, unless it is very sharp, and is the default. 1 cuts every join
+     * off, which is how Phaser drew them in WebGL before version 4.3.
+     * See the `miterLimit` property for details.
+     *
+     * @method Phaser.GameObjects.Shape#setMiterLimit
+     * @since 4.3.0
+     *
+     * @param {number} [value=10] - The miter limit. A value below 1 is treated as 1.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setMiterLimit: function (value)
+    {
+        if (value === undefined) { value = 10; }
+
+        this.miterLimit = value;
 
         return this;
     },

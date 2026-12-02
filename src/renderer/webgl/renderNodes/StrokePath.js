@@ -18,7 +18,7 @@ var RenderNode = require('./RenderNode');
  * `render.sdfShapes` game config setting is off, each segment is a quad, and
  * the fragment shader draws the line and the joins at its ends. The joins
  * come to a point, as they do in the Canvas Renderer, unless the point would
- * be longer than the `miterLimit` property allows. No pixel is drawn by two
+ * be longer than the miter limit allows. No pixel is drawn by two
  * segments, so a path which you can see through doesn't overlap itself where
  * its segments join.
  *
@@ -101,7 +101,12 @@ var StrokePath = new Class({
         this._maxSharedSegments = 128;
 
         /**
-         * How long the point of a join may be, before it is cut off.
+         * How long the point of a join may be, before it is cut off, when
+         * the `run` method isn't given a miter limit.
+         *
+         * Graphics and Shape Game Objects always give `run` their own. To
+         * change their joins, set the `defaultMiterLimit` property of a
+         * Graphics object, or the `miterLimit` property of a Shape.
          *
          * Where two segments meet, their outside edges carry on until they
          * meet too, which makes a point. The sharper the turn, the longer the
@@ -111,7 +116,7 @@ var StrokePath = new Class({
          *
          * The default of 10 is what the Canvas Renderer uses, and cuts off
          * a join which turns back on itself at less than about 11 degrees.
-         * Set this to 1 to cut off every join.
+         * A value of 1 cuts off every join.
          *
          * This is only used when the Submitter node is a `BatchHandlerShape`.
          *
@@ -155,9 +160,10 @@ var StrokePath = new Class({
      * @param {number} detail - The minimum distance, in screen-space pixels, between consecutive path points.
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
      * @param {boolean} hardEdges - Give the stroke a hard edge?
+     * @param {number} miterLimit - How long the point of a join may be, before it is cut off.
      * @return {boolean} `true` if the path was drawn, or `false` if it must be drawn with triangles.
      */
-    runShape: function (drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges)
+    runShape: function (drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit)
     {
         var length = path.length;
 
@@ -257,7 +263,7 @@ var StrokePath = new Class({
             count,
             !open,
             width / 2,
-            this.miterLimit,
+            miterLimit,
             tintTL, tintTR, tintBL, tintBR,
             lighting,
             hardEdges
@@ -377,12 +383,15 @@ var StrokePath = new Class({
      * @param {number} detail - The minimum distance, in screen-space pixels, between consecutive path points. Any intermediate point closer than this distance to the current point is skipped, reducing overdraw on dense paths. The final point of each segment is always preserved. Set to `0` to disable LOD and render every point.
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
      * @param {boolean} [hardEdges=false] - Give the stroke a hard edge, rather than smoothing it across one pixel? Only used when the Submitter node is a `BatchHandlerShape`.
+     * @param {number} [miterLimit] - How long the point of a join may be, before it is cut off. 10 gives joins a point, and 1 cuts every join off. The default is the `miterLimit` property of this node. Only used when the Submitter node is a `BatchHandlerShape`.
      */
-    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges)
+    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit)
     {
         this.onRunBegin(drawingContext);
 
-        if (submitterNode.sdf && this.runShape(drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges))
+        if (miterLimit === undefined) { miterLimit = this.miterLimit; }
+
+        if (submitterNode.sdf && this.runShape(drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit))
         {
             this.onRunEnd(drawingContext);
 

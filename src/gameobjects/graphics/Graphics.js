@@ -202,6 +202,57 @@ var Graphics = new Class({
         this.defaultStrokeAlpha = 1;
 
         /**
+         * The miter limit of this Graphics object. It decides how the joins
+         * of a stroked path are drawn, for every path which hasn't been
+         * given a limit of its own with the `miterLimit` method.
+         *
+         * Where two lines of a stroked path meet, their outside edges carry
+         * on until they meet too, which makes a point. This is a miter join.
+         * The sharper the turn, the longer the point. The miter limit is how
+         * long the point may be, from the inside corner of the join to its
+         * tip, as a multiple of the width of the line. A join whose point
+         * would be longer than that is cut off instead, straight across from
+         * one edge to the other, which is a bevel join.
+         *
+         * The default is 10, which is the default of the Canvas API. Every
+         * join has a point, unless the path turns back on itself at less than
+         * about 11 degrees. A value of 2 cuts off the joins which are sharper
+         * than 60 degrees. A value of 1.5 cuts off those sharper than about
+         * 84 degrees, so a right angle keeps its point.
+         *
+         * Set it to 1 and every join is cut off. This is how Phaser drew
+         * stroked paths in WebGL before version 4.3, so set it if you prefer
+         * that, or if your game was made to look right with it:
+         *
+         * ```javascript
+         * const graphics = this.add.graphics({ miterLimit: 1 });
+         *
+         * // Or, at any time:
+         * graphics.defaultMiterLimit = 1;
+         * ```
+         *
+         * It is read when this Graphics object is rendered, so changing it
+         * changes the paths which have already been drawn as well. To give
+         * one path a different limit from the rest, call the `miterLimit`
+         * method before you stroke it.
+         *
+         * It applies to `strokePath`, `strokePoints`, `strokeTriangle`, the
+         * outline of a `slice`, and any other stroked path of more than one
+         * line. Rectangles always have square corners. A value below 1 is
+         * treated as 1.
+         *
+         * In WebGL, it has no effect when the `render.sdfShapes` game config
+         * setting is off, or on a path whose points have different widths.
+         * Their joins are always cut off.
+         *
+         * @name Phaser.GameObjects.Graphics#defaultMiterLimit
+         * @type {number}
+         * @default 10
+         * @since 4.3.0
+         */
+        this.defaultMiterLimit = GetValue(options, 'miterLimit', 10);
+
+        /**
          * Internal property that keeps track of the line width style setting.
          *
          * @name Phaser.GameObjects.Graphics#_lineWidth
@@ -340,6 +391,10 @@ var Graphics = new Class({
     /**
      * Set the current line style. Used for all 'stroke' related functions.
      *
+     * Whether the joins of a stroked path come to a point or are cut off
+     * is set separately, with the `defaultMiterLimit` property and the
+     * `miterLimit` method.
+     *
      * @method Phaser.GameObjects.Graphics#lineStyle
      * @since 3.0.0
      *
@@ -359,6 +414,51 @@ var Graphics = new Class({
         );
 
         this._lineWidth = lineWidth;
+
+        return this;
+    },
+
+    /**
+     * Set the miter limit of the paths which are stroked after this call.
+     * It is used in place of the `defaultMiterLimit` property of this
+     * Graphics object, so that one path can have joins which differ from
+     * the rest.
+     *
+     * The miter limit decides which joins of a stroked path come to a point,
+     * and which are cut off. 10 gives every join a point, unless the path
+     * turns back on itself very sharply, and is the default. 1 cuts every
+     * join off, which is how Phaser drew stroked paths in WebGL before
+     * version 4.3. See the `defaultMiterLimit` property for the details.
+     *
+     * ```javascript
+     * graphics.lineStyle(12, 0xffcc00);
+     *
+     * // Every join of this path is cut off
+     * graphics.miterLimit(1);
+     * graphics.strokePoints(points, true);
+     *
+     * // The paths after this use the `defaultMiterLimit` again
+     * graphics.miterLimit();
+     * ```
+     *
+     * Like `lineStyle`, this is a command. It stays in force until you call
+     * it again, or clear the Graphics object. It is the limit in force when
+     * a path is stroked which counts, and not the one when it was begun.
+     *
+     * @method Phaser.GameObjects.Graphics#miterLimit
+     * @since 4.3.0
+     *
+     * @param {number} [limit] - The miter limit. 10 gives joins a point, and 1 cuts every join off. A value below 1 is treated as 1. Leave it out to go back to the `defaultMiterLimit` of this Graphics object.
+     *
+     * @return {this} This Game Object.
+     */
+    miterLimit: function (limit)
+    {
+        //  Zero stands for the default, which is looked up at render.
+        this.commandBuffer.push(
+            Commands.MITER_LIMIT,
+            (limit > 0) ? limit : 0
+        );
 
         return this;
     },
@@ -551,6 +651,11 @@ var Graphics = new Class({
      * so sharply that the point would be very long is cut off instead,
      * straight across from one edge to the other. A path which isn't closed
      * is cut off square at both ends.
+     *
+     * The `defaultMiterLimit` property sets how sharp a join must be to be
+     * cut off, for every path of this Graphics object, and the `miterLimit`
+     * method sets it for the paths stroked after it. A limit of 1 cuts every
+     * join off, which is how Phaser drew them in WebGL before version 4.3.
      *
      * In WebGL, when the `render.sdfShapes` game config setting is off, every
      * join is cut off, and a line 2 pixels wide or less has no joins at all.
@@ -1056,6 +1161,9 @@ var Graphics = new Class({
     /**
      * Stroke a triangle with the given points.
      *
+     * Its corners come to a point, unless the miter limit says to cut them
+     * off. See the `defaultMiterLimit` property and the `miterLimit` method.
+     *
      * @method Phaser.GameObjects.Graphics#strokeTriangle
      * @since 3.0.0
      *
@@ -1166,6 +1274,10 @@ var Graphics = new Class({
      * Pass `closeShape` to automatically close the shape by joining the last to the first point.
      *
      * Pass `closePath` to automatically close the path before it is stroked.
+     *
+     * The joins between the lines come to a point, unless the miter limit
+     * says to cut them off. See the `defaultMiterLimit` property and the
+     * `miterLimit` method.
      *
      * @method Phaser.GameObjects.Graphics#strokePoints
      * @since 3.0.0

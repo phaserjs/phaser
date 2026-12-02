@@ -46,6 +46,13 @@ var GraphicsCanvasRenderer = function (renderer, src, camera, parentMatrix, rend
     var green = 0;
     var blue = 0;
 
+    //  How long the point of a join may be. A path can be given its own.
+    //  The context was saved in SetTransform, so this is undone at the end.
+    var defaultMiterLimit = Math.max(src.defaultMiterLimit, 1);
+    var miterLimit;
+
+    ctx.miterLimit = defaultMiterLimit;
+
     //  Reset any currently active paths
     ctx.beginPath();
 
@@ -79,6 +86,13 @@ var GraphicsCanvasRenderer = function (renderer, src, camera, parentMatrix, rend
                 ctx.strokeStyle = 'rgba(' + red + ',' + green + ',' + blue + ',' + lineAlpha + ')';
                 ctx.lineWidth = lineWidth;
                 index += 3;
+                break;
+
+            case Commands.MITER_LIMIT:
+                //  Zero stands for the default of the Graphics object.
+                miterLimit = commandBuffer[index + 1];
+                ctx.miterLimit = (miterLimit > 0) ? Math.max(miterLimit, 1) : defaultMiterLimit;
+                index += 1;
                 break;
 
             case Commands.FILL_STYLE:
