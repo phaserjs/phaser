@@ -45,21 +45,70 @@ var GetPoint = function (x, y, width)
     return point;
 };
 
-var Path = function (x, y, width)
+//  A path, which is a list of points. `count` is how many it has.
+//  The list is used again every time the path comes out of the pool, and it
+//  is only cut to the length of the path when the path is drawn. So a path
+//  with as many points as it had the last time doesn't change the length of
+//  the list, and the list never has to grow again.
+var Path = function ()
 {
-    this.points = [ GetPoint(x, y, width) ];
+    this.points = [];
+    this.count = 0;
 };
 
 Path.prototype.addPoint = function (x, y, width)
 {
-    var point = this.points[this.points.length - 1];
+    var point = this.points[this.count - 1];
 
     if (point.x === x && point.y === y)
     {
         return;
     }
 
-    this.points.push(GetPoint(x, y, width));
+    this.points[this.count++] = GetPoint(x, y, width);
+};
+
+//  Closes the path, by adding its first point to the end of it.
+Path.prototype.close = function ()
+{
+    this.points[this.count++] = this.points[0];
+};
+
+//  Returns the points of the path, ready to be drawn.
+Path.prototype.getPoints = function ()
+{
+    var points = this.points;
+
+    if (points.length !== this.count)
+    {
+        points.length = this.count;
+    }
+
+    return points;
+};
+
+//  The paths being drawn come from a pool as well, so that the list of
+//  points each one has is used again, and doesn't have to grow every time.
+var pathPool = [];
+var pathPoolIndex = 0;
+
+var GetPath = function (x, y, width)
+{
+    var path = pathPool[pathPoolIndex];
+
+    if (!path)
+    {
+        path = new Path();
+
+        pathPool[pathPoolIndex] = path;
+    }
+
+    pathPoolIndex++;
+
+    path.points[0] = GetPoint(x, y, width);
+    path.count = 1;
+
+    return path;
 };
 
 var PI2 = Math.PI * 2;
@@ -95,28 +144,42 @@ var GetSweep = function (startAngle, endAngle, anticlockwise)
 };
 
 //  Adds the points of an arc to the last path, or starts a new path with them.
+//  Each point is the one before it, turned by the angle of one step, which
+//  is much quicker than working out a sine and a cosine for every point.
 var ArcTo = function (path, lastPath, x, y, radius, startAngle, sweep, overshoot, lineWidth)
 {
     var iteration = 0;
-    var ta;
+    var step = sweep * ITER_STEP;
+    var stepCos = Math.cos(step);
+    var stepSin = Math.sin(step);
+    var cos = Math.cos(startAngle);
+    var sin = Math.sin(startAngle);
+    var next;
 
     if (lastPath === null)
     {
-        lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
+        lastPath = GetPath(x + cos * radius, y + sin * radius, lineWidth);
         path.push(lastPath);
         iteration += ITER_STEP;
+
+        next = cos * stepCos - sin * stepSin;
+        sin = sin * stepCos + cos * stepSin;
+        cos = next;
     }
 
     while (iteration < 1 + overshoot)
     {
-        ta = sweep * iteration + startAngle;
-
-        lastPath.addPoint(x + Math.cos(ta) * radius, y + Math.sin(ta) * radius, lineWidth);
+        lastPath.addPoint(x + cos * radius, y + sin * radius, lineWidth);
 
         iteration += ITER_STEP;
+
+        next = cos * stepCos - sin * stepSin;
+        sin = sin * stepCos + cos * stepSin;
+        cos = next;
     }
 
-    ta = sweep + startAngle;
+    // The last point is worked out on its own, so it is exactly on the end.
+    var ta = sweep + startAngle;
 
     lastPath.addPoint(x + Math.cos(ta) * radius, y + Math.sin(ta) * radius, lineWidth);
 
@@ -141,7 +204,7 @@ var BuildPath = function (commands, from, to, path, lineWidth)
                 x = commands[++i];
                 y = commands[++i];
 
-                lastPath = new Path(x, y, lineWidth);
+                lastPath = GetPath(x, y, lineWidth);
                 path.push(lastPath);
                 break;
             }
@@ -157,7 +220,7 @@ var BuildPath = function (commands, from, to, path, lineWidth)
                 }
                 else
                 {
-                    lastPath = new Path(x, y, lineWidth);
+                    lastPath = GetPath(x, y, lineWidth);
                     path.push(lastPath);
                 }
                 break;
@@ -248,7 +311,7 @@ var BuildShape = function (commands, path, lastPath)
 
     if (shape.closed)
     {
-        lastPath.points.push(lastPath.points[0]);
+        lastPath.close();
     }
 
     return lastPath;
@@ -547,8 +610,14 @@ var trianglePath = [
  */
 var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
 {
+    //  The triangles of the paths which were filled the last time this rendered.
+    var fillPathCache = src.fillPathCache;
+    var fillPathIndex = 0;
+
     if (src.commandBuffer.length === 0)
     {
+        fillPathCache.length = 0;
+
         return;
     }
 
@@ -596,6 +665,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var lastPath = null;
 
     pointPoolIndex = 0;
+    pathPoolIndex = 0;
 
     shape.type = SHAPE_NONE;
 
@@ -613,8 +683,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 lastPath = null;
                 pathOpen = true;
 
-                // Nothing refers to the points of the previous paths now.
+                // Nothing refers to the previous paths or their points now.
                 pointPoolIndex = 0;
+                pathPoolIndex = 0;
 
                 shape.type = SHAPE_NONE;
 
@@ -706,9 +777,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     // The arc has no points to join up yet.
                     shape.closed = true;
                 }
-                else if (lastPath && lastPath.points.length)
+                else if (lastPath && lastPath.count)
                 {
-                    lastPath.points.push(lastPath.points[0]);
+                    lastPath.close();
                 }
                 break;
             }
@@ -764,17 +835,31 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
                 for (pathIndex = 0; pathIndex < path.length; pathIndex++)
                 {
+                    // Each path which is filled keeps its triangles in its
+                    // own place in the cache, in the order they are filled.
+                    var fillPathEntry = fillPathCache[fillPathIndex];
+
+                    if (!fillPathEntry)
+                    {
+                        fillPathEntry = {};
+
+                        fillPathCache[fillPathIndex] = fillPathEntry;
+                    }
+
+                    fillPathIndex++;
+
                     (customRenderNodes.FillPath || defaultRenderNodes.FillPath).run(
                         currentContext,
                         renderMatrix,
                         submitterNode,
-                        path[pathIndex].points,
+                        path[pathIndex].getPoints(),
                         fillTint.TL,
                         fillTint.TR,
                         fillTint.BL,
                         pathDetailThreshold,
                         lighting,
-                        (shapeNode) ? fillTint.BR : undefined
+                        (shapeNode) ? fillTint.BR : undefined,
+                        fillPathEntry
                     );
                 }
                 break;
@@ -835,7 +920,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
                 for (pathIndex = 0; pathIndex < path.length; pathIndex++)
                 {
-                    points = path[pathIndex].points;
+                    points = path[pathIndex].getPoints();
 
                     if (shapeNode && points.length === 2 && points[0].width === points[1].width)
                     {
@@ -991,7 +1076,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 else if (
                     shapeNode && radius > 0 && overshoot === 0 && pathOpen &&
                     (path.length === 0 || (
-                        path.length === 1 && lastPath.points.length === 1 &&
+                        path.length === 1 && lastPath.count === 1 &&
                         lastPath.points[0].x === x && lastPath.points[0].y === y
                     ))
                 )
@@ -1128,7 +1213,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 }
                 else
                 {
-                    lastPath = new Path(x, y, lineWidth);
+                    lastPath = GetPath(x, y, lineWidth);
                     path.push(lastPath);
                 }
                 break;
@@ -1142,7 +1227,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     BuildShape(commands, path, lastPath);
                 }
 
-                lastPath = new Path(commands[++cmdIndex], commands[++cmdIndex], lineWidth);
+                lastPath = GetPath(commands[++cmdIndex], commands[++cmdIndex], lineWidth);
                 path.push(lastPath);
                 break;
             }
@@ -1181,6 +1266,12 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 break;
             }
         }
+    }
+
+    //  Drop the triangles of the paths which are no longer filled.
+    if (fillPathCache.length > fillPathIndex)
+    {
+        fillPathCache.length = fillPathIndex;
     }
 };
 

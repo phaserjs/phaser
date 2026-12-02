@@ -142,6 +142,28 @@ var Graphics = new Class({
         this.commandBuffer = [];
 
         /**
+         * The triangles of the paths this Graphics object has filled.
+         *
+         * A filled path is cut into triangles to draw it, which is slow.
+         * The WebGL Renderer keeps the triangles of each path here, in the
+         * order they are filled, along with the points they were made from.
+         * It only cuts a path up again when its points have changed, so a
+         * Graphics object which is drawn once and left alone is cut up once.
+         * You never need to clear this. The renderer checks every point of
+         * every path each time it renders, and drops what is no longer drawn.
+         *
+         * This is not used by circles, ellipses, arcs, slices, rectangles or
+         * triangles, which are not cut up, or by the Canvas Renderer.
+         *
+         * @name Phaser.GameObjects.Graphics#fillPathCache
+         * @type {object[]}
+         * @private
+         * @webglOnly
+         * @since 4.3.0
+         */
+        this.fillPathCache = [];
+
+        /**
          * The default fill color for shapes rendered by this Graphics object.
          * Set this value with `setDefaultStyles()`.
          *
@@ -1775,6 +1797,7 @@ var Graphics = new Class({
     preDestroy: function ()
     {
         this.commandBuffer = [];
+        this.fillPathCache = [];
     }
 
 });

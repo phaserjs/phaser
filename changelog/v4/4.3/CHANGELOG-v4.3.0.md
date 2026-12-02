@@ -75,6 +75,10 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 - `CameraManager.getVisibleChildren` now uses a loop, rather than `Array.filter` with a new function for every Camera every frame, which is about twice as fast.
 - `ParticleEmitter.preUpdate` now removes all of the particles which died this frame from the alive list in one pass, rather than with a splice for each one, which moved the rest of the list every time.
 - `ParticleEmitter.depthSort` no longer sorts the particles when there is no sort property and no custom sort callback. The default callback is always set, so every emitter sorted all of its particles on every render, and with nothing to compare, the order never changed.
+- A Graphics object now keeps the triangles of the paths it fills. A filled path is cut into triangles by Earcut, and that was done again every time the Graphics object rendered, even when nothing had changed. The triangles are now kept in the new `Graphics.fillPathCache`, along with the points they were made from, and they are used again until the points change. Every point is checked each time the path renders, so the cache can't be out of date, and there is nothing to clear: it works the same for a Graphics object you draw once as for one you `clear` and draw again every frame, where only the paths which have moved are cut up again. Moving, turning or scaling the Graphics object or the Camera doesn't change the points, and neither does the color or the alpha. This is `fillPath`, `fillPoints` and any shape which is drawn with triangles, such as a circle when `render.sdfShapes` is off. It is all in WebGL, and the Canvas Renderer is unchanged. `FillPath.run` has a new optional `cache` parameter, after `tintBR`, which is an object for it to keep the triangles in, and a Graphics object passes one for each path. Without it, `run` works as it did. With it, `run` calls the new `FillPath.runCached` method.
+- The `render.pathDetailThreshold` setting, and `Graphics.pathDetailThreshold`, skip the points of a path which are within that many pixels of each other, and the default is 1. A filled path which keeps its triangles now chooses those points once, at the size it is first drawn, and keeps them while it is that size or smaller, however it is turned. Before, the points were chosen again every frame from where they were on screen, so a path could lose different points as it turned. If the path is drawn larger, the points are chosen again for twice the new size, so a path which grows is cut up once more each time it doubles, and it never loses more detail than it did before. A path drawn far smaller than it was first drawn keeps more points than it would have before.
+- The points of the paths a Graphics object draws are no longer a new list every frame. Each path took a new list of points each time it rendered, which grew as the points were added. The lists are now kept and used again. Along with the triangles being kept, a Graphics object with 1000 filled paths of 64 points makes 0.2 MB of garbage a frame, rather than 24.5 MB. Stroked paths use the same lists, so they make less as well.
+- The points of an arc in a Graphics path are now each made by turning the one before, rather than from a sine and a cosine of their own. An arc is 100 points, so this is most of the time of a path with arcs in it which is drawn with triangles. The points are the same to within a billionth of a pixel on an arc with a radius of 150, and the last one is still exactly on the end of the arc.
 
 ### Performance
 
@@ -153,17 +157,17 @@ Graphics and Shape objects with the new `render.sdfShapes` setting, measured wit
 
 | 1000 of each | `sdfShapes` off | `sdfShapes` on | Draw calls | Triangles |
 |---|---|---|---|---|
-| `Graphics.fillCircle`, radius 32 | 9.00 | 0.08 | 6 → 1 | 98189 → 2000 |
-| `Graphics.strokeCircle`, radius 32 | 9.62 | 0.08 | 25 → 1 | 398000 → 2000 |
-| `Graphics.fillRoundedRect` | 8.59 | 0.14 | 3 → 1 | 43000 → 2000 |
-| `Graphics.strokeRoundedRect` | 10.89 | 0.16 | 14 → 1 | 218000 → 2000 |
+| `Graphics.fillCircle`, radius 32 | 2.77 | 0.09 | 6 → 1 | 98189 → 2000 |
+| `Graphics.strokeCircle`, radius 32 | 9.22 | 0.08 | 25 → 1 | 398000 → 2000 |
+| `Graphics.fillRoundedRect` | 3.35 | 0.14 | 3 → 1 | 43000 → 2000 |
+| `Graphics.strokeRoundedRect` | 7.47 | 0.16 | 14 → 1 | 218000 → 2000 |
 | `Graphics.strokeRect` | 0.45 | 0.12 | 1 → 1 | 8000 → 2000 |
 | `Graphics.lineBetween` | 0.14 | 0.13 | 1 → 1 | 2000 → 2000 |
-| `Graphics.fillEllipse` | 1.82 | 0.18 | 2 → 1 | 30000 → 2000 |
-| `Graphics.strokeEllipse` | 2.99 | 0.17 | 8 → 1 | 126000 → 2000 |
-| `Graphics.arc`, three quarters of a turn, stroked | 10.20 | 0.11 | 25 → 1 | 398000 → 2000 |
-| `Graphics.slice`, three quarters of a turn, filled | 10.96 | 0.16 | 7 → 1 | 100000 → 2000 |
-| `Graphics.slice`, three quarters of a turn, stroked | 10.44 | 7.99 | 25 → 13 | 408000 → 204000 |
+| `Graphics.fillEllipse` | 1.09 | 0.17 | 2 → 1 | 30000 → 2000 |
+| `Graphics.strokeEllipse` | 3.13 | 0.17 | 8 → 1 | 126000 → 2000 |
+| `Graphics.arc`, three quarters of a turn, stroked | 9.34 | 0.15 | 25 → 1 | 398000 → 2000 |
+| `Graphics.slice`, three quarters of a turn, filled | 2.67 | 0.15 | 7 → 1 | 100000 → 2000 |
+| `Graphics.slice`, three quarters of a turn, stroked | 9.94 | 7.38 | 25 → 13 | 408000 → 204000 |
 | `Graphics.strokeTriangle` | 0.26 | 0.20 | 1 → 1 | 12000 → 6000 |
 | Graphics paths of 7 lines, stroked | 0.68 | 0.55 | 2 → 1 | 26000 → 14000 |
 | Filled `Arc` Shapes | 1.81 | 0.08 | 7 → 1 | 99000 → 2000 |
@@ -175,6 +179,17 @@ Graphics and Shape objects with the new `render.sdfShapes` setting, measured wit
 | Filled `Ellipse` Shapes | 1.18 | 0.07 | 4 → 1 | 62000 → 2000 |
 | Rounded `Rectangle` Shapes, filled and stroked | 2.19 | 0.11 | 6 → 1 | 98000 → 4000 |
 | `Line` Shapes | 0.11 | 0.12 | 1 → 1 | 2000 → 2000 |
+
+The `sdfShapes` off column was measured again after filled paths began to keep their triangles, which is why its filled circles, rounded rectangles and slices are about three times quicker than triangles were before this version.
+
+Filled paths, which are cut into triangles whatever `render.sdfShapes` is set to. Each row is one Graphics object with 1000 filled paths, which is drawn once and not changed, measured in the same way:
+
+| 1000 filled paths | Render before | Render 4.3 | Garbage before, in megabytes | Garbage 4.3 |
+|---|---|---|---|---|
+| 8 points each | 0.40 | 0.28 | 3.5 | 0.2 |
+| 24 points each | 1.26 | 0.78 | 10.4 | 0.2 |
+| 64 points each | 4.37 | 1.92 | 24.5 | 0.2 |
+| Two arcs and two lines each, which is about 200 points | 9.41 | 2.95 | 40.5 | 0.3 |
 
 A stroked path is a quad for each of its lines, where it was a quad for each line and another for each join, so it is half the triangles and about a quarter less time, not the hundred times of a shape which becomes one quad. The stroked slices are 102 lines each. Each line is now 416 bytes of vertices, where it was about 70, so a frame of them uploads 42 MB rather than 7 MB.
 
