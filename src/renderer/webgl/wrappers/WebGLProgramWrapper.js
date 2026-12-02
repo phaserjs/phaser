@@ -503,10 +503,17 @@ var WebGLProgramWrapper = new Class({
             var different = false;
             for (var i = 0; i < uniformValue.length; i++)
             {
-                if (isDifferent(uniformValue[i], value[i]))
+                var previous = uniformValue[i];
+
+                // The stored values are in a typed array, so a value changes
+                // when it is stored: a float loses precision, for example.
+                // Compare the stored values, or a value like 0.1 would
+                // never match, and would be sent to WebGL every time.
+                uniformValue[i] = value[i];
+
+                if (isDifferent(previous, uniformValue[i]))
                 {
                     different = true;
-                    uniformValue[i] = value[i];
                 }
             }
             if (!different) { return; }
