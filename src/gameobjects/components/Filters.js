@@ -359,6 +359,21 @@ if (typeof WEBGL_RENDERER)
                 (gameObject.scaleX === 1, gameObject.scaleY === 1)
             );
 
+            if (filtersFocusContext && gameObject.scrollFactorX !== undefined)
+            {
+                // The filter camera scrolls as the camera does, but the object
+                // is drawn with a scrollFactor of 1, below. So move the filter
+                // camera by the part of the scroll the object doesn't follow.
+                // This comes before the parent transform, as it does when
+                // the object is drawn without filters.
+                var filterMatrix = filterCamera.matrix.matrix;
+                var factorX = camera.scrollX * (1 - gameObject.scrollFactorX);
+                var factorY = camera.scrollY * (1 - gameObject.scrollFactorY);
+
+                filterMatrix[4] += filterMatrix[0] * factorX + filterMatrix[2] * factorY;
+                filterMatrix[5] += filterMatrix[1] * factorX + filterMatrix[3] * factorY;
+            }
+
             if (filtersAutoFocus && filtersFocusContext)
             {
                 var parent = gameObject.parentContainer;
@@ -372,8 +387,9 @@ if (typeof WEBGL_RENDERER)
 
             // Get transform.
             var transformMatrix = gameObject._filtersMatrix;
+            var viewMatrix = camera.getViewMatrix(!drawingContext.useCanvas);
             var cameraMatrix = gameObject._filtersViewMatrix.copyWithScrollFactorFrom(
-                camera.getViewMatrix(!drawingContext.useCanvas),
+                viewMatrix,
                 camera.scrollX, camera.scrollY,
                 gameObject.scrollFactorX, gameObject.scrollFactorY
             );
@@ -385,7 +401,18 @@ if (typeof WEBGL_RENDERER)
 
             if (filtersFocusContext)
             {
-                transformMatrix.loadIdentity();
+                // The filter camera has the scroll, zoom and rotation of the
+                // camera. All that is left is where the camera is on screen,
+                // which is only in the view matrix when the camera draws
+                // straight to the context.
+                if (viewMatrix === camera.matrixCombined)
+                {
+                    transformMatrix.copyFrom(camera.matrixExternal);
+                }
+                else
+                {
+                    transformMatrix.loadIdentity();
+                }
             }
             else
             {
@@ -421,7 +448,8 @@ if (typeof WEBGL_RENDERER)
             // We can't accurately focus the camera on the object if it has a scrollFactor,
             // because the camera needs to be set further away,
             // going to infinity at scrollFactor 0.
-            // The scroll factor is baked into the transformMatrix, above.
+            // The scroll factor is baked into the transformMatrix, above,
+            // or into the filter camera when the filters focus on the context.
             var scrollX = gameObject.scrollFactorX;
             var scrollY = gameObject.scrollFactorY;
             gameObject.scrollFactorX = 1;
