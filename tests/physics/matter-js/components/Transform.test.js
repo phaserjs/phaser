@@ -25,6 +25,24 @@ describe('Phaser.Physics.Matter.Components.Transform', function ()
             expect(gameObject.body.inverseInertia).toBe(0);
         });
 
+        it('should stop a body that is already rotating', function ()
+        {
+            var body = Bodies.rectangle(100, 100, 40, 20);
+            var gameObject = createGameObject(body);
+
+            Body.setAngularVelocity(body, 0.2);
+
+            gameObject.setFixedRotation();
+
+            expect(body.angularVelocity).toBe(0);
+
+            var angle = body.angle;
+
+            Body.update(body, 1000 / 60);
+
+            expect(body.angle).toBe(angle);
+        });
+
         it('should restore the inertia the body was created with when given false', function ()
         {
             var body = Bodies.rectangle(100, 100, 40, 20);

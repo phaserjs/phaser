@@ -267,7 +267,8 @@ var Transform = {
 
     /**
      * Setting fixed rotation sets the Body inertia to Infinity, which stops it
-     * from being able to rotate when forces are applied to it.
+     * from being able to rotate when forces are applied to it. Its angular velocity
+     * is also set to zero, so a Body that is already rotating stops straight away.
      *
      * Call this method with `false` to let the Body rotate again. Its inertia is then
      * calculated from its shape and mass, as Matter does when a Body is created. If you
@@ -289,6 +290,9 @@ var Transform = {
         if (value)
         {
             Body.setInertia(body, Infinity);
+
+            //  Matter keeps the angular velocity of a Body with infinite inertia, so stop any rotation
+            Body.setAngularVelocity(body, 0);
         }
         else if (body.inertia === Infinity && !body.isStatic)
         {
