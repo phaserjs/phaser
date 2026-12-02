@@ -12,6 +12,7 @@
 - Arcade Physics collisions may now be separated in a slightly different order. A Physics Group colliding with itself now uses the dynamic tree, and the dynamic tree is now built after any earlier colliders in the step have run, rather than at the start of each step. Overlap checks find the same pairs as before, but when several bodies collide at once, the results of separating them can differ slightly from previous versions. See the Arcade Physics entries under Changes for details.
 - A Timeline now completes, or loops, once all of its events have run and all of the Tweens they started have finished. Previously, the Timeline `COMPLETE` event was emitted as soon as its last event ran, even if its Tweens were still running, and a looping Timeline stopped its Tweens when it restarted. Tweens that loop or repeat forever are not waited for, as they never finish. If you relied on `COMPLETE` being emitted when the last event ran, add a `run` callback to that event instead. Fix #7159 (thanks @monteiz @samme)
 - `TweenChain.remove` has been renamed to `TweenChain.removeTween`, which removes the given Tween from the chain. It overrode `BaseTween.remove` with a different signature, so it was missing from the TypeScript types. `TweenChain.remove` now removes the Tween Chain from the Tween Manager, as it does for a Tween. If you call `remove` on a Tween Chain to remove one of its Tweens, change it to `removeTween`. Fix #7131 (thanks @raaaahman @samme)
+- All of the particles which die in the same frame are now removed from the `alive` list of a Particle Emitter before its death callback is called for the first of them. Previously, they were removed one at a time, so the callback could still find the others in the list. The order of the particles, and of the calls to the callback, is unchanged. This is part of a change which makes emitters with many particles update about twice as fast. See the Performance section below.
 
 The effect of the new Matter resting thresholds, measured over 10 seconds of game time with the `physics/matterjs/matter resting thresholds` example:
 
@@ -32,6 +33,9 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 - `TilemapGPULayer` now supports rotated tiles, such as those rotated in Tiled, in multiples of 90 degrees. Other angles are rounded to the nearest 90 degrees. Rotations are converted into the flip flags and a new swap axes flag when the layer data texture is generated. The shader code that handles the swap axes flag is behind the new `TILEROTATION` shader feature, which is only enabled for layers that contain tiles rotated by 90 or 270 degrees, so other layers are not affected. Non-square tiles that are rotated by 90 or 270 degrees are stretched to fit their cell (thanks @moufmouf)
 - The new `loader.prefix` Game Config setting sets the default key prefix of the Loader in every Scene, as `loader.baseURL` and `loader.path` do for the URLs. A Scene can override it in its own loader config. The Loader Plugin already read this value from the Game Config, but it was never set.
 - The Matter `setFixedRotation` method now has an optional `value` argument. Calling it with `false` lets the Body rotate again, by calculating its inertia from its shape and mass, as Matter does when a Body is created. Previously, fixed rotation couldn't be undone. `setFixedRotation` now also sets the angular velocity of the Body to zero, as Matter keeps the angular velocity of a Body with infinite inertia, so a Body that was already rotating kept rotating forever. The Matter Mass component has a new `setInertia` method, and the `inertia` property of the Matter Body Config, which Matter already supported, is now documented. Fix #7125 (thanks @yemtelazer)
+- `BatchHandlerQuad.batchQuad` is a new method which adds a quad to the batch, exactly as `batch` does, but takes the vertices, texture coordinates and tint colors from typed arrays and objects, rather than from 24 arguments. Most of those arguments are numbers which JavaScript has to store on the heap to pass, so every quad drawn created around 180 bytes of garbage. `SubmitterQuad` now uses `batchQuad` for every quad it submits, unless the batch handler has a `batch` method of its own, in which case it calls that as before. Custom batch handlers which override `batch` are not affected.
+- The `DrawLine` Render Node `run` method has a new optional `offset` parameter, the index in `vertices` to write the first value to. If not given, the values are added to the end of `vertices`, as before. This lets the same list be used again for every line.
+- Added a performance harness in `scripts/perf`. It has 26 deterministic stress scenarios, a Node runner which uses a mock WebGL context to time the update and render steps, measure memory, profile CPU time and allocations, and a browser runner for checking the pixels on a real GPU. `node scripts/perf/node-compare.js` compares two builds and reports whether they send the same calls to WebGL, and whether they draw the same thing. All of the renderer results in the Performance section below were measured with it.
 
 ### Changes
 
@@ -55,6 +59,13 @@ The effect of the new Matter resting thresholds, measured over 10 seconds of gam
 - `DynamicBitmapText` now applies `lineSpacing` when rendering, in both WebGL and Canvas. Previously, it was included in the text bounds, but ignored by the renderers, so multi-line text didn't match its bounds or a `BitmapText` with the same settings. If you set `lineSpacing` on a `DynamicBitmapText`, it will now take effect.
 - The ESLint configuration has been migrated to the flat config format, in `eslint.config.mjs`, as ESLint 10 no longer supports `.eslintrc.json`. All existing rules are preserved and `npm run lint` works again. The remaining lint errors in the source have been fixed. Fix #7303 (thanks @niklas-e)
 - Updated webpack to 5.113.0 and webpack-cli to 7.3.1.
+- The WebGL Renderer does far less work for each draw call. `BatchHandlerQuad.run` now sets the uniforms which depend on the drawing context once for the whole batch, rather than once for every sub-batch, and only applies them again when the shader program changes. `ProgramManager.getCurrentProgramSuite` returns the previous program suite when its additions and features are unchanged, without building its key. The texture count additions, the batch entries, the resolution uniforms, the state objects used to bind buffers and texture units, the view used to upload a buffer and the names of the lighting uniforms are all kept and used again, rather than created for every draw call. The WebGL calls, and the data sent with them, are unchanged. This helps most where there are many draw calls, such as with lighting, frequent blend mode changes, more textures than texture units, or on mobile devices, where Phaser batches one texture at a time.
+- `BatchHandlerTriFlat.batch` now shares vertices between triangles, and no longer creates two arrays for every call. It was written to store each vertex in the vertex buffer once, but the check it used never matched, so every index stored a vertex of its own. Shapes and Graphics now upload less than half the vertex data they did.
+- Shapes and Graphics create far less garbage when they render. The `StrokePath` Render Node keeps its lists of vertices and colors and uses them again, and shares one list of indices between all paths of the same length. `FillRect` and `FillTri` keep the lists they pass to the batch. Shapes keep the lists of vertices, colors and points they build, and a Graphics object takes the points of its paths from a pool.
+- `TransformMatrix.applyITRS` no longer works out the sine and cosine of the rotation when the rotation is zero. It runs for every Game Object every frame, and most of them aren't rotated. The result is identical.
+- `CameraManager.getVisibleChildren` now uses a loop, rather than `Array.filter` with a new function for every Camera every frame, which is about twice as fast.
+- `ParticleEmitter.preUpdate` now removes all of the particles which died this frame from the alive list in one pass, rather than with a splice for each one, which moved the rest of the list every time.
+- `ParticleEmitter.depthSort` no longer sorts the particles when there is no sort property and no custom sort callback. The default callback is always set, so every emitter sorted all of its particles on every render, and with nothing to compare, the order never changed.
 
 ### Performance
 
@@ -95,6 +106,39 @@ The two Chrome results are approximate, as the runs didn't start from exactly th
 | 3000 | Middle | 4.81 | 4.01 |
 | 3000 | Three quarters of the way | 5.71 | 5.95 |
 | 3000 | End | 6.96 | 8.14 |
+
+The WebGL Renderer, in milliseconds of render time per frame and megabytes of garbage created per frame. These were measured in Node.js with the performance harness in `scripts/perf`, which runs Phaser against a mock WebGL context, so they are the cost of the JavaScript side of the renderer and don't include the GPU. Each scenario was checked to draw exactly the same thing before and after, both in Node.js and by comparing every pixel of a frame in a Chromium browser.
+
+| Scenario | Render before | Render 4.3 | Garbage before | Garbage 4.3 |
+|---|---|---|---|---|
+| 20000 Images sharing one texture | 1.60 | 1.40 | 3.6 | 1.1 |
+| 20000 tinted Images | 1.47 | 1.16 | 6.0 | 1.1 |
+| 20000 Images using 32 textures (1250 draw calls) | 2.79 | 1.60 | 8.1 | 1.3 |
+| 4000 Images alternating between two blend modes (4000 draw calls) | 3.05 | 1.68 | 12.1 | 3.6 |
+| 4000 Images and Rectangles, alternating (4000 draw calls) | 2.31 | 1.29 | 6.6 | 1.1 |
+| 4000 lit Images with 12 Lights (4000 draw calls) | 38.08 | 0.69 | 87.5 | 1.0 |
+| 150 Images, each with internal Blur and Glow filters | 1.42 | 0.86 | 3.3 | 1.5 |
+| 10000 animated Sprites | 0.87 | 0.70 | 2.3 | 0.5 |
+| 500 Containers of 20 Images | 0.86 | 0.75 | 2.3 | 0.4 |
+| 400 BitmapText objects of 48 characters | 0.93 | 0.69 | 4.7 | 0.05 |
+| 5000 Images drawn by 4 Cameras | 1.93 | 1.68 | 4.0 | 1.3 |
+| 6000 filled Shapes | 8.13 | 4.18 | 52.9 | 0.3 |
+| 2400 Shapes of every kind, filled and stroked | 17.75 | 8.65 | 125.7 | 8.9 |
+| A Graphics object redrawn every frame with 3000 shapes | 6.72 | 4.51 | 66.7 | 15.7 |
+| A Graphics object redrawn with every kind of path, including 150 stroked triangles (301 draw calls, now 9) | 9.21 | 6.38 | 84.1 | 32.1 |
+| 20000 Images using 8 textures, on a mobile device (20000 draw calls) | 15.68 | 3.14 | 41.7 | 4.9 |
+
+The last row was measured with the harness reporting itself as a mobile device, where Phaser batches one texture at a time, so every change of texture is a draw call.
+
+In a Chromium browser on an Apple M6, a whole frame of the 4000 lit Images, including the time the GPU took to draw it, went from 34.3 ms to 8.6 ms.
+
+A Particle Emitter with 20000 live particles, measured in the same way:
+
+| | Before | 4.3 |
+|---|---|---|
+| Update, in milliseconds | 1.42 | 0.70 |
+| Render, in milliseconds | 1.11 | 0.71 |
+| Garbage per frame, in megabytes | 3.6 | 0.3 |
 
 ### Fixes
 
@@ -157,6 +201,8 @@ The two Chrome results are approximate, as the runs didn't start from exactly th
 - `MatterPhysics.set60Hz` and `set30Hz` had no effect, because `World.update` uses the Matter Runner to step the Engine, so the `getDelta` function they set was no longer called. They now set the `delta` of the Runner. The `getDelta` property of the Matter World and World Config is now documented as no longer used.
 - `LoaderPlugin.removePack` didn't remove `atlasPCT` files, and logged an 'Unknown type' warning for `font`, `sceneFile` and `scripts` files, which have nothing in a cache to remove. It now removes both the texture and the atlas cache entry of `atlasPCT` files, and skips the others. The `obj` type has been removed, as there is no OBJ cache in Phaser 4, so it threw an error.
 - Tiles from a Tiled image collection tileset lost their collision group, tile properties and type, so `setCollisionFromCollisionGroup` and `setCollisionByProperty` had no effect on them. Each image in an image collection is given its own Tileset, which now receives this data. `ImageCollection.addImage` has two new optional arguments, `properties` and `data`. Fix #7177 (thanks @Legend-Master)
+- `Graphics.strokeTriangle` drew the batch early, before and after every triangle, because it passed its lighting flag in place of the path detail. A Graphics object with 150 stroked triangles among its other shapes made 301 draw calls, rather than 9. A stroked triangle on a Graphics object with lighting enabled was also drawn unlit. It is now lit, like everything else the Graphics draws. `BatchHandlerTriFlat.updateRenderOptions` now treats an undefined `lighting` as `false`, so no other caller can break the batch in the same way.
+- `WebGLProgramWrapper` sent vector, matrix and array uniforms to WebGL again when their values hadn't changed. It compared the new value with the one in its typed array, where a float has lost precision, so a value like 0.1 never matched, and was sent on every draw call which asked for it. It now compares the values as they are stored. A Scene of 4000 lit Images made 12000 uniform calls per frame which it didn't need.
 
 ### Documentation and TypeScript
 
