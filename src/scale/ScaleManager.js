@@ -1818,14 +1818,18 @@ var ScaleManager = new Class({
     },
 
     /**
-     * Triggered when a fullscreenerror event is dispatched by the DOM.
+     * Triggered when a fullscreenerror event is dispatched by the DOM, such as when
+     * `startFullscreen` isn't called from a user input event.
      *
      * @method Phaser.Scale.ScaleManager#onFullScreenError
+     * @fires Phaser.Scale.Events#FULLSCREEN_FAILED
      * @since 3.16.0
+     *
+     * @param {Event} event - The DOM fullscreenerror event.
      */
-    onFullScreenError: function ()
+    onFullScreenError: function (event)
     {
-        this.removeFullscreenTarget();
+        this.fullscreenErrorHandler(event);
     },
 
     /**
