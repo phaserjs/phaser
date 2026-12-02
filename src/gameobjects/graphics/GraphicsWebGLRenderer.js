@@ -396,6 +396,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     strokeTint.TR,
                     strokeTint.BL,
                     strokeTint.BR,
+                    0,
                     lighting
                 );
                 break;

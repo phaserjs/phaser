@@ -252,6 +252,11 @@ var BatchHandlerTriFlat = new Class({
         var oldRenderOptions = this.renderOptions;
         var changed = false;
 
+        // Callers which don't use lighting may leave it undefined.
+        // That must not count as a change from `false`,
+        // or the batch is drawn early for no reason.
+        lighting = !!lighting;
+
         if (alphaStrategy !== oldRenderOptions.alphaStrategy)
         {
             newRenderOptions.alphaStrategy = alphaStrategy;
