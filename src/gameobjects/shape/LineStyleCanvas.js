@@ -59,6 +59,7 @@ var LineStyleCanvas = function (ctx, src, altColor, altAlpha, offsetX, offsetY)
 
     //  The context ignores a limit which isn't a number above zero.
     ctx.miterLimit = Math.max(src.miterLimit, 1);
+    ctx.lineJoin = src.lineJoin || 'miter';
 };
 
 module.exports = LineStyleCanvas;

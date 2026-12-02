@@ -160,4 +160,42 @@ describe('StrokePathWebGL', function ()
             expect(submitter.asked).toBe(0);
         });
     });
+
+    describe('the line join', function ()
+    {
+        it('gives the node a limit of 0 for round joins, whatever the miter limit is', function ()
+        {
+            src.miterLimit = 10;
+            src.lineJoin = 'round';
+
+            StrokePathWebGL({}, {}, {}, src, 1, 3, 3);
+
+            expect(strokePath.run.mock.calls[0][13]).toBe(0);
+        });
+
+        it('gives the node a limit of 1 for bevel joins, whatever the miter limit is', function ()
+        {
+            src.miterLimit = 10;
+            src.lineJoin = 'bevel';
+
+            StrokePathWebGL({}, {}, {}, src, 1, 3, 3);
+
+            expect(strokePath.run.mock.calls[0][13]).toBe(1);
+        });
+
+        it('gives the node the miter limit for miter joins, and never less than 1', function ()
+        {
+            src.miterLimit = 4;
+            src.lineJoin = 'miter';
+
+            StrokePathWebGL({}, {}, {}, src, 1, 3, 3);
+
+            src.miterLimit = 0;
+
+            StrokePathWebGL({}, {}, {}, src, 1, 3, 3);
+
+            expect(strokePath.run.mock.calls[0][13]).toBe(4);
+            expect(strokePath.run.mock.calls[1][13]).toBe(1);
+        });
+    });
 });

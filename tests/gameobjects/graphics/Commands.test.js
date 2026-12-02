@@ -130,9 +130,14 @@ describe('Commands', function ()
         expect(Commands.RADIAL_GRADIENT_LINE_STYLE).toBe(27);
     });
 
-    it('should export exactly 24 constants', function ()
+    it('should export LINE_JOIN as 28', function ()
     {
-        expect(Object.keys(Commands).length).toBe(24);
+        expect(Commands.LINE_JOIN).toBe(28);
+    });
+
+    it('should export exactly 25 constants', function ()
+    {
+        expect(Object.keys(Commands).length).toBe(25);
     });
 
     it('should have all values as integers', function ()

@@ -290,6 +290,34 @@ var Shape = new Class({
         this.miterLimit = 10;
 
         /**
+         * How the joins of the stroke of this Shape are drawn. It is one of
+         * the three values the Canvas API has:
+         *
+         * `miter`: the outside edges of the two lines carry on until they
+         * meet, so the join comes to a point. This is the default. A join
+         * whose point would be longer than the `miterLimit` is cut off.
+         *
+         * `bevel`: every join is cut off, straight across from one edge to
+         * the other. This is the same as a `miterLimit` of 1.
+         *
+         * `round`: every join is rounded off, with a circle as wide as the
+         * line. The `miterLimit` isn't used.
+         *
+         * It applies to the same Shapes as the `miterLimit` does. A Rectangle
+         * always has square corners, and the ends of a stroke which isn't
+         * closed are always cut off square.
+         *
+         * In WebGL, it has no effect when the `render.sdfShapes` game config
+         * setting is off. The joins are then always cut off.
+         *
+         * @name Phaser.GameObjects.Shape#lineJoin
+         * @type {string}
+         * @default 'miter'
+         * @since 4.3.0
+         */
+        this.lineJoin = 'miter';
+
+        /**
          * Private internal value.
          * A Line used when parsing internal path data to avoid constant object re-creation.
          *
@@ -674,6 +702,28 @@ var Shape = new Class({
         if (value === undefined) { value = 10; }
 
         this.miterLimit = value;
+
+        return this;
+    },
+
+    /**
+     * Sets how the joins of the stroke of this Shape are drawn. `miter`
+     * gives each join a point, unless the point would be longer than the
+     * miter limit, and is the default. `bevel` cuts every join off. `round`
+     * rounds every join off. See the `lineJoin` property for details.
+     *
+     * @method Phaser.GameObjects.Shape#setLineJoin
+     * @since 4.3.0
+     *
+     * @param {string} [value='miter'] - How the joins are drawn: `miter`, `bevel` or `round`.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setLineJoin: function (value)
+    {
+        if (value === undefined) { value = 'miter'; }
+
+        this.lineJoin = value;
 
         return this;
     },

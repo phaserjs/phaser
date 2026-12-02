@@ -116,7 +116,8 @@ var StrokePath = new Class({
          *
          * The default of 10 is what the Canvas Renderer uses, and cuts off
          * a join which turns back on itself at less than about 11 degrees.
-         * A value of 1 cuts off every join.
+         * A value of 1 cuts off every join. A value of 0 makes every join
+         * round.
          *
          * This is only used when the Submitter node is a `BatchHandlerShape`.
          *
@@ -397,7 +398,7 @@ var StrokePath = new Class({
      * @param {number} detail - The minimum distance, in screen-space pixels, between consecutive path points. Any intermediate point closer than this distance to the current point is skipped, reducing overdraw on dense paths. The final point of each segment is always preserved. Set to `0` to disable LOD and render every point.
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
      * @param {boolean} [hardEdges=false] - Give the stroke a hard edge, rather than smoothing it across one pixel? Only used when the Submitter node is a `BatchHandlerShape`.
-     * @param {number} [miterLimit] - How long the point of a join may be, before it is cut off. 10 gives joins a point, and 1 cuts every join off. The default is the `miterLimit` property of this node. Only used when the Submitter node is a `BatchHandlerShape`.
+     * @param {number} [miterLimit] - How long the point of a join may be, before it is cut off. 10 gives joins a point, 1 cuts every join off, and 0 makes every join round. The default is the `miterLimit` property of this node. Only used when the Submitter node is a `BatchHandlerShape`.
      * @param {number[]} [gradient] - A gradient to draw the path with, in place of the tints, as the eight values which `BatchHandlerShape.batchShape` takes. Its row must have come from the `getGradientRow` method of the Submitter node, if it has one, or of the `BatchHandlerShape` node if not, because that is the node which draws it. The gradient is multiplied by `tintTL`, which should be white with the alpha of the Game Object. Added in 4.3.0.
      */
     run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit, gradient)

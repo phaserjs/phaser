@@ -7,6 +7,7 @@
 var BatchGradient = require('./BatchGradientWebGL');
 var Commands = require('./Commands');
 var GetCalcMatrix = require('../GetCalcMatrix');
+var GetJoinLimit = require('./GetJoinLimit');
 var SetGradientValues = require('./SetGradientValues');
 var Utils = require('../../renderer/webgl/Utils');
 var TransformMatrix = require('../components/TransformMatrix');
@@ -665,8 +666,10 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
     var lineWidth = 1;
 
-    //  How long the point of a join may be. A path can be given its own.
+    //  How long the point of a join may be, and how joins are drawn.
+    //  A path can be given its own.
     var miterLimit = src.defaultMiterLimit;
+    var lineJoin = src.defaultLineJoin;
 
     //  The gradients which shapes are filled and stroked with, if there are
     //  any, and the node which draws them. A gradient which has no length
@@ -1010,7 +1013,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         pathDetailThreshold,
                         lighting,
                         hardEdges,
-                        miterLimit,
+                        GetJoinLimit(lineJoin, miterLimit),
                         strokeGradient || undefined
                     );
                 }
@@ -1026,6 +1029,13 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 {
                     miterLimit = src.defaultMiterLimit;
                 }
+                break;
+            }
+
+            case Commands.LINE_JOIN:
+            {
+                //  An empty string stands for the default of the Graphics object.
+                lineJoin = commands[++cmdIndex] || src.defaultLineJoin;
                 break;
             }
 
@@ -1353,7 +1363,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     0,
                     lighting,
                     hardEdges,
-                    miterLimit,
+                    GetJoinLimit(lineJoin, miterLimit),
                     strokeGradient || undefined
                 );
                 break;

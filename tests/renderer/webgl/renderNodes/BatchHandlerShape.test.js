@@ -704,4 +704,104 @@ describe('BatchHandlerShape', function ()
             expect(node.options[0][2]).toBe(true);
         });
     });
+
+    describe('batchStroke with round joins', function ()
+    {
+        var matrix = { matrix: [ 1, 0, 0, 1, 0, 0 ] };
+
+        //  Across, and then down: a right angle, in a line which is 10 wide.
+        function corner (node, miterLimit, closed)
+        {
+            proto.batchStroke.call(node, {}, matrix, [ 0, 0, 100, 0, 100, 100 ], 3, !!closed, 5, miterLimit, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, false, false);
+        }
+
+        it('should give a join a point when the limit allows it', function ()
+        {
+            var node = makeNode();
+
+            corner(node, 10);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            // The first line starts at the end of the path, which is 0, and ends at a join.
+            expect(f32[10]).toBe(4);
+
+            // The second starts at the join, and ends at the end of the path.
+            expect(f32[VERTEX_SIZE * 4 + 10]).toBe(1);
+        });
+
+        it('should cut a join off when it is past the limit', function ()
+        {
+            var node = makeNode();
+
+            corner(node, 1);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            expect(f32[10]).toBe(8);
+            expect(f32[VERTEX_SIZE * 4 + 10]).toBe(2);
+        });
+
+        it('should make every join round when the limit is zero', function ()
+        {
+            var node = makeNode();
+
+            corner(node, 0);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            expect(f32[10]).toBe(12);
+            expect(f32[VERTEX_SIZE * 4 + 10]).toBe(3);
+        });
+
+        it('should make every join of a closed path round', function ()
+        {
+            var node = makeNode();
+
+            corner(node, 0, true);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            expect(node.vertexCount).toBe(12);
+
+            for (var i = 0; i < 3; i++)
+            {
+                expect(f32[VERTEX_SIZE * 4 * i + 10]).toBe(15);
+            }
+        });
+
+        it('should leave the ends of an open path square', function ()
+        {
+            var node = makeNode();
+
+            proto.batchStroke.call(node, {}, matrix, [ 0, 0, 100, 0 ], 2, false, 5, 0, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, false, false);
+
+            expect(node.vertexBufferLayout.buffer.viewF32[10]).toBe(0);
+        });
+
+        it('should make the quad reach as far as the round join does, which is less than a point', function ()
+        {
+            var pointed = makeNode();
+            var round = makeNode();
+
+            corner(pointed, 10);
+            corner(round, 0);
+
+            // The third vertex is at the right of the first line, a pixel past its join.
+            // A point at a right angle reaches half the width of the line past the end.
+            expect(pointed.vertexBufferLayout.buffer.viewF32[VERTEX_SIZE * 2]).toBeCloseTo(106, 4);
+
+            // A round join shared between the two lines reaches the sine of 45 degrees as far.
+            expect(round.vertexBufferLayout.buffer.viewF32[VERTEX_SIZE * 2]).toBeCloseTo(101 + 5 * Math.SQRT1_2, 4);
+        });
+
+        it('should make a round join of a path which doubles back reach half the width', function ()
+        {
+            var node = makeNode();
+
+            proto.batchStroke.call(node, {}, matrix, [ 0, 0, 100, 0, 0, 0.001 ], 3, false, 5, 0, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, false, false);
+
+            expect(node.vertexBufferLayout.buffer.viewF32[VERTEX_SIZE * 2]).toBeCloseTo(106, 3);
+        });
+    });
 });

@@ -53,6 +53,7 @@ var GraphicsCanvasRenderer = function (renderer, src, camera, parentMatrix, rend
     var miterLimit;
 
     ctx.miterLimit = defaultMiterLimit;
+    ctx.lineJoin = src.defaultLineJoin;
 
     //  Reset any currently active paths
     ctx.beginPath();
@@ -93,6 +94,12 @@ var GraphicsCanvasRenderer = function (renderer, src, camera, parentMatrix, rend
                 //  Zero stands for the default of the Graphics object.
                 miterLimit = commandBuffer[index + 1];
                 ctx.miterLimit = (miterLimit > 0) ? Math.max(miterLimit, 1) : defaultMiterLimit;
+                index += 1;
+                break;
+
+            case Commands.LINE_JOIN:
+                //  An empty string stands for the default of the Graphics object.
+                ctx.lineJoin = commandBuffer[index + 1] || src.defaultLineJoin;
                 index += 1;
                 break;
 

@@ -174,7 +174,8 @@ float wedgeCoverage (vec2 p, vec4 wedge, vec2 pixel)
 // at the nearer end of it. `p` is measured from the middle of the line,
 // along it and across it. `turn` is the cosine and sine of half the angle
 // the path turns through at the join. `join` is 0 where the path ends,
-// 1 for a join which comes to a point, and 2 for one which is cut off.
+// 1 for a join which comes to a point, 2 for one which is cut off,
+// and 3 for one which is round.
 float lineCoverage (vec2 p, vec2 pixel, float halfLength, float halfWidth, vec2 turn, float join)
 {
     // How far past the end of the line this is.
@@ -186,6 +187,16 @@ float lineCoverage (vec2 p, vec2 pixel, float halfLength, float halfWidth, vec2 
         float across = abs(p.y);
 
         return (coverage(across - halfWidth, pixel.y) - coverage(across + halfWidth, pixel.y)) * coverage(past, pixel.x);
+    }
+
+    if (join > 2.5 && past > 0.0)
+    {
+        // A round join is a circle around the end of the line,
+        // which is as wide as the line is.
+        vec2 fromEnd = vec2(past, p.y);
+        float distance = length(fromEnd);
+
+        return coverage(distance - halfWidth, length(fromEnd * pixel) / max(distance, 0.0001));
     }
 
     float cosTurn = turn.x * turn.x - turn.y * turn.y;
@@ -205,7 +216,7 @@ float lineCoverage (vec2 p, vec2 pixel, float halfLength, float halfWidth, vec2 
         cosTurn
     );
 
-    if (join > 1.5)
+    if (join > 1.5 && join < 2.5)
     {
         // The point is cut off, straight across from one edge to the other.
         float bevel = past * abs(turn.y) + own * turn.x - halfWidth * turn.x;

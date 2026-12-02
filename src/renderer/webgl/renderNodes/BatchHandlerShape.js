@@ -1048,7 +1048,9 @@ var BatchHandlerShape = new Class({
      * Renderer draws. The sharper the turn, the longer the point is, so when
      * it would be longer than `miterLimit` times half the width of the line,
      * it is cut off, straight across from one edge to the other. This is a
-     * bevel join. A path which isn't closed is cut off square at both ends.
+     * bevel join. With a `miterLimit` of 0, every join is round: it is a
+     * circle as wide as the line, around the point where the two lines
+     * meet. A path which isn't closed is cut off square at both ends.
      *
      * A pixel is drawn by the line it is nearest to, and never by two, so
      * the path doesn't overlap itself where its lines join. It does overlap
@@ -1069,7 +1071,7 @@ var BatchHandlerShape = new Class({
      * @param {number} count - The number of points in the path.
      * @param {boolean} closed - Is the last point joined to the first by a line? The first point must not be given again at the end.
      * @param {number} halfWidth - Half the width of the line.
-     * @param {number} miterLimit - A join comes to a point if the point is no further from the join than this many times `halfWidth`. Otherwise it is cut off. 10 is the limit the Canvas Renderer uses. 1 cuts off every join.
+     * @param {number} miterLimit - A join comes to a point if the point is no further from the join than this many times `halfWidth`. Otherwise it is cut off. 10 is the limit the Canvas Renderer uses. 1 cuts off every join. 0 makes every join round.
      * @param {number} tintTL - The tint of the top-left corner of the bounds of the path, as a Uint32 value.
      * @param {number} tintTR - The tint of the top-right corner, as a Uint32 value.
      * @param {number} tintBL - The tint of the bottom-left corner, as a Uint32 value.
@@ -1200,8 +1202,10 @@ var BatchHandlerShape = new Class({
             data[offset + 5] = cosHalf;
             data[offset + 6] = (sinTurn < 0) ? -sinHalf : sinHalf;
 
-            // The point of a join is 1 / cosHalf times the half width from it.
-            data[offset + 7] = (cosHalf * miterLimit >= 1) ? 1 : 2;
+            // A limit of zero is a round join. Otherwise, the point of a join
+            // is 1 / cosHalf times the half width from it, and is cut off
+            // if that is past the limit.
+            data[offset + 7] = (miterLimit <= 0) ? 3 : ((cosHalf * miterLimit >= 1) ? 1 : 2);
         }
 
         if (this.instanceCount === 0)
@@ -1266,6 +1270,10 @@ var BatchHandlerShape = new Class({
             {
                 startReach = halfWidth * 2 * Math.abs(data[start + 6]) * data[start + 5];
             }
+            else if (startJoin === 3)
+            {
+                startReach = halfWidth * Math.abs(data[start + 6]);
+            }
 
             if (endJoin === 1)
             {
@@ -1274,6 +1282,10 @@ var BatchHandlerShape = new Class({
             else if (endJoin === 2)
             {
                 endReach = halfWidth * 2 * Math.abs(data[end + 6]) * data[end + 5];
+            }
+            else if (endJoin === 3)
+            {
+                endReach = halfWidth * Math.abs(data[end + 6]);
             }
 
             // The quad reaches a pixel past the outside of the line and its joins.

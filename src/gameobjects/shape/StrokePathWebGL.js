@@ -4,6 +4,7 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var GetJoinLimit = require('../graphics/GetJoinLimit');
 var GradientWebGL = require('./GradientWebGL');
 var Utils = require('../../renderer/webgl/Utils');
 
@@ -104,7 +105,7 @@ var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, d
         undefined,
         src.lighting,
         src.hardEdges,
-        src.miterLimit,
+        GetJoinLimit(src.lineJoin, src.miterLimit),
         (gradient) ? gradient.values : undefined
     );
 };

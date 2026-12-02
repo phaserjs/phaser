@@ -287,4 +287,29 @@ describe('LineStyleCanvas', function ()
             expect(gradientCtx.strokeStyle).toBe('rgba(17,34,51,1)');
         });
     });
+
+    describe('the line join', function ()
+    {
+        it('should set the line join of the Shape on the context', function ()
+        {
+            var joinCtx = {};
+
+            LineStyleCanvas(joinCtx, { strokeColor: 0xffffff, strokeAlpha: 1, lineWidth: 4, miterLimit: 10, lineJoin: 'round' });
+
+            expect(joinCtx.lineJoin).toBe('round');
+
+            LineStyleCanvas(joinCtx, { strokeColor: 0xffffff, strokeAlpha: 1, lineWidth: 4, miterLimit: 10, lineJoin: 'bevel' });
+
+            expect(joinCtx.lineJoin).toBe('bevel');
+        });
+
+        it('should set a miter join when the Shape has none', function ()
+        {
+            var joinCtx = { lineJoin: 'round' };
+
+            LineStyleCanvas(joinCtx, { strokeColor: 0xffffff, strokeAlpha: 1, lineWidth: 4, miterLimit: 10 });
+
+            expect(joinCtx.lineJoin).toBe('miter');
+        });
+    });
 });

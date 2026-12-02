@@ -109,6 +109,7 @@ var RectangleCanvasRenderer = function (renderer, src, camera, parentMatrix)
 
             //  A Rectangle always has square corners, as it does in WebGL.
             ctx.miterLimit = 10;
+            ctx.lineJoin = 'miter';
             
             ctx.beginPath();
 

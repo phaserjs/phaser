@@ -278,6 +278,48 @@ var Graphics = new Class({
         this.defaultMiterLimit = GetValue(options, 'miterLimit', 10);
 
         /**
+         * How the joins of the paths this Graphics object strokes are drawn.
+         * It is one of the three values the Canvas API has:
+         *
+         * `miter`: the outside edges of the two lines carry on until they
+         * meet, so the join comes to a point. This is the default. A join
+         * whose point would be longer than the miter limit is cut off: see
+         * the `defaultMiterLimit` property.
+         *
+         * `bevel`: every join is cut off, straight across from one edge to
+         * the other. This is the same as a miter limit of 1.
+         *
+         * `round`: every join is rounded off, with a circle as wide as the
+         * line. The miter limit isn't used.
+         *
+         * ```javascript
+         * const graphics = this.add.graphics({ lineJoin: 'round' });
+         *
+         * // Or, at any time:
+         * graphics.defaultLineJoin = 'round';
+         * ```
+         *
+         * It is read when this Graphics object is rendered, so changing it
+         * changes the paths which have already been drawn as well. To give
+         * one path different joins from the rest, call the `lineJoin`
+         * method before you stroke it.
+         *
+         * It applies to the same paths as the miter limit does. Rectangles
+         * always have square corners, and the ends of a path which isn't
+         * closed are always cut off square.
+         *
+         * In WebGL, it has no effect when the `render.sdfShapes` game config
+         * setting is off, or on a path whose points have different widths.
+         * Their joins are always cut off.
+         *
+         * @name Phaser.GameObjects.Graphics#defaultLineJoin
+         * @type {string}
+         * @default 'miter'
+         * @since 4.3.0
+         */
+        this.defaultLineJoin = GetValue(options, 'lineJoin', 'miter');
+
+        /**
          * Internal property that keeps track of the line width style setting.
          *
          * @name Phaser.GameObjects.Graphics#_lineWidth
@@ -488,6 +530,49 @@ var Graphics = new Class({
         this.commandBuffer.push(
             Commands.MITER_LIMIT,
             (limit > 0) ? limit : 0
+        );
+
+        return this;
+    },
+
+    /**
+     * Set how the joins of the paths which are stroked after this call are
+     * drawn. It is used in place of the `defaultLineJoin` property of this
+     * Graphics object, so that one path can have joins which differ from
+     * the rest.
+     *
+     * `miter` gives each join a point, unless the point would be longer than
+     * the miter limit. `bevel` cuts every join off. `round` rounds every
+     * join off. See the `defaultLineJoin` property for the details.
+     *
+     * ```javascript
+     * graphics.lineStyle(12, 0xffcc00);
+     *
+     * // Every join of this path is round
+     * graphics.lineJoin('round');
+     * graphics.strokePoints(points, true);
+     *
+     * // The paths after this use the `defaultLineJoin` again
+     * graphics.lineJoin();
+     * ```
+     *
+     * Like `lineStyle`, this is a command. It stays in force until you call
+     * it again, or clear the Graphics object. It is the join in force when
+     * a path is stroked which counts, and not the one when it was begun.
+     *
+     * @method Phaser.GameObjects.Graphics#lineJoin
+     * @since 4.3.0
+     *
+     * @param {string} [join] - How the joins are drawn: `miter`, `bevel` or `round`. Leave it out to go back to the `defaultLineJoin` of this Graphics object.
+     *
+     * @return {this} This Game Object.
+     */
+    lineJoin: function (join)
+    {
+        //  An empty string stands for the default, which is looked up at render.
+        this.commandBuffer.push(
+            Commands.LINE_JOIN,
+            join || ''
         );
 
         return this;
@@ -934,6 +1019,9 @@ var Graphics = new Class({
      * cut off, for every path of this Graphics object, and the `miterLimit`
      * method sets it for the paths stroked after it. A limit of 1 cuts every
      * join off, which is how Phaser drew them in WebGL before version 4.3.
+     *
+     * The joins can be round instead. See the `defaultLineJoin` property and
+     * the `lineJoin` method.
      *
      * In WebGL, when the `render.sdfShapes` game config setting is off, every
      * join is cut off, and a line 2 pixels wide or less has no joins at all.
