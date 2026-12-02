@@ -121,6 +121,7 @@ var ProgramManager = new Class({
             key: '',
             baseName: '',
             additions: [],
+            names: [],
             disabled: [],
             features: []
         };
@@ -168,12 +169,18 @@ var ProgramManager = new Class({
         {
             var same = true;
             var lastAdditions = last.additions;
+            var lastNames = last.names;
             var lastDisabled = last.disabled;
             var lastFeatures = last.features;
 
+            //  The key is made from the name of each addition, and a render node
+            //  may rename an addition to pick a variant of its shader, such as
+            //  the blend mode of the Blend filter, so the names are compared too.
             for (i = 0; i < additions.length; i++)
             {
-                if (lastAdditions[i] !== additions[i] || lastDisabled[i] !== !!additions[i].disable)
+                var addition = additions[i];
+
+                if (lastAdditions[i] !== addition || lastNames[i] !== addition.name || lastDisabled[i] !== !!addition.disable)
                 {
                     same = false;
                     break;
@@ -230,12 +237,14 @@ var ProgramManager = new Class({
             last.key = key;
             last.baseName = config.base.name;
             last.additions.length = additions.length;
+            last.names.length = additions.length;
             last.disabled.length = additions.length;
             last.features.length = features.length;
 
             for (i = 0; i < additions.length; i++)
             {
                 last.additions[i] = additions[i];
+                last.names[i] = additions[i].name;
                 last.disabled[i] = !!additions[i].disable;
             }
 

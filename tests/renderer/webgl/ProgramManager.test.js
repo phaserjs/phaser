@@ -634,5 +634,134 @@ describe('ProgramManager', function ()
             m.getCurrentProgramSuite();
             expect(checked).toBe(true);
         });
+
+        describe('when an addition changes', function ()
+        {
+            var ShaderProgramFactory = require('../../../src/renderer/webgl/ShaderProgramFactory');
+
+            var m;
+            var created;
+
+            //  A factory which makes a new program for each key, as the real one does.
+            beforeEach(function ()
+            {
+                created = [];
+
+                var r = {
+                    shaderProgramFactory: {
+                        getKey: ShaderProgramFactory.prototype.getKey,
+                        getShaderProgram: function (base, additions, features)
+                        {
+                            var program = { compiling: false, key: ShaderProgramFactory.prototype.getKey(base, additions, features) };
+
+                            created.push(program);
+
+                            return program;
+                        }
+                    },
+                    createVAO: function () { return {}; }
+                };
+
+                m = new ProgramManager(r, [], null);
+                m.setBaseShader('Base', 'vs', 'fs');
+            });
+
+            it('should return a new suite when an addition is renamed in place', function ()
+            {
+                var addition = { name: 'NORMAL', additions: {}, tags: [ 'blendmode' ] };
+
+                m.addAddition(addition);
+
+                var normal = m.getCurrentProgramSuite();
+
+                expect(normal.program.key).toBe('Base__NORMAL');
+
+                //  This is what FilterBlend does to change the blend mode.
+                var tagged = m.getAdditionsByTag('blendmode')[0];
+
+                tagged.name = 'MULTIPLY';
+
+                var multiply = m.getCurrentProgramSuite();
+
+                expect(multiply).not.toBe(normal);
+                expect(multiply.program.key).toBe('Base__MULTIPLY');
+            });
+
+            it('should return the earlier suite when the addition is renamed back', function ()
+            {
+                var addition = { name: 'quality_0.1', additions: {} };
+
+                m.addAddition(addition);
+
+                var low = m.getCurrentProgramSuite();
+
+                addition.name = 'quality_0.2';
+
+                var high = m.getCurrentProgramSuite();
+
+                addition.name = 'quality_0.1';
+
+                expect(m.getCurrentProgramSuite()).toBe(low);
+                expect(high).not.toBe(low);
+                expect(created.length).toBe(2);
+            });
+
+            it('should return a new suite when an addition is disabled', function ()
+            {
+                var addition = { name: 'Lighting', additions: {} };
+
+                m.addAddition(addition);
+
+                var lit = m.getCurrentProgramSuite();
+
+                addition.disable = true;
+
+                var unlit = m.getCurrentProgramSuite();
+
+                expect(unlit).not.toBe(lit);
+                expect(unlit.program.key).toBe('Base_');
+            });
+
+            it('should return a new suite when an addition is replaced by another object', function ()
+            {
+                m.addAddition({ name: 'TexCount_1', additions: {}, tags: [ 'TexCount' ] });
+
+                var one = m.getCurrentProgramSuite();
+
+                m.replaceAddition('TexCount_1', { name: 'TexCount_2', additions: {}, tags: [ 'TexCount' ] });
+
+                var two = m.getCurrentProgramSuite();
+
+                expect(two).not.toBe(one);
+                expect(two.program.key).toBe('Base__TexCount_2');
+            });
+
+            it('should return a new suite when a feature changes', function ()
+            {
+                m.addFeature('A');
+
+                var a = m.getCurrentProgramSuite();
+
+                m.removeFeature('A');
+                m.addFeature('B');
+
+                var b = m.getCurrentProgramSuite();
+
+                expect(b).not.toBe(a);
+                expect(b.program.key).toBe('Base__B');
+            });
+
+            it('should return the same suite without building the key when nothing changes', function ()
+            {
+                m.addAddition({ name: 'NORMAL', additions: {} });
+
+                var first = m.getCurrentProgramSuite();
+
+                var spy = vi.spyOn(m.renderer.shaderProgramFactory, 'getKey');
+
+                expect(m.getCurrentProgramSuite()).toBe(first);
+                expect(spy).not.toHaveBeenCalled();
+            });
+        });
     });
 });
