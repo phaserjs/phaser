@@ -7,6 +7,7 @@
 var Class = require('../../../../utils/Class');
 var Merge = require('../../../../utils/object/Merge');
 var Utils = require('../../Utils.js');
+var BatchHandlerQuad = require('../BatchHandlerQuad');
 var RenderNode = require('../RenderNode');
 
 var getTint = Utils.getTintAppendFloatAlpha;
@@ -81,6 +82,22 @@ var SubmitterQuad = new Class({
                 diffuseFlatThreshold: 0
             }
         };
+
+        /**
+         * The tint colors of the quad being submitted.
+         * This is used again for every quad, to pass them to the batch handler
+         * without creating garbage.
+         *
+         * The first four are the tint colors, in the order top-left, bottom-left,
+         * top-right, bottom-right. The last four are the secondary tint colors,
+         * in the same order, with the tint mode in their top 8 bits.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.SubmitterQuad#_tints
+         * @type {Uint32Array}
+         * @since 4.3.0
+         * @private
+         */
+        this._tints = new Uint32Array(8);
     },
 
     /**
@@ -171,43 +188,91 @@ var SubmitterQuad = new Class({
 
         var quad = transformerNode.quad;
         var uvSource = texturerNode.uvSource;
-        var u0 = uvSource.u0;
-        var v0 = uvSource.v0;
-        var u1 = uvSource.u1;
-        var v1 = uvSource.v1;
 
         this.setRenderOptions(gameObject, normalMap, normalMapRotation);
 
-        (
-            gameObject.customRenderNodes[this.batchHandler] ||
-            gameObject.defaultRenderNodes[this.batchHandler]
-        ).batch(
-            drawingContext,
+        var batchHandler = gameObject.customRenderNodes[this.batchHandler] ||
+            gameObject.defaultRenderNodes[this.batchHandler];
 
-            // Use `frame.source.glTexture` instead of `frame.glTexture`
-            // to avoid unnecessary getter function calls.
-            texturerNode.frame.source.glTexture,
+        if (batchHandler.batch === BatchHandlerQuad.prototype.batch)
+        {
+            // The batch handler has the standard `batch` method,
+            // so `batchQuad` can be used in its place. It draws the same thing,
+            // but the numbers below are not passed as arguments,
+            // so they don't become garbage.
+            var tints = this._tints;
 
-            // Transformed quad in order TL, BL, TR, BR:
-            quad[0], quad[1],
-            quad[2], quad[3],
-            quad[6], quad[7],
-            quad[4], quad[5],
+            tints[0] = tintTopLeft;
+            tints[1] = tintBottomLeft;
+            tints[2] = tintTopRight;
+            tints[3] = tintBottomRight;
 
-            // Texture coordinates in X, Y, Width, Height:
-            u0, v0, u1 - u0, v1 - v0,
+            // Pack tint mode with secondary tint colors.
+            // Assign default secondary tint colors if not provided.
+            if (tint2TopLeft === undefined)
+            {
+                var tint2 = tintEffect << 24;
 
-            tintEffect,
+                tints[4] = tint2;
+                tints[5] = tint2;
+                tints[6] = tint2;
+                tints[7] = tint2;
+            }
+            else
+            {
+                tints[4] = getTint(tint2TopLeft, tintEffect / 255);
+                tints[5] = getTint(tint2BottomLeft, tintEffect / 255);
+                tints[6] = getTint(tint2TopRight, tintEffect / 255);
+                tints[7] = getTint(tint2BottomRight, tintEffect / 255);
+            }
 
-            // Tint colors in order TL, BL, TR, BR:
-            tintTopLeft, tintBottomLeft, tintTopRight, tintBottomRight,
+            batchHandler.batchQuad(
+                drawingContext,
 
-            // Extra render options:
-            this._renderOptions,
+                // Use `frame.source.glTexture` instead of `frame.glTexture`
+                // to avoid unnecessary getter function calls.
+                texturerNode.frame.source.glTexture,
+                quad,
+                uvSource,
+                tints,
+                this._renderOptions
+            );
+        }
+        else
+        {
+            var u0 = uvSource.u0;
+            var v0 = uvSource.v0;
+            var u1 = uvSource.u1;
+            var v1 = uvSource.v1;
 
-            // Secondary tint colors in order TL, BL, TR, BR:
-            tint2TopLeft, tint2BottomLeft, tint2TopRight, tint2BottomRight
-        );
+            batchHandler.batch(
+                drawingContext,
+
+                // Use `frame.source.glTexture` instead of `frame.glTexture`
+                // to avoid unnecessary getter function calls.
+                texturerNode.frame.source.glTexture,
+
+                // Transformed quad in order TL, BL, TR, BR:
+                quad[0], quad[1],
+                quad[2], quad[3],
+                quad[6], quad[7],
+                quad[4], quad[5],
+
+                // Texture coordinates in X, Y, Width, Height:
+                u0, v0, u1 - u0, v1 - v0,
+
+                tintEffect,
+
+                // Tint colors in order TL, BL, TR, BR:
+                tintTopLeft, tintBottomLeft, tintTopRight, tintBottomRight,
+
+                // Extra render options:
+                this._renderOptions,
+
+                // Secondary tint colors in order TL, BL, TR, BR:
+                tint2TopLeft, tint2BottomLeft, tint2TopRight, tint2BottomRight
+            );
+        }
 
         this.onRunEnd(drawingContext);
     },

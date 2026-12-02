@@ -905,6 +905,108 @@ var BatchHandlerQuad = new Class({
     },
 
     /**
+     * Add a quad to the batch, taking its vertices, texture coordinates
+     * and tint colors from lists and objects, rather than from arguments.
+     *
+     * This draws exactly what `batch` draws. The difference is in how it is called.
+     * `batch` takes 24 arguments, most of which are numbers that JavaScript
+     * has to store on the heap to pass to it, so every quad creates garbage.
+     * This method reads them from typed arrays and writes them to the batch directly.
+     * `SubmitterQuad` uses it for every quad, unless the batch handler has
+     * a `batch` method of its own.
+     *
+     * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad#batchQuad
+     * @since 4.3.0
+     * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
+     * @param {Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper} glTexture - The texture to render.
+     * @param {Float32Array} quad - The x and y coordinates of the corners of the quad, in the order top-left, bottom-left, bottom-right, top-right. This is the order `TransformMatrix.setQuad` uses.
+     * @param {object} uvSource - An object with `u0`, `v0`, `u1` and `v1` properties, the texture coordinates of the left, top, right and bottom of the quad (0-1). A Frame is such an object.
+     * @param {Uint32Array} tints - Eight colors. The first four are the tint colors, in the order top-left, bottom-left, top-right, bottom-right. The last four are the secondary tint colors, in the same order, with the tint mode in their top 8 bits.
+     * @param {Phaser.Types.Renderer.WebGL.RenderNodes.BatchHandlerQuadRenderOptions} renderOptions - Optional render features.
+     */
+    batchQuad: function (currentContext, glTexture, quad, uvSource, tints, renderOptions)
+    {
+        if (this.instanceCount === 0)
+        {
+            this.manager.setCurrentBatchNode(this, currentContext);
+        }
+
+        // Check render options and run the batch if they differ.
+        renderOptions.alphaStrategy = currentContext.alphaStrategy;
+        this.updateRenderOptions(renderOptions);
+        if (this._renderOptionsChanged)
+        {
+            this.run(currentContext);
+            this.updateShaderConfig();
+        }
+
+        // Process textures and get relevant data.
+        var textureDatum = this.batchTextures(glTexture, renderOptions);
+
+        // `batch` is given the position and size of the texture coordinates,
+        // and adds them together. Do the same here, so the results are identical.
+        var u0 = uvSource.u0;
+        var v0 = uvSource.v0;
+        var u1 = u0 + (uvSource.u1 - u0);
+        var v1 = v0 + (uvSource.v1 - v0);
+
+        // Update the vertex buffer.
+        var vertexOffset32 = this.instanceCount * this.floatsPerInstance;
+        var vertexBuffer = this.vertexBufferLayout.buffer;
+        var vertexViewF32 = vertexBuffer.viewF32;
+        var vertexViewU32 = vertexBuffer.viewU32;
+
+        // Bottom-left
+        vertexViewF32[vertexOffset32++] = quad[2];
+        vertexViewF32[vertexOffset32++] = quad[3];
+        vertexViewF32[vertexOffset32++] = u0;
+        vertexViewF32[vertexOffset32++] = v1;
+        vertexViewF32[vertexOffset32++] = textureDatum;
+        vertexViewU32[vertexOffset32++] = tints[5];
+        vertexViewU32[vertexOffset32++] = tints[1];
+
+        // Top-left
+        vertexViewF32[vertexOffset32++] = quad[0];
+        vertexViewF32[vertexOffset32++] = quad[1];
+        vertexViewF32[vertexOffset32++] = u0;
+        vertexViewF32[vertexOffset32++] = v0;
+        vertexViewF32[vertexOffset32++] = textureDatum;
+        vertexViewU32[vertexOffset32++] = tints[4];
+        vertexViewU32[vertexOffset32++] = tints[0];
+
+        // Bottom-right
+        vertexViewF32[vertexOffset32++] = quad[4];
+        vertexViewF32[vertexOffset32++] = quad[5];
+        vertexViewF32[vertexOffset32++] = u1;
+        vertexViewF32[vertexOffset32++] = v1;
+        vertexViewF32[vertexOffset32++] = textureDatum;
+        vertexViewU32[vertexOffset32++] = tints[7];
+        vertexViewU32[vertexOffset32++] = tints[3];
+
+        // Top-right
+        vertexViewF32[vertexOffset32++] = quad[6];
+        vertexViewF32[vertexOffset32++] = quad[7];
+        vertexViewF32[vertexOffset32++] = u1;
+        vertexViewF32[vertexOffset32++] = v0;
+        vertexViewF32[vertexOffset32++] = textureDatum;
+        vertexViewU32[vertexOffset32++] = tints[6];
+        vertexViewU32[vertexOffset32++] = tints[2];
+
+        // Increment the instance count.
+        this.instanceCount++;
+        this.currentBatchEntry.count++;
+
+        // Check whether the batch should be rendered immediately.
+        // This guarantees that none of the arrays are full above.
+        if (this.instanceCount === this.instancesPerBatch)
+        {
+            this.run(currentContext);
+
+            // Now the batch is empty.
+        }
+    },
+
+    /**
      * Add a quad to the batch, using explicit UV coordinates.
      * This is intended for compatibility with mesh rendering.
      *
