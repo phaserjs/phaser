@@ -11,5 +11,5 @@
  * @property {Object.<string, string>} [mapAdd] - Extends the injection map for a scene.
  * @property {Phaser.Types.Core.PhysicsConfig} [physics={}] - The physics configuration object for the Scene.
  * @property {Phaser.Types.Core.LoaderConfig} [loader={}] - The loader configuration object for the Scene.
- * @property {(false|*)} [plugins=false] - The plugin configuration object for the Scene.
+ * @property {(false|string[])} [plugins=false] - The keys of the Scene plugins to install in this Scene, such as `[ 'Clock', 'InputPlugin', 'TweenManager' ]`. If `false`, the default Scene plugins are installed: Phaser's own, listed in `Phaser.Plugins.DefaultPlugins.DefaultScene`, and every Scene plugin added in the game config. To install only Phaser's own plugins, use `Phaser.Plugins.DefaultPlugins.DefaultScene`. The core Scene plugins, such as the Camera Manager and Display List, are always installed.
  */
