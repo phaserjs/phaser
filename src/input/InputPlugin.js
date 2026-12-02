@@ -439,6 +439,10 @@ var InputPlugin = new Class({
         eventEmitter.on(SceneEvents.TRANSITION_OUT, this.transitionOut, this);
         eventEmitter.on(SceneEvents.TRANSITION_COMPLETE, this.transitionComplete, this);
         eventEmitter.on(SceneEvents.PRE_UPDATE, this.preUpdate, this);
+        eventEmitter.on(SceneEvents.PAUSE, this.onScenePause, this);
+        eventEmitter.on(SceneEvents.SLEEP, this.onScenePause, this);
+        eventEmitter.on(SceneEvents.RESUME, this.onSceneResume, this);
+        eventEmitter.on(SceneEvents.WAKE, this.onSceneResume, this);
         eventEmitter.once(SceneEvents.SHUTDOWN, this.shutdown, this);
 
         this.manager.events.on(Events.GAME_OUT, this.onGameOut, this);
@@ -482,6 +486,91 @@ var InputPlugin = new Class({
         if (this.isActive())
         {
             this.emit(Events.GAME_OUT, event.timeStamp, event);
+        }
+    },
+
+    /**
+     * Scene Pause and Sleep handler.
+     *
+     * A paused or sleeping Scene can't receive input. So if a Pointer is over one of its
+     * Game Objects which set the cursor, such as with `useHandCursor`, the cursor is reset
+     * to the default. The Game Objects stay on the over list of the Pointer, so once the
+     * Scene resumes, they get a `pointerout` event when the Pointer moves off them.
+     *
+     * @method Phaser.Input.InputPlugin#onScenePause
+     * @private
+     * @since 4.3.0
+     */
+    onScenePause: function ()
+    {
+        var manager = this.manager;
+        var pointers = manager.pointers;
+
+        for (var i = 0; i < pointers.length; i++)
+        {
+            var list = this._over[pointers[i].id];
+
+            if (!list)
+            {
+                continue;
+            }
+
+            for (var j = 0; j < list.length; j++)
+            {
+                var input = list[j].input;
+
+                if (input && input.cursor)
+                {
+                    manager.resetCursor(input);
+
+                    return;
+                }
+            }
+        }
+    },
+
+    /**
+     * Scene Resume and Wake handler.
+     *
+     * If a Pointer is still over a Game Object which set the cursor before the Scene was
+     * paused, or sent to sleep, the cursor is set again.
+     *
+     * @method Phaser.Input.InputPlugin#onSceneResume
+     * @private
+     * @since 4.3.0
+     */
+    onSceneResume: function ()
+    {
+        var manager = this.manager;
+        var pointers = manager.pointers;
+
+        for (var i = 0; i < pointers.length; i++)
+        {
+            var pointer = pointers[i];
+            var list = this._over[pointer.id];
+
+            if (!list || list.length === 0)
+            {
+                continue;
+            }
+
+            //  Only the Game Objects the Pointer was over need testing.
+            var cameras = this.cameras.getCamerasBelowPointer(pointer);
+
+            for (var c = 0; c < cameras.length; c++)
+            {
+                var over = manager.hitTest(pointer, list, cameras[c]);
+
+                for (var j = 0; j < over.length; j++)
+                {
+                    manager.setCursor(over[j].input);
+                }
+
+                if (over.length > 0)
+                {
+                    break;
+                }
+            }
         }
     },
 
@@ -3183,6 +3272,10 @@ var InputPlugin = new Class({
         eventEmitter.off(SceneEvents.TRANSITION_OUT, this.transitionOut, this);
         eventEmitter.off(SceneEvents.TRANSITION_COMPLETE, this.transitionComplete, this);
         eventEmitter.off(SceneEvents.PRE_UPDATE, this.preUpdate, this);
+        eventEmitter.off(SceneEvents.PAUSE, this.onScenePause, this);
+        eventEmitter.off(SceneEvents.SLEEP, this.onScenePause, this);
+        eventEmitter.off(SceneEvents.RESUME, this.onSceneResume, this);
+        eventEmitter.off(SceneEvents.WAKE, this.onSceneResume, this);
 
         manager.events.off(Events.GAME_OUT, this.onGameOut, this);
         manager.events.off(Events.GAME_OVER, this.onGameOver, this);
