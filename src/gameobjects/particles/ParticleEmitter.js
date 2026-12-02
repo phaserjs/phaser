@@ -260,8 +260,8 @@ var configOpMap = [
  *
  * ```js
  * x: {
- *   onEmit: (particle, key, t, value) => {
- *     return value;
+ *   onEmit: (particle, key) => {
+ *     return Phaser.Math.Between(100, 700);
  *   },
  *   onUpdate: (particle, key, t, value) => {
  *     return value;
@@ -271,6 +271,7 @@ var configOpMap = [
  *
  * You can provide either one or both functions. The `onEmit` is called at the
  * start of the particles life and defines the value of the property on birth.
+ * It is sent the `particle` and `key` only, so it must return a value of its own.
  *
  * The `onUpdate` function is called every time the Particle Emitter updates
  * until the particle dies. Both must return a value.
@@ -279,8 +280,8 @@ var configOpMap = [
  *
  * particle - A reference to the Particle instance.
  * key - The string based key of the property, i.e. 'x' or 'lifespan'.
- * t - The current normalized lifetime of the particle, between 0 (birth) and 1 (death).
- * value - The current property value. At a minimum you should return this.
+ * t - The current normalized lifetime of the particle, between 0 (birth) and 1 (death). `onUpdate` only.
+ * value - The current property value. At a minimum you should return this. `onUpdate` only.
  *
  * By using the above configuration options you have an unlimited amount of
  * control over how your particles behave.
