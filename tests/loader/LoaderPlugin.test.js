@@ -752,4 +752,64 @@ describe('Phaser.Loader.LoaderPlugin', function ()
             expect(loader.prefix).toBe('ORIG.');
         });
     });
+
+    describe('removePack', function ()
+    {
+        function createRemovePackLoader ()
+        {
+            var scene = createMockScene();
+            var loader = new LoaderPlugin(scene);
+
+            loader.systems.anims = { remove: vi.fn() };
+
+            loader.cacheManager = {
+                atlas: { remove: vi.fn() },
+                json: { get: vi.fn(), remove: vi.fn() }
+            };
+
+            loader.textureManager = { remove: vi.fn() };
+
+            vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            return loader;
+        }
+
+        afterEach(function ()
+        {
+            vi.restoreAllMocks();
+        });
+
+        it('should remove the texture and the atlas cache entry of an atlasPCT file', function ()
+        {
+            var loader = createRemovePackLoader();
+
+            loader.removePack({ section: { files: [ { type: 'atlasPCT', key: 'level1' } ] } });
+
+            expect(loader.textureManager.remove).toHaveBeenCalledWith('level1');
+            expect(loader.cacheManager.atlas.remove).toHaveBeenCalledWith('level1');
+            expect(console.warn).not.toHaveBeenCalled();
+        });
+
+        it('should skip the file types that have nothing in a cache, without a warning', function ()
+        {
+            var loader = createRemovePackLoader();
+
+            loader.removePack({ section: { files: [
+                { type: 'font', key: 'fontKey' },
+                { type: 'sceneFile', key: 'sceneKey' },
+                { type: 'scripts', key: 'scriptsKey' }
+            ] } });
+
+            expect(console.warn).not.toHaveBeenCalled();
+        });
+
+        it('should warn about an obj file, as there is no obj cache', function ()
+        {
+            var loader = createRemovePackLoader();
+
+            loader.removePack({ section: { files: [ { type: 'obj', key: 'model' } ] } });
+
+            expect(console.warn).toHaveBeenCalledWith('Unknown type:', 'obj');
+        });
+    });
 });

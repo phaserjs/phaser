@@ -718,18 +718,21 @@ var LoaderPlugin = new Class({
         var cacheMap = {
             animation: 'json',
             aseprite: 'json',
+            atlasPCT: 'atlas',
             audio: 'audio',
             audioSprite: 'audio',
             binary: 'binary',
             bitmapFont: 'bitmapFont',
             css: null,
+            font: null,
             glsl: 'shader',
             html: 'html',
             json: 'json',
-            obj: 'obj',
             plugin: null,
+            sceneFile: null,
             scenePlugin: null,
             script: null,
+            scripts: null,
             spine: 'json',
             text: 'text',
             tilemapCSV: 'tilemap',
@@ -790,7 +793,7 @@ var LoaderPlugin = new Class({
                         animationManager.remove(fileKey);
                     }
 
-                    if (type === 'aseprite' || type === 'atlas' || type === 'atlasXML' || type === 'htmlTexture' || type === 'image' || type === 'multiatlas' || type === 'spritesheet' || type === 'svg' || type === 'texture' || type === 'unityAtlas')
+                    if (type === 'aseprite' || type === 'atlas' || type === 'atlasPCT' || type === 'atlasXML' || type === 'htmlTexture' || type === 'image' || type === 'multiatlas' || type === 'spritesheet' || type === 'svg' || type === 'texture' || type === 'unityAtlas')
                     {
                         textureManager.remove(fileKey);
 
