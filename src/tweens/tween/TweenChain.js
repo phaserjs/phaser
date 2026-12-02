@@ -252,16 +252,25 @@ var TweenChain = new Class({
     /**
      * Re-initialises the given Tween and sets it to the Active state.
      *
+     * If no Tween is given, this Tween Chain is made active within the Tween Manager instead,
+     * as `BaseTween.makeActive` does.
+     *
      * @method Phaser.Tweens.TweenChain#makeActive
      * @since 3.60.0
-     * @override
      *
-     * @param {Phaser.Tweens.Tween} tween - The Tween to re-initialise and set to the Active state.
+     * @param {Phaser.Tweens.Tween} [tween] - The Tween to re-initialise and set to the Active state.
      *
      * @return {this} This TweenChain instance.
      */
     makeActive: function (tween)
     {
+        if (tween === undefined)
+        {
+            BaseTween.prototype.makeActive.call(this);
+
+            return this;
+        }
+
         tween.reset();
 
         tween.setActiveState();

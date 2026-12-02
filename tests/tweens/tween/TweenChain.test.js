@@ -423,6 +423,36 @@ describe('TweenChain', function ()
         });
     });
 
+    describe('makeActive', function ()
+    {
+        it('should reset the given Tween and set it to the active state', function ()
+        {
+            var reset = false;
+            var active = false;
+            var tween = createMockTween({ reset: function () { reset = true; }, setActiveState: function () { active = true; } });
+            var chain = createChainWithTweens([ tween ]);
+
+            var result = chain.makeActive(tween);
+
+            expect(result).toBe(chain);
+            expect(reset).toBe(true);
+            expect(active).toBe(true);
+        });
+
+        it('should make the TweenChain active in its parent when no Tween is given', function ()
+        {
+            var chain = createChainWithTweens([ createMockTween() ]);
+            var received = null;
+
+            chain.parent.makeActive = function (t) { received = t; };
+
+            var result = chain.makeActive();
+
+            expect(result).toBe(chain);
+            expect(received).toBe(chain);
+        });
+    });
+
     describe('removeTween', function ()
     {
         it('should return the TweenChain instance', function ()
