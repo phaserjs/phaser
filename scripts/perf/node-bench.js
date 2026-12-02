@@ -17,6 +17,7 @@
  *   --frames <n>       Measured frames (default 300)
  *   --warmup <n>       Frames to run first (default 120)
  *   --profile [n]      Sample the measured frames with the V8 CPU profiler, print the top n functions (default 40)
+ *   --allocations [n]  Don't time anything. Sample what 60 frames allocate, and print the top n functions (default 20)
  *   --trace <file>     Record every WebGL call of one frame to a file
  *   --geometry         Don't time anything. Expand the draw calls of one frame into vertices and hash them (see geometry.js)
  *   --mobile           Pretend to be a mobile device, where Phaser batches one texture at a time
@@ -51,6 +52,7 @@ var asJson = arg('json', false);
 var mobile = arg('mobile', false);
 
 var geometry = arg('geometry', false);
+var allocationsArg = arg('allocations', false);
 
 var env = require('./node-env').setup(bundle, mobile, geometry);
 var S = require('./scenarios');
@@ -192,6 +194,37 @@ function measure (scene)
         result.geometry = gl._geometry.stop();
 
         console.log(asJson ? JSON.stringify(result) : result.geometry);
+
+        process.exit(0);
+    }
+
+    //  Allocation profile: no timing, just which functions allocate memory during a frame.
+    if (allocationsArg)
+    {
+        for (i = 0; i < 60; i++) { step(); }
+
+        var allocFrames = 60;
+        var allocSession = new (require('inspector').Session)();
+
+        allocSession.connect();
+        allocSession.post('HeapProfiler.enable');
+        allocSession.post('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+
+        for (i = 0; i < allocFrames; i++) { step(); }
+
+        allocSession.post('HeapProfiler.stopSampling', function (err, data)
+        {
+            if (err)
+            {
+                console.error(err);
+            }
+            else
+            {
+                reportAllocations(data.profile, allocFrames);
+            }
+        });
+
+        allocSession.disconnect();
 
         process.exit(0);
     }
@@ -344,16 +377,16 @@ function report (r, profile)
     if (profile) { reportProfile(profile); }
 }
 
-function reportProfile (profile)
+//  Returns a function which names the place a call frame is in: a source module of
+//  the Phaser bundle, another file, or native code.
+function makeLocator ()
 {
-    var count = (profileArg === true) ? 40 : parseInt(profileArg, 10);
     var bundlePath = path.resolve(root, bundle);
     var lines = fs.readFileSync(bundlePath, 'utf8').split('\n');
     var moduleAt = [];
     var current = '';
-    var i;
 
-    for (i = 0; i < lines.length; i++)
+    for (var i = 0; i < lines.length; i++)
     {
         var match = /^\/\*\*\*\/ "(\.\/[^"]+)"/.exec(lines[i]);
 
@@ -362,12 +395,8 @@ function reportProfile (profile)
         moduleAt[i] = current;
     }
 
-    var self = {};
-    var total = 0;
-
-    profile.nodes.forEach(function (node)
+    return function (cf)
     {
-        var cf = node.callFrame;
         var where;
 
         if (cf.url && cf.url.indexOf(bundlePath) !== -1)
@@ -383,7 +412,53 @@ function reportProfile (profile)
             where = 'native';
         }
 
-        var key = (cf.functionName || '(anonymous)') + '  (' + where + ')';
+        return (cf.functionName || '(anonymous)') + '  (' + where + ')';
+    };
+}
+
+function reportAllocations (profile, frames)
+{
+    var count = (allocationsArg === true) ? 20 : parseInt(allocationsArg, 10);
+    var locate = makeLocator();
+    var self = {};
+    var total = 0;
+
+    var visit = function (node)
+    {
+        if (node.selfSize > 0)
+        {
+            var key = locate(node.callFrame);
+
+            self[key] = (self[key] || 0) + node.selfSize;
+            total += node.selfSize;
+        }
+
+        node.children.forEach(visit);
+    };
+
+    visit(profile.head);
+
+    console.log(scenarioName + '  [' + bundle + ']');
+    console.log('  About ' + (total / frames / 1024).toFixed(1) + ' KB allocated per frame, by the function that allocated it:');
+
+    Object.keys(self).sort(function (a, b) { return self[b] - self[a]; }).slice(0, count).forEach(function (key)
+    {
+        console.log('  ' + (self[key] / frames / 1024).toFixed(1).padStart(9) + ' KB  ' + key);
+    });
+}
+
+function reportProfile (profile)
+{
+    var count = (profileArg === true) ? 40 : parseInt(profileArg, 10);
+    var locate = makeLocator();
+    var i;
+
+    var self = {};
+    var total = 0;
+
+    profile.nodes.forEach(function (node)
+    {
+        var key = locate(node.callFrame);
 
         self[key] = (self[key] || 0) + node.hitCount;
         total += node.hitCount;
