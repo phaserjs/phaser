@@ -491,7 +491,9 @@ var MatterPhysics = new Class({
 
     /**
      * Sets the Matter Engine to run at fixed timestep of 60Hz and enables `autoUpdate`.
-     * If you have set a custom `getDelta` function then this will override it.
+     *
+     * This sets the `delta` of the Matter Runner, used by `World.update`, to 1000 / 60 ms,
+     * which is the same as setting `runner: { fps: 60 }` in the Matter config.
      *
      * @method Phaser.Physics.Matter.MatterPhysics#set60Hz
      * @since 3.4.0
@@ -500,6 +502,7 @@ var MatterPhysics = new Class({
      */
     set60Hz: function ()
     {
+        this.world.runner.delta = 1000 / 60;
         this.world.getDelta = this.world.update60Hz;
         this.world.autoUpdate = true;
 
@@ -508,7 +511,9 @@ var MatterPhysics = new Class({
 
     /**
      * Sets the Matter Engine to run at fixed timestep of 30Hz and enables `autoUpdate`.
-     * If you have set a custom `getDelta` function then this will override it.
+     *
+     * This sets the `delta` of the Matter Runner, used by `World.update`, to 1000 / 30 ms,
+     * which is the same as setting `runner: { fps: 30 }` in the Matter config.
      *
      * @method Phaser.Physics.Matter.MatterPhysics#set30Hz
      * @since 3.4.0
@@ -517,6 +522,7 @@ var MatterPhysics = new Class({
      */
     set30Hz: function ()
     {
+        this.world.runner.delta = 1000 / 30;
         this.world.getDelta = this.world.update30Hz;
         this.world.autoUpdate = true;
 

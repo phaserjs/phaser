@@ -135,6 +135,9 @@ var World = new Class({
          * Adjusting these values can help performance in certain situations, depending on the physics requirements
          * of your game.
          *
+         * Note: This function is no longer called by `World.update`, which uses the Matter Runner to step the
+         * Engine. To change the timestep, set `runner.fps` in the Matter config, or `World.runner.delta`.
+         *
          * @name Phaser.Physics.Matter.World#getDelta
          * @type {function}
          * @since 3.4.0
