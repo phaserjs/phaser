@@ -7,7 +7,8 @@
 /**
  * The Timeline Complete Event.
  *
- * This event is dispatched by a timeline when all of its events have been run.
+ * This event is dispatched by a timeline when all of its events have been run, and all of the
+ * Tweens they started have finished, other than those that loop or repeat forever.
  *
  * Listen to it from a Timeline instance using `Timeline.on('complete', listener)`, i.e.:
  *

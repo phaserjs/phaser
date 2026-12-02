@@ -12,6 +12,32 @@ var SceneEvents = require('../scene/events');
 var Events = require('./events');
 
 /**
+ * Returns `true` if the given Tween, or Tween Chain, loops or repeats forever, so never finishes.
+ *
+ * @ignore
+ */
+var IsInfiniteTween = function (tween)
+{
+    if (tween.isInfinite || tween.loop === -1)
+    {
+        return true;
+    }
+
+    //  A Tween Chain never finishes if one of its Tweens loops or repeats forever
+    var data = tween.data;
+
+    for (var i = 0; i < data.length; i++)
+    {
+        if (data[i].isInfinite || data[i].loop === -1)
+        {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+/**
  * @classdesc
  * A Timeline is a way to schedule events to happen at specific times in the future.
  *
@@ -82,6 +108,10 @@ var Events = require('./events');
  * ```js
  * timeline.repeat().play();
  * ```
+ *
+ * A Timeline completes, or loops, once all of its events have run and all of the Tweens that
+ * they started have finished. Tweens that loop or repeat forever are not waited for, as they
+ * never finish.
  *
  * There are lots of options available to you via the configuration object. See the
  * {@link Phaser.Types.Time.TimelineEventConfig} typedef for more details.
@@ -171,7 +201,8 @@ var Timeline = new Class({
         /**
          * Whether the Timeline is complete (`true`) or not (`false`).
          *
-         * A Timeline is considered complete when all of its events have been run.
+         * A Timeline is considered complete when all of its events have been run, and all of
+         * the Tweens they started have finished, other than those that loop or repeat forever.
          *
          * If you wish to reset a Timeline after it has completed, you can do so
          * by calling the `Timeline.reset` method.
@@ -198,6 +229,19 @@ var Timeline = new Class({
          * @since 3.60.0
          */
         this.totalComplete = 0;
+
+        /**
+         * The Tweens started by the events in this Timeline that may still be running.
+         *
+         * The Timeline doesn't complete, or loop, until they have finished, unless
+         * they loop or repeat forever.
+         *
+         * @name Phaser.Time.Timeline#_tweens
+         * @type {Array.<(Phaser.Tweens.Tween|Phaser.Tweens.TweenChain)>}
+         * @private
+         * @since 4.3.0
+         */
+        this._tweens = [];
 
         /**
          * The number of times this timeline should loop.
@@ -345,6 +389,8 @@ var Timeline = new Class({
                 if (event.tween)
                 {
                     event.tweenInstance = sys.tweens.add(event.tween);
+
+                    this._tweens.push(event.tweenInstance);
                 }
 
                 if (event.sound)
@@ -399,10 +445,29 @@ var Timeline = new Class({
             }
         }
 
-        //  Timeline is complete when there are no incomplete events remaining
+        //  Remove the Tweens that have finished. Any still running, other than those that loop
+        //  or repeat forever, stop the Timeline from completing, or looping, until they finish
+        var tweens = this._tweens;
+        var tweensRunning = false;
+
+        for (i = tweens.length - 1; i >= 0; i--)
+        {
+            var tween = tweens[i];
+
+            if (tween.isPendingRemove() || tween.isRemoved() || tween.isFinished() || tween.isDestroyed())
+            {
+                tweens.splice(i, 1);
+            }
+            else if (!IsInfiniteTween(tween))
+            {
+                tweensRunning = true;
+            }
+        }
+
+        //  Timeline is complete when there are no incomplete events remaining, and no running Tweens
         //  This can happen when all events are complete (and not removed),
         //  or when all once events have been removed (events.length === 0 but totalComplete > 0)
-        if (incompleteCount === 0 && (events.length > 0 || this.totalComplete > 0))
+        if (incompleteCount === 0 && !tweensRunning && (events.length > 0 || this.totalComplete > 0))
         {
             if (this.loop !== 0 && (this.loop === -1 || this.loop > this.iteration))
             {
@@ -617,6 +682,8 @@ var Timeline = new Class({
             }
         }
 
+        this._tweens.length = 0;
+
         return this.play(false);
     },
 
@@ -729,6 +796,8 @@ var Timeline = new Class({
         }
 
         events.length = 0;
+
+        this._tweens.length = 0;
 
         this.elapsed = 0;
         this.paused = true;

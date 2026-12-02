@@ -1033,4 +1033,141 @@ describe('Timeline', function ()
             expect(tl.paused).toBe(false);
         });
     });
+
+    describe('waiting for tweens', function ()
+    {
+        function createMockTween (overrides)
+        {
+            var tween = {
+                paused: false,
+                loop: 0,
+                isInfinite: false,
+                data: [],
+                finished: false,
+                stop: vi.fn()
+            };
+
+            tween.isPendingRemove = function () { return tween.finished; };
+            tween.isRemoved = function () { return false; };
+            tween.isFinished = function () { return false; };
+            tween.isDestroyed = function () { return false; };
+
+            return Object.assign(tween, overrides);
+        }
+
+        function createTweenTimeline (tween)
+        {
+            var tl = createTimeline([
+                { at: 0, run: function () {} },
+                { at: 100, tween: { targets: {}, x: 100 } }
+            ]);
+
+            tl.systems.tweens.add = vi.fn(function () { return tween; });
+
+            return tl;
+        }
+
+        it('should not complete until the tweens started by its events have finished', function ()
+        {
+            var tween = createMockTween();
+            var tl = createTweenTimeline(tween);
+            var onComplete = vi.fn();
+
+            tl.on('complete', onComplete);
+            tl.play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl.complete).toBe(false);
+            expect(onComplete).not.toHaveBeenCalled();
+
+            tween.finished = true;
+            tl.update();
+
+            expect(tl.complete).toBe(true);
+            expect(onComplete).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not loop until its tweens have finished, and should not stop them', function ()
+        {
+            var tween = createMockTween();
+            var tl = createTweenTimeline(tween);
+
+            tl.repeat(1).play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl.iteration).toBe(0);
+            expect(tween.stop).not.toHaveBeenCalled();
+
+            tween.finished = true;
+            tl.update();
+
+            expect(tl.iteration).toBe(1);
+            expect(tl.elapsed).toBe(0);
+        });
+
+        it('should not wait for a tween that loops or repeats forever', function ()
+        {
+            var tl = createTweenTimeline(createMockTween({ isInfinite: true }));
+
+            tl.play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl.complete).toBe(true);
+        });
+
+        it('should not wait for a tween chain that loops forever', function ()
+        {
+            var tl = createTweenTimeline(createMockTween({ isInfinite: undefined, loop: -1 }));
+
+            tl.play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl.complete).toBe(true);
+        });
+
+        it('should not wait for a tween chain that contains a tween that repeats forever', function ()
+        {
+            var tl = createTweenTimeline(createMockTween({ isInfinite: undefined, data: [ { isInfinite: false, loop: 0 }, { isInfinite: true, loop: 0 } ] }));
+
+            tl.play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl.complete).toBe(true);
+        });
+
+        it('should stop waiting for its tweens when it is reset or cleared', function ()
+        {
+            var tl = createTweenTimeline(createMockTween());
+
+            tl.play();
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl._tweens.length).toBe(1);
+
+            tl.reset();
+
+            expect(tl._tweens.length).toBe(0);
+
+            tl.elapsed = 200;
+            tl.update();
+
+            expect(tl._tweens.length).toBe(1);
+
+            tl.clear();
+
+            expect(tl._tweens.length).toBe(0);
+        });
+    });
 });
