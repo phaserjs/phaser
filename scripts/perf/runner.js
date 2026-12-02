@@ -1,41 +1,81 @@
 /**
  * Phaser performance harness: browser runner.
  *
- * Runs one scenario against one build of Phaser, stepping the Game by hand so that the
- * results don't depend on the display refresh rate, and reports the CPU time of the
- * update and render steps.
+ * Runs one scenario against one build of Phaser on a real GPU, to check what the Node
+ * runner can't: that the pixels on screen are right, and what a frame costs once the
+ * GPU is involved.
  *
- * Query string:
+ * It is deliberately gentle. An earlier version stepped the game in a tight loop and
+ * overloaded the GPU process badly enough to bring the whole machine down. So:
  *
- * - `build`: `dev` (build/phaser.js) or `baseline` (build/phaser-baseline.js), or a path.
- * - `scenario`: a key from `scenarios.js`.
- * - `frames`: the number of measured frames (default 200).
- * - `warmup`: the number of frames to run first (default 90).
- * - `profile`: `1` to sample call stacks with the JS Self-Profiling API.
- * - `save`: a name. The results are written to `build/perf-results/<name>.json`.
- * - `suite`: run a list of scenarios against several builds, each in its own iframe.
- *   Either `all`, or a comma separated list of scenario keys.
- * - `builds`: for `suite`, the builds to compare (default `baseline,dev`).
- * - `rounds`: for `suite`, how many times to run each pairing (default 3).
+ * - One scenario per page load. There is no suite mode. Load the page again for another.
+ * - One frame per `requestAnimationFrame`, so it never runs faster than a real game would.
+ * - A hard cap of 300 frames, about 5 seconds.
+ * - After every frame a single pixel is read back, which makes the browser wait for the
+ *   GPU to finish. The GPU can never fall behind and build up a queue of work.
+ * - If a frame takes longer than half a second, the run stops there.
+ * - The game is destroyed when the run ends, so the page holds nothing on the GPU.
+ *
+ * Usage:
+ *
+ *   /scripts/perf/index.html?scenario=quads-1tex&build=build/phaser.js&frames=60
+ *
+ * `build` is `build/phaser.js` by default. `frames` is 60 by default.
+ *
+ * To check several, add `queue`, a comma-separated list of `scenario@build` pairs:
+ *
+ *   ?scenario=shapes&build=build/phaser-baseline.js&frames=30&queue=shapes@build/phaser.js,lights@build/phaser.js
+ *
+ * This is still one scenario per page load. When a run ends the game is destroyed, and
+ * after a pause the page loads itself again for the next pair. If a run is stopped for
+ * being too slow, the queue stops with it. The results so far are kept in `sessionStorage`
+ * and left in `window.__perfResults` when the queue is empty.
+ *
+ * The result is shown on the page and left in `window.__perfResult`:
+ *
+ * - `pixelHash`: a hash of every pixel of the last frame. Two builds draw the same thing
+ *   if their hashes match. The scenarios are deterministic, so they must.
+ * - `update`, `render`: the time of each step in milliseconds, as in the Node runner.
+ * - `frame`: the time of a whole frame, including waiting for the GPU to finish it.
+ * - `slowFrames`: the frames which took more than 3 times the median, and how long they took.
+ *   A shader being compiled part way through a run shows up here.
  */
 
 (function ()
 {
-    var params = new URLSearchParams(location.search);
-    var out = document.getElementById('out');
     var S = window.PerfScenarios;
+    var out = document.getElementById('out');
+    var params = new URLSearchParams(window.location.search);
 
-    function log (text)
+    var MAX_FRAMES = 300;
+    var WARMUP = 10;
+    var ABORT_MS = 500;
+
+    var scenarioName = params.get('scenario');
+    var build = params.get('build') || 'build/phaser.js';
+    var frames = Math.max(1, Math.min(MAX_FRAMES, parseInt(params.get('frames') || '60', 10)));
+    var scenario = S.scenarios[scenarioName];
+
+    function show (text)
     {
         out.textContent = text;
     }
 
-    function buildPath (build)
+    if (!scenario)
     {
-        if (build === 'dev') { return '/build/phaser.js'; }
-        if (build.indexOf('/') === -1) { return '/build/phaser-' + build + '.js'; }
+        show('Add ?scenario=name to the address. One scenario is run per page load.\n\n' + Object.keys(S.scenarios).map(function (key)
+        {
+            return key + '  -  ' + S.scenarios[key].title;
+        }).join('\n'));
 
-        return build;
+        return;
+    }
+
+    if (!/^build\/[a-zA-Z0-9._-]+\.js$/.test(build))
+    {
+        show('The build must be a file in the build folder.');
+
+        return;
     }
 
     function stats (values)
@@ -48,213 +88,40 @@
         return {
             mean: sum / sorted.length,
             median: sorted[Math.floor(sorted.length / 2)],
-            min: sorted[0],
-            p95: sorted[Math.floor(sorted.length * 0.95)]
+            p95: sorted[Math.floor(sorted.length * 0.95)],
+            max: sorted[sorted.length - 1]
         };
     }
 
-    //  ----------------------------------------------------------------------------------
-    //  Suite mode: run every pairing in its own iframe and collect the results.
-    //  ----------------------------------------------------------------------------------
-
-    if (params.has('suite'))
+    function hashPixels (gl)
     {
-        var suite = params.get('suite');
-        var names = (suite === 'all') ? Object.keys(S.scenarios) : suite.split(',');
-        var builds = (params.get('builds') || 'baseline,dev').split(',');
-        var rounds = parseInt(params.get('rounds'), 10) || 3;
-        var frames = params.get('frames') || '200';
-        var queue = [];
-        var results = {};
+        var width = gl.drawingBufferWidth;
+        var height = gl.drawingBufferHeight;
+        var pixels = new Uint8Array(width * height * 4);
 
-        names.forEach(function (name)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+        var hash = 2166136261;
+
+        for (var i = 0; i < pixels.length; i++)
         {
-            results[name] = {};
-
-            for (var r = 0; r < rounds; r++)
-            {
-                builds.forEach(function (build)
-                {
-                    results[name][build] = [];
-                    queue.push({ scenario: name, build: build });
-                });
-            }
-        });
-
-        var total = queue.length;
-        var frame = null;
-
-        window.__perfSuite = { done: false, results: results };
-
-        var next = function ()
-        {
-            if (frame)
-            {
-                document.body.removeChild(frame);
-                frame = null;
-            }
-
-            if (queue.length === 0)
-            {
-                window.__perfSuite.done = true;
-                window.__perfSuite.summary = summarize(results, builds);
-
-                log(window.__perfSuite.summary.text);
-
-                fetch('/save?name=' + encodeURIComponent(params.get('save') || 'suite'), {
-                    method: 'POST',
-                    body: JSON.stringify(window.__perfSuite)
-                }).catch(function () {});
-
-                return;
-            }
-
-            var job = queue.shift();
-
-            log('Running ' + (total - queue.length) + ' / ' + total + ': ' + job.scenario + ' (' + job.build + ')');
-
-            frame = document.createElement('iframe');
-            frame.width = S.width;
-            frame.height = S.height;
-            frame.style.border = '0';
-            frame.src = 'index.html?build=' + job.build + '&scenario=' + job.scenario + '&frames=' + frames + (params.get('profile') === '1' ? '&profile=1' : '');
-
-            document.body.insertBefore(frame, out);
-        };
-
-        window.addEventListener('message', function (event)
-        {
-            var data = event.data;
-
-            if (!data || !data.perfResult) { return; }
-
-            results[data.perfResult.scenario][data.perfResult.build].push(data.perfResult);
-
-            if (data.perfResult.profile)
-            {
-                //  Profiles are saved one per file, for `profile-report.js`.
-                fetch('/save?name=' + encodeURIComponent('profile-' + data.perfResult.scenario + '-' + data.perfResult.build), {
-                    method: 'POST',
-                    body: JSON.stringify(data.perfResult)
-                }).catch(function () {});
-            }
-
-            setTimeout(next, 50);
-        });
-
-        next();
-
-        return;
-    }
-
-    function summarize (results, builds)
-    {
-        var rows = [];
-        var text = '';
-        var pad = function (v, n) { v = String(v); while (v.length < n) { v = ' ' + v; } return v; };
-
-        text += pad('scenario', 16) + pad('build', 10) + pad('script', 9) + pad('update', 9) + pad('render', 9) + pad('sync', 9) + pad('draws', 7) + pad('glCalls', 9) + '  pixels\n';
-
-        Object.keys(results).forEach(function (name)
-        {
-            builds.forEach(function (build)
-            {
-                var runs = results[name][build];
-
-                if (!runs || runs.length === 0) { return; }
-
-                //  Take the best (lowest) median of the rounds. Noise only ever adds time.
-                var best = function (key)
-                {
-                    var v = Infinity;
-
-                    runs.forEach(function (run) { if (run[key] !== undefined && run[key].median < v) { v = run[key].median; } });
-
-                    return v;
-                };
-
-                var row = {
-                    scenario: name,
-                    build: build,
-                    script: best('script'),
-                    update: best('update'),
-                    render: best('render'),
-                    sync: best('sync'),
-                    draws: runs[0].drawCalls,
-                    glCalls: runs[0].glCalls,
-                    pixels: runs[0].pixelHash,
-                    error: runs[0].error
-                };
-
-                rows.push(row);
-
-                text += pad(name, 16) + pad(build, 10) + pad(row.script.toFixed(3), 9) + pad(row.update.toFixed(3), 9) + pad(row.render.toFixed(3), 9) + pad(row.sync.toFixed(3), 9) + pad(row.draws, 7) + pad(row.glCalls, 9) + '  ' + row.pixels + (row.error ? '  ERROR ' + row.error : '') + '\n';
-            });
-        });
-
-        return { rows: rows, text: text };
-    }
-
-    //  ----------------------------------------------------------------------------------
-    //  Single run mode.
-    //  ----------------------------------------------------------------------------------
-
-    var build = params.get('build') || 'dev';
-    var scenarioName = params.get('scenario') || 'quads-1tex';
-    var frameCount = parseInt(params.get('frames'), 10) || 200;
-    var scenario = S.scenarios[scenarioName];
-    var warmup = parseInt(params.get('warmup'), 10) || scenario.warmup || 90;
-    var profile = params.get('profile') === '1';
-
-    var result = { scenario: scenarioName, build: build, title: scenario.title };
-
-    window.__perfResult = null;
-
-    function finish ()
-    {
-        window.__perfResult = result;
-
-        log(JSON.stringify(result, function (key, value)
-        {
-            return (typeof value === 'number') ? Math.round(value * 10000) / 10000 : value;
-        }, 2));
-
-        if (window.parent !== window)
-        {
-            window.parent.postMessage({ perfResult: result }, '*');
+            hash ^= pixels[i];
+            hash = Math.imul(hash, 16777619);
         }
-        else if (params.has('save'))
-        {
-            fetch('/save?name=' + encodeURIComponent(params.get('save')), {
-                method: 'POST',
-                body: JSON.stringify(result)
-            }).catch(function () {});
-        }
+
+        return (hash >>> 0).toString(16);
     }
-
-    window.addEventListener('error', function (event)
-    {
-        result.error = String(event.message);
-        finish();
-    });
-
-    var script = document.createElement('script');
-
-    script.src = buildPath(build);
-    script.onload = start;
-
-    document.head.appendChild(script);
 
     function start ()
     {
         var P = window.Phaser;
         var rnd = S.makeRandom(12345);
-        var state;
 
-        //  Anything inside Phaser that uses Math.random gets the same sequence every run.
         Math.random = S.makeRandom(67890);
 
-        result.version = P.VERSION;
+        var state;
+        var game;
 
         var config = {
             type: P.WEBGL,
@@ -262,7 +129,6 @@
             height: S.height,
             parent: 'game',
             banner: false,
-            backgroundColor: '#1d2b3a',
             audio: { noAudio: true },
             input: { keyboard: false, gamepad: false },
             scene: {
@@ -272,7 +138,8 @@
 
                     state = scenario.create(this, rnd, P);
 
-                    setTimeout(measure, 0, this);
+                    //  Let the game finish booting before it is stepped by hand.
+                    setTimeout(run, 0, this);
                 }
             }
         };
@@ -282,9 +149,9 @@
             config.physics = { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } };
         }
 
-        var game = new P.Game(config);
+        game = new P.Game(config);
 
-        function measure (scene)
+        function run (scene)
         {
             var renderer = game.renderer;
             var gl = renderer.gl;
@@ -293,25 +160,26 @@
             var time = 1000;
             var delta = 1000 / 60;
             var frame = 0;
-            var i;
-            var pixel = new Uint8Array(4);
+            var total = WARMUP + frames;
+            var sync = new Uint8Array(4);
 
+            var updates = [];
+            var renders = [];
+            var wholes = [];
+            var all = [];
+            var aborted = null;
+
+            //  The game must not step itself. From here, a frame only happens when `step` is called.
             game.loop.stop();
-
-            var tScript = 0;
-            var tUpdate = 0;
-            var tRender = 0;
 
             function step ()
             {
                 time += delta;
                 frame++;
 
-                var ts = performance.now();
+                var t0 = performance.now();
 
                 if (scenario.update) { scenario.update(scene, state, frame); }
-
-                var t0 = performance.now();
 
                 ee.emit(E.PRE_STEP, time, delta);
                 ee.emit(E.STEP, time, delta);
@@ -334,199 +202,158 @@
 
                 var t2 = performance.now();
 
-                tScript = t0 - ts;
-                tUpdate = t1 - t0;
-                tRender = t2 - t1;
-            }
+                //  Wait for the GPU to finish this frame before anything else is sent to it.
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sync);
 
-            //  Warm up: JIT, shader compilation, pools.
-            for (i = 0; i < warmup; i++) { step(); }
+                var t3 = performance.now();
 
-            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                all.push(t3 - t0);
 
-            var runPasses = function (profiler)
-            {
-                //  Pass 1: CPU time of the update and render steps.
-                var scripts = [];
-                var updates = [];
-                var renders = [];
-
-                for (i = 0; i < frameCount; i++)
+                if (frame > WARMUP)
                 {
-                    step();
-
-                    scripts.push(tScript);
-                    updates.push(tUpdate);
-                    renders.push(tRender);
+                    updates.push(t1 - t0);
+                    renders.push(t2 - t1);
+                    wholes.push(t3 - t0);
                 }
 
-                //  `script` is the time spent in the scenario's own per-frame code.
-                result.script = stats(scripts);
-                result.update = stats(updates);
-                result.render = stats(renders);
-
-                var afterPasses = function ()
+                if (t3 - t0 > ABORT_MS)
                 {
-                    //  Pass 2: whole frame, waiting for the GPU to finish each one.
-                    var syncs = [];
-                    var syncFrames = profile ? 10 : Math.min(200, Math.ceil(frameCount / 2));
+                    aborted = 'Frame ' + frame + ' took ' + (t3 - t0).toFixed(0) + ' ms. Stopped.';
+                }
+            }
 
-                    for (i = 0; i < syncFrames; i++)
-                    {
-                        var s0 = performance.now();
-
-                        step();
-
-                        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-
-                        syncs.push(performance.now() - s0);
-                    }
-
-                    result.sync = stats(syncs);
-
-                    //  Pass 3: count the WebGL calls made in one frame.
-                    var counts = {};
-                    var totalCalls = 0;
-                    var proto = Object.getPrototypeOf(gl);
-                    var wrapped = [];
-
-                    Object.getOwnPropertyNames(proto).forEach(function (name)
-                    {
-                        var desc = Object.getOwnPropertyDescriptor(proto, name);
-
-                        if (!desc || typeof desc.value !== 'function') { return; }
-
-                        var fn = desc.value;
-
-                        gl[name] = function ()
-                        {
-                            counts[name] = (counts[name] || 0) + 1;
-                            totalCalls++;
-
-                            return fn.apply(gl, arguments);
-                        };
-
-                        wrapped.push(name);
-                    });
-
-                    step();
-
-                    wrapped.forEach(function (name) { delete gl[name]; });
-
-                    result.glCalls = totalCalls;
-                    result.drawCalls = (counts.drawElements || 0) + (counts.drawArrays || 0) + (counts.drawArraysInstanced || 0) + (counts.drawElementsInstanced || 0);
-                    result.glCallCounts = counts;
-
-                    //  Pass 4: hash the pixels of one more frame, to compare builds.
-                    step();
-
-                    var w = gl.drawingBufferWidth;
-                    var h = gl.drawingBufferHeight;
-                    var pixels = new Uint8Array(w * h * 4);
-
-                    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-
-                    var hash = 2166136261;
-
-                    for (i = 0; i < pixels.length; i++)
-                    {
-                        hash ^= pixels[i];
-                        hash = Math.imul(hash, 16777619);
-                    }
-
-                    result.pixelHash = (hash >>> 0).toString(16);
-                    result.frames = frame;
-
-                    if (performance.memory)
-                    {
-                        result.heapMB = performance.memory.usedJSHeapSize / 1048576;
-                    }
-
-                    finish();
+            function finish ()
+            {
+                var result = {
+                    scenario: scenarioName,
+                    build: build,
+                    version: P.VERSION,
+                    frames: frame,
+                    aborted: aborted
                 };
 
-                if (profiler)
+                if (wholes.length > 0)
                 {
-                    profiler.stop().then(function (trace)
-                    {
-                        result.profile = summarizeProfile(trace);
+                    result.update = stats(updates);
+                    result.render = stats(renders);
+                    result.frame = stats(wholes);
 
-                        afterPasses();
+                    var median = stats(all).median;
+
+                    result.slowFrames = [];
+
+                    all.forEach(function (ms, index)
+                    {
+                        if (ms > median * 3 && ms > 2)
+                        {
+                            result.slowFrames.push({ frame: index + 1, ms: Math.round(ms * 10) / 10 });
+                        }
                     });
+                }
+
+                if (!aborted)
+                {
+                    //  The last frame is still in the drawing buffer, as nothing has yielded since it was drawn.
+                    result.pixelHash = hashPixels(gl);
+                }
+
+                var debug = gl.getExtension('WEBGL_debug_renderer_info');
+
+                result.gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown';
+
+                window.__perfResult = result;
+
+                //  Give everything back.
+                game.destroy(true);
+
+                var queue = (params.get('queue') || '').split(',').filter(function (entry) { return entry.indexOf('@') > 0; });
+                var results = [];
+
+                try
+                {
+                    results = JSON.parse(sessionStorage.getItem('perfResults') || '[]');
+                }
+                catch (e)
+                {
+                    results = [];
+                }
+
+                if (queue.length > 0 || results.length > 0)
+                {
+                    results.push({
+                        scenario: result.scenario,
+                        build: result.build,
+                        pixelHash: result.pixelHash,
+                        aborted: result.aborted,
+                        render: result.render ? result.render.median : null,
+                        frame: result.frame ? result.frame.median : null,
+                        frameP95: result.frame ? result.frame.p95 : null
+                    });
+                }
+
+                if (queue.length > 0 && !aborted)
+                {
+                    sessionStorage.setItem('perfResults', JSON.stringify(results));
+
+                    var next = queue.shift().split('@');
+
+                    show('Done ' + scenarioName + '. Next: ' + next[0] + ' ...');
+
+                    setTimeout(function ()
+                    {
+                        window.location.href = window.location.pathname +
+                            '?scenario=' + encodeURIComponent(next[0]) +
+                            '&build=' + encodeURIComponent(next[1]) +
+                            '&frames=' + frames +
+                            '&queue=' + encodeURIComponent(queue.join(','));
+                    }, 500);
+
+                    return;
+                }
+
+                sessionStorage.removeItem('perfResults');
+
+                if (results.length > 0)
+                {
+                    window.__perfResults = results;
+
+                    show(results.map(function (row)
+                    {
+                        return [ row.scenario, row.build, row.pixelHash, row.aborted || '' ].join('  ');
+                    }).join('\n'));
                 }
                 else
                 {
-                    afterPasses();
+                    show(JSON.stringify(result, null, 2));
                 }
-            };
+            }
 
-            if (profile && window.Profiler)
+            function tick ()
             {
-                runPasses(new window.Profiler({ sampleInterval: 1, maxBufferSize: 200000 }));
+                step();
+
+                if (aborted || frame >= total)
+                {
+                    finish();
+                }
+                else
+                {
+                    requestAnimationFrame(tick);
+                }
             }
-            else
-            {
-                runPasses(null);
-            }
+
+            show('Running ' + scenarioName + ' ...');
+
+            requestAnimationFrame(tick);
         }
     }
 
-    /**
-     * Turns a JS Self-Profiling trace into the functions with the most self time.
-     */
-    function summarizeProfile (trace)
-    {
-        var self = {};
-        var inclusive = {};
-        var total = 0;
+    var script = document.createElement('script');
 
-        var frameName = function (id)
-        {
-            var f = trace.frames[id];
+    script.src = '/' + build;
+    script.onload = start;
+    script.onerror = function () { show('Could not load ' + build); };
 
-            return (f.name || '(anonymous)') + ':' + (f.line || 0);
-        };
-
-        trace.samples.forEach(function (sample)
-        {
-            total++;
-
-            if (sample.stackId === undefined)
-            {
-                self['(native / idle)'] = (self['(native / idle)'] || 0) + 1;
-
-                return;
-            }
-
-            var stack = trace.stacks[sample.stackId];
-            var top = frameName(stack.frameId);
-            var seen = {};
-
-            self[top] = (self[top] || 0) + 1;
-
-            while (stack)
-            {
-                var name = frameName(stack.frameId);
-
-                if (!seen[name])
-                {
-                    seen[name] = true;
-                    inclusive[name] = (inclusive[name] || 0) + 1;
-                }
-
-                stack = (stack.parentId !== undefined) ? trace.stacks[stack.parentId] : null;
-            }
-        });
-
-        var toList = function (map)
-        {
-            return Object.keys(map).map(function (name)
-            {
-                return [ name, Math.round(map[name] / total * 1000) / 10 ];
-            }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 45);
-        };
-
-        return { samples: total, self: toList(self), inclusive: toList(inclusive) };
-    }
-
-})();
+    document.head.appendChild(script);
+}());

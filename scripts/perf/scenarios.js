@@ -568,6 +568,27 @@
             }
         },
 
+        'texture-growth': {
+            title: 'A new texture comes into use every 10 frames, until there are 16',
+            create: function (scene)
+            {
+                scene.add.image(60, 60, 'tex0');
+
+                return { count: 1 };
+            },
+            update: function (scene, state, frame)
+            {
+                //  Phaser compiles a shader for each number of textures in a batch,
+                //  the first time it sees that number. This shows what each one costs.
+                if (frame % 10 === 0 && state.count < 16)
+                {
+                    scene.add.image(60 + state.count * 70, 60, 'tex' + state.count);
+
+                    state.count++;
+                }
+            }
+        },
+
         'cameras': {
             title: '5,000 Images drawn by 4 Cameras',
             create: function (scene, rnd)

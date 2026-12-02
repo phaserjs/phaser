@@ -1,13 +1,8 @@
 /**
  * Static file server for the Phaser performance harness.
  *
- * Serves the Phaser repo root, with the headers needed for:
- *
- * - `crossOriginIsolated` (high resolution `performance.now` and `measureUserAgentSpecificMemory`)
- * - the JS Self-Profiling API (`new Profiler()`), for sampled call stacks in the browser
- *
- * A POST to `/save?name=x` writes the body to `build/perf-results/x.json`, which is how
- * the browser runner hands its results back.
+ * Serves the Phaser repo root to the browser runner (`runner.js`), with caching turned off,
+ * so that a rebuilt bundle is always the one that is tested.
  *
  * Usage: node scripts/perf/server.js [port]
  */
@@ -38,26 +33,6 @@ http.createServer(function (req, res)
         urlPath = '/scripts/perf/index.html';
     }
 
-    if (urlPath === '/save' && req.method === 'POST')
-    {
-        var name = (req.url.split('name=')[1] || 'suite').replace(/[^a-zA-Z0-9_-]/g, '');
-        var body = '';
-
-        req.on('data', function (chunk) { body += chunk; });
-        req.on('end', function ()
-        {
-            var dir = path.join(root, 'build', 'perf-results');
-
-            fs.mkdirSync(dir, { recursive: true });
-            fs.writeFileSync(path.join(dir, name + '.json'), body);
-
-            res.writeHead(200);
-            res.end('saved');
-        });
-
-        return;
-    }
-
     var file = path.join(root, urlPath);
 
     if (file.indexOf(root) !== 0)
@@ -78,10 +53,7 @@ http.createServer(function (req, res)
 
         res.writeHead(200, {
             'Content-Type': types[path.extname(file)] || 'application/octet-stream',
-            'Cache-Control': 'no-store',
-            'Cross-Origin-Opener-Policy': 'same-origin',
-            'Cross-Origin-Embedder-Policy': 'require-corp',
-            'Document-Policy': 'js-profiling'
+            'Cache-Control': 'no-store'
         });
         res.end(data);
     });
