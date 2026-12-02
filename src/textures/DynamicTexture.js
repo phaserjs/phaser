@@ -927,25 +927,39 @@ var DynamicTexture = new Class({
             cacheConfig.y = entry.y;
             entry.y = config.y;
         }
-        if (config.rotation !== undefined)
+        if (config.angle !== undefined && (config.angle !== 0 || config.rotation === undefined))
+        {
+            // A non-zero angle takes priority over rotation, as documented in CaptureConfig.
+            cacheConfig.rotation = entry.rotation;
+            entry.angle = config.angle;
+        }
+        else if (config.rotation !== undefined)
         {
             cacheConfig.rotation = entry.rotation;
             entry.rotation = config.rotation;
         }
-        else if (config.angle !== undefined)
+        if (config.scale !== undefined)
         {
-            // Only apply angle if rotation is not defined.
-            cacheConfig.rotation = entry.rotation;
-            entry.angle = config.angle;
+            cacheConfig.scaleX = entry.scaleX;
+            cacheConfig.scaleY = entry.scaleY;
+            entry.scaleX = config.scale;
+            entry.scaleY = config.scale;
         }
         if (config.scaleX !== undefined)
         {
-            cacheConfig.scaleX = entry.scaleX;
+            // The original value is already cached if scale was also set.
+            if (cacheConfig.scaleX === undefined)
+            {
+                cacheConfig.scaleX = entry.scaleX;
+            }
             entry.scaleX = config.scaleX;
         }
         if (config.scaleY !== undefined)
         {
-            cacheConfig.scaleY = entry.scaleY;
+            if (cacheConfig.scaleY === undefined)
+            {
+                cacheConfig.scaleY = entry.scaleY;
+            }
             entry.scaleY = config.scaleY;
         }
         if (config.originX !== undefined)
