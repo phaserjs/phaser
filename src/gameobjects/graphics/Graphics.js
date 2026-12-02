@@ -1251,7 +1251,7 @@ var Graphics = new Class({
      * @since 3.0.0
      *
      * @param {Phaser.Geom.Ellipse} ellipse - The ellipse to stroke.
-     * @param {number} [smoothness=32] - The number of points to draw the ellipse with.
+     * @param {number} [smoothness=32] - The number of points to draw the ellipse with. With 32 or more, the WebGL Renderer draws a true ellipse instead, as a single quad, unless the `render.sdfShapes` game config setting is off. Fewer than 32 draws a polygon with that many sides.
      *
      * @return {this} This Game Object.
      */
@@ -1274,7 +1274,7 @@ var Graphics = new Class({
      * @param {number} y - The y coordinate of the center of the ellipse.
      * @param {number} width - The width of the ellipse.
      * @param {number} height - The height of the ellipse.
-     * @param {number} [smoothness=32] - The number of points to draw the ellipse with.
+     * @param {number} [smoothness=32] - The number of points to draw the ellipse with. With 32 or more, the WebGL Renderer draws a true ellipse instead, as a single quad, unless the `render.sdfShapes` game config setting is off. Fewer than 32 draws a polygon with that many sides.
      *
      * @return {this} This Game Object.
      */
@@ -1296,7 +1296,7 @@ var Graphics = new Class({
      * @since 3.0.0
      *
      * @param {Phaser.Geom.Ellipse} ellipse - The ellipse to fill.
-     * @param {number} [smoothness=32] - The number of points to draw the ellipse with.
+     * @param {number} [smoothness=32] - The number of points to draw the ellipse with. With 32 or more, the WebGL Renderer draws a true ellipse instead, as a single quad, unless the `render.sdfShapes` game config setting is off. Fewer than 32 draws a polygon with that many sides.
      *
      * @return {this} This Game Object.
      */
@@ -1319,7 +1319,7 @@ var Graphics = new Class({
      * @param {number} y - The y coordinate of the center of the ellipse.
      * @param {number} width - The width of the ellipse.
      * @param {number} height - The height of the ellipse.
-     * @param {number} [smoothness=32] - The number of points to draw the ellipse with.
+     * @param {number} [smoothness=32] - The number of points to draw the ellipse with. With 32 or more, the WebGL Renderer draws a true ellipse instead, as a single quad, unless the `render.sdfShapes` game config setting is off. Fewer than 32 draws a polygon with that many sides.
      *
      * @return {this} This Game Object.
      */

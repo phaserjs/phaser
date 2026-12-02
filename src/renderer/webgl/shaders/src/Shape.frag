@@ -57,9 +57,14 @@ float boxDistance (vec2 p, vec2 halfSize, vec4 radii, out vec2 normal)
 }
 
 // The distance to the edge of an ellipse.
-// It finds the nearest point on the ellipse by stepping towards it.
+// It finds the nearest point on the ellipse by stepping towards it, and
+// measures to the line which touches the ellipse there. That stays accurate
+// on a long, flat ellipse, where the point itself is hard to find exactly.
 // `reach` is how far from the edge the exact distance stops mattering.
-float ellipseDistance (vec2 p, vec2 radii, float reach, out vec2 normal)
+// `far.x` is set to the distance to the edge on the other side of the long
+// axis of the ellipse, and `far.y` to how the two edges face each other,
+// as `corner` takes it. A thin ellipse has both edges in the same pixel.
+float ellipseDistance (vec2 p, vec2 radii, float reach, out vec2 normal, out vec2 far)
 {
     // The edge is never nearer than this. Most pixels of a big ellipse
     // are a long way from the edge, and need nothing more.
@@ -68,13 +73,19 @@ float ellipseDistance (vec2 p, vec2 radii, float reach, out vec2 normal)
     if (abs(least) > reach)
     {
         normal = vec2(1.0, 0.0);
+        far = vec2(least, 1.0);
         return least;
     }
 
     vec2 pa = abs(p);
     vec2 radii2 = radii * radii;
     vec2 k = vec2(radii2.x - radii2.y, radii2.y - radii2.x) / radii;
-    vec2 t = vec2(0.70710678);
+
+    // Start from the point of the ellipse above the pixel if the ellipse
+    // is wide, or beside it if the ellipse is tall. It is close already.
+    bool wide = (radii.x > radii.y);
+    vec2 s = min(pa / radii, 1.0);
+    vec2 t = (wide) ? vec2(s.x, sqrt(1.0 - s.x * s.x)) : vec2(sqrt(1.0 - s.y * s.y), s.y);
 
     for (int i = 0; i < 3; i++)
     {
@@ -87,12 +98,15 @@ float ellipseDistance (vec2 p, vec2 radii, float reach, out vec2 normal)
     }
 
     vec2 nearest = radii * t;
-    vec2 gradient = nearest / radii2;
+    vec2 gradient = t / radii;
     normal = gradient / length(gradient);
 
-    float dist = length(pa - nearest);
+    vec2 flip = (wide) ? vec2(1.0, -1.0) : vec2(-1.0, 1.0);
+    vec2 farNormal = normal * flip;
 
-    return (dot(pa * pa, 1.0 / radii2) < 1.0) ? -dist : dist;
+    far = vec2(dot(pa - nearest * flip, farNormal), dot(normal, farNormal));
+
+    return dot(pa - nearest, normal);
 }
 
 // How much of a pixel is inside both of two edges which meet at a corner,
@@ -152,6 +166,7 @@ void main ()
         vec2 halfSize = outShape.xy;
         float halfStroke = outShape.z;
         vec2 normal;
+        vec2 far;
         float dist;
 
         if (outShape.w < 1.5)
@@ -160,7 +175,7 @@ void main ()
         }
         else if (outShape.w < 2.5)
         {
-            dist = ellipseDistance(p, halfSize, halfStroke + 2.0 * max(pixel.x, pixel.y), normal);
+            dist = ellipseDistance(p, halfSize, halfStroke + 2.0 * max(pixel.x, pixel.y), normal, far);
         }
         else
         {
@@ -199,6 +214,12 @@ void main ()
             // of pie when it is filled, and an arc when it is stroked.
             // The sides of the wedge meet the circle square on.
             inside *= wedgeCoverage(p, outRadii, pixel);
+        }
+        else if (outShape.w > 1.5 && halfStroke <= 0.0)
+        {
+            // An ellipse which is thinner than a pixel has both of its
+            // edges in it, so the pixel is only covered between them.
+            inside = corner(inside, coverage(far.x, pixelAcross), far.y);
         }
 
         // A shape smaller than a pixel only covers part of it.

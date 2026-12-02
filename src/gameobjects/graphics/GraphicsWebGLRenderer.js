@@ -191,15 +191,19 @@ var SHAPE_NONE = 0;
 var SHAPE_CIRCLE = 1;
 var SHAPE_ROUNDED = 2;
 var SHAPE_ARC = 3;
+var SHAPE_ELLIPSE = 4;
 
 //  The shape which is waiting to be filled or stroked.
 //  `from` and `to` are the commands which make its path.
+//  `kind` is the kind of shape the Submitter is to draw: 1 is a box,
+//  which is also a circle, and 2 is an ellipse.
 //  An arc is kept as its angles instead. `start` is where it starts and
 //  `sweep` is how far it turns. `fromCenter` and `toCenter` say if the path
 //  comes from the center of the arc, or goes back to it, which makes it a
 //  slice. `closed` says if the path has been closed.
 var shape = {
     type: SHAPE_NONE,
+    kind: 1,
     from: 0,
     to: 0,
     lineWidth: 0,
@@ -386,6 +390,82 @@ var MatchRoundedRect = function (commands, index, split, out)
     return 0;
 };
 
+//  Are the commands after the BEGIN_PATH at `index` the path of an ellipse,
+//  as `fillEllipse` and `strokeEllipse` write it? That is a move to the
+//  right-hand end of the ellipse, a line to each of the points around it,
+//  which are spaced evenly by angle, and a last line back to the start.
+//  Every point is checked. An ellipse of fewer than 32 points was set to
+//  draw a polygon, so it isn't matched.
+//  Returns the index of the command after the path, or 0.
+var MatchEllipse = function (commands, index, out)
+{
+    var first = index + 4;
+    var length = commands.length;
+    var end = first;
+
+    while (end + 2 < length && commands[end] === Commands.LINE_TO)
+    {
+        end += 3;
+    }
+
+    var count = (end - first) / 3;
+
+    if (count < 32)
+    {
+        return 0;
+    }
+
+    var startX = commands[index + 2];
+    var startY = commands[index + 3];
+
+    //  The last line goes back to the start.
+    if (commands[end - 2] !== startX || commands[end - 1] !== startY)
+    {
+        return 0;
+    }
+
+    //  The first point is on the right, level with the center. The size is
+    //  worked out from the points half way and a quarter of the way round.
+    var step = PI2 / count;
+    var half = count >> 1;
+    var quarter = Math.round(count / 4);
+
+    var halfWidth = (startX - commands[first + half * 3 - 2]) / (1 - Math.cos(step * half));
+    var halfHeight = (commands[first + quarter * 3 - 1] - startY) / Math.sin(step * quarter);
+    var x = startX - halfWidth;
+
+    if (!(halfWidth !== 0 && halfHeight !== 0))
+    {
+        return 0;
+    }
+
+    var stepCos = Math.cos(step);
+    var stepSin = Math.sin(step);
+    var cos = 1;
+    var sin = 0;
+    var next;
+
+    for (var i = first + 1; i < end - 3; i += 3)
+    {
+        next = cos * stepCos - sin * stepSin;
+        sin = sin * stepCos + cos * stepSin;
+        cos = next;
+
+        if (!Near(commands[i], x + halfWidth * cos) || !Near(commands[i + 1], startY + halfHeight * sin))
+        {
+            return 0;
+        }
+    }
+
+    out.split = false;
+    out.x = x;
+    out.y = startY;
+    out.halfWidth = Math.abs(halfWidth);
+    out.halfHeight = Math.abs(halfHeight);
+
+    return end;
+};
+
 //  Are the commands from the BEGIN_PATH at `index` the four lines which
 //  `strokeRect` writes? If so, the rectangle is put in `out`.
 var MatchStrokeRect = function (commands, index, lineWidth, out)
@@ -478,9 +558,9 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var lighting = src.lighting;
     var hardEdges = src.hardEdges;
 
-    //  A Submitter which can draw shapes takes a circle, an arc, a slice,
-    //  a rectangle with rounded corners, a stroked rectangle or a single
-    //  line as one quad. Everything else is drawn as triangles, and so are
+    //  A Submitter which can draw shapes takes a circle, an ellipse, an arc,
+    //  a slice, a rectangle with rounded corners, a stroked rectangle or a
+    //  single line as one quad. Everything else is drawn as triangles, and so are
     //  these when another node has been set to fill or stroke paths.
     var shapeNode = (submitterNode.sdf && !customRenderNodes.FillPath && !customRenderNodes.StrokePath) ? submitterNode : null;
 
@@ -574,11 +654,40 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         if (end)
                         {
                             shape.type = SHAPE_ROUNDED;
+                            shape.kind = 1;
                             shape.from = cmdIndex + 1;
                             shape.to = end;
                             shape.lineWidth = lineWidth;
 
                             cmdIndex = end - 1;
+                        }
+                        else if (commands[cmdIndex + 4] === Commands.LINE_TO)
+                        {
+                            end = MatchEllipse(commands, cmdIndex, shape);
+
+                            if (end)
+                            {
+                                // An ellipse which is as wide as it is tall is a circle,
+                                // which is quicker to draw as a box with round corners.
+                                var round = Near(shape.halfWidth, shape.halfHeight);
+
+                                if (round)
+                                {
+                                    shape.halfHeight = shape.halfWidth;
+                                }
+
+                                shape.type = SHAPE_ELLIPSE;
+                                shape.kind = (round) ? 1 : 2;
+                                shape.from = cmdIndex + 1;
+                                shape.to = end;
+                                shape.lineWidth = lineWidth;
+                                shape.tl = shape.halfWidth;
+                                shape.tr = shape.halfWidth;
+                                shape.br = shape.halfWidth;
+                                shape.bl = shape.halfWidth;
+
+                                cmdIndex = end - 1;
+                            }
                         }
                     }
                 }
@@ -624,7 +733,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         shapeNode.batchShape(
                             currentContext,
                             renderMatrix,
-                            1,
+                            shape.kind,
                             shape.x,
                             shape.y,
                             shape.halfWidth,
@@ -699,7 +808,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         shapeNode.batchShape(
                             currentContext,
                             renderMatrix,
-                            1,
+                            shape.kind,
                             shape.x,
                             shape.y,
                             shape.halfWidth,
@@ -847,6 +956,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 {
                     // An arc which goes all the way round, on its own, is a circle.
                     shape.type = SHAPE_CIRCLE;
+                    shape.kind = 1;
                     shape.from = cmdIndex - 7;
                     shape.to = cmdIndex + 1;
                     shape.lineWidth = lineWidth;
