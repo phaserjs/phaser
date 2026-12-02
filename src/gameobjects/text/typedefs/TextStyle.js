@@ -18,7 +18,7 @@
  * @property {number} [maxLines=0] - The maximum number of lines to display within the Text object.
  * @property {number} [fixedWidth=0] - Force the Text object to have the exact width specified in this property. Leave as zero for it to change accordingly to content.
  * @property {number} [fixedHeight=0] - Force the Text object to have the exact height specified in this property. Leave as zero for it to change accordingly to content.
- * @property {number} [resolution=0] - Sets the resolution (DPI setting) of the Text object. Leave at zero for it to use the game resolution.
+ * @property {number} [resolution=0] - Sets the resolution of the Texture used by the Text object, relative to 1. A value above 1 gives sharper text when the Text object is scaled up, or a Camera is zoomed in on it, at the cost of more memory. A value of 0 is treated as 1.
  * @property {boolean} [rtl=false] - Set to `true` if this Text object should render from right-to-left.
  * @property {string} [testString='|MÃ‰qgy'] - This is the string used to aid Canvas in calculating the height of the font.
  * @property {number} [baselineX=1.2] - The amount of horizontal padding added to the width of the text when calculating the font metrics.

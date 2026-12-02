@@ -244,8 +244,8 @@ var TextStyle = new Class({
         this.fixedHeight;
 
         /**
-         * The resolution the text is rendered to its internal canvas at.
-         * The default is 0, which means it will use the resolution set in the Game Config.
+         * The resolution the text is rendered to its internal canvas at, relative to 1.
+         * The default is 0, which the Text object treats as 1.
          *
          * @name Phaser.GameObjects.TextStyle#resolution
          * @type {number}
