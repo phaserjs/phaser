@@ -112,6 +112,41 @@ var BatchHandlerTriFlat = new Class({
          * @since 4.0.0
          */
         this._renderOptionsChanged = false;
+
+        /**
+         * A counter which is increased for every call to `batch`,
+         * and every time the batch is drawn part way through a call.
+         * It identifies the vertices which have already been written
+         * to the vertex buffer, and so can be shared between triangles.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerTriFlat#_passID
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         */
+        this._passID = 0;
+
+        /**
+         * The pass in which each vertex was last written to the vertex buffer,
+         * indexed by its position in the `vertices` given to `batch`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerTriFlat#_vertexPasses
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._vertexPasses = [];
+
+        /**
+         * Where each vertex was last written in the vertex buffer,
+         * indexed by its position in the `vertices` given to `batch`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.BatchHandlerTriFlat#_vertexSlots
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._vertexSlots = [];
     },
 
     defaultConfig: {
@@ -382,7 +417,6 @@ var BatchHandlerTriFlat = new Class({
             this.updateShaderConfig();
         }
 
-        var passID = 0;
         var instanceCompletion = 0;
         var instancesPerBatch = this.instancesPerBatch;
 
@@ -392,75 +426,86 @@ var BatchHandlerTriFlat = new Class({
 
         var indexBuffer = this.indexBuffer;
         var indexView16 = indexBuffer.viewU16;
+        var indexLength = indexView16.length;
         var indexOffset16 = this.instanceCount * this.indicesPerInstance;
 
         var vertexBuffer = this.vertexBufferLayout.buffer;
         var vertexViewF32 = vertexBuffer.viewF32;
         var vertexViewU32 = vertexBuffer.viewU32;
-        var vertexOffset32 = this.vertexCount * stride / vertexViewF32.BYTES_PER_ELEMENT;
+        var floatsPerVertex = stride / vertexViewF32.BYTES_PER_ELEMENT;
+        var vertexOffset32 = this.vertexCount * floatsPerVertex;
 
         // Track vertex usage.
-        var passes = [];
-        var passOffset = 0;
-        var vertexIndices = [];
-        var vertexIndicesOffset = 0;
+        // A vertex is written to the vertex buffer the first time an index
+        // refers to it. After that, the triangles share it.
+        var passes = this._vertexPasses;
+        var slots = this._vertexSlots;
+        var passID = ++this._passID;
+        var vertexCount = this.vertexCount;
+        var instanceCount = this.instanceCount;
+        var length = indexes.length;
 
-        for (var i = 0; i < indexes.length; i++)
+        for (var i = 0; i < length; i++)
         {
             var index = indexes[i];
-            var vertexIndex = index * 2;
 
-            if (passes[i] !== passID)
+            if (passes[index] !== passID)
             {
+                var vertexIndex = index * 2;
+
                 // Update the vertex buffer.
                 vertexViewF32[vertexOffset32++] = vertices[vertexIndex];
                 vertexViewF32[vertexOffset32++] = vertices[vertexIndex + 1];
                 vertexViewU32[vertexOffset32++] = colors[index];
 
-                // Assign the vertex to the current pass.
-                passes[passOffset++] = passID;
+                // Assign the vertex to the current pass,
+                // and record where it was stored.
+                passes[index] = passID;
+                slots[index] = vertexCount;
 
-                // Record the index where the vertex was stored.
-                vertexIndices[vertexIndicesOffset++] = this.vertexCount;
-
-                this.vertexCount++;
+                vertexCount++;
             }
-            var id = vertexIndices[vertexIndicesOffset - 1];
 
             // Update the index buffer.
             // There is always at least one index per vertex,
             // so we can assume that the vertex buffer is large enough.
-            indexView16[indexOffset16++] = id;
+            indexView16[indexOffset16++] = slots[index];
 
             // Check whether the instance is complete.
             instanceCompletion++;
             if (instanceCompletion === verticesPerInstance)
             {
-                this.instanceCount++;
+                instanceCount++;
                 instanceCompletion = 0;
-            }
 
-            // Check whether the batch should be rendered immediately.
-            // This guarantees that none of the arrays are full above.
-            if (
-                // The instance count has been reached.
-                this.instanceCount === instancesPerBatch ||
+                // Check whether the batch should be rendered immediately.
+                // This guarantees that none of the arrays are full above.
+                if (
+                    // The instance count has been reached.
+                    instanceCount === instancesPerBatch ||
 
-                // This triangle is complete, and another would exceed the index buffer size.
-                (instanceCompletion === 0 && indexOffset16 + verticesPerInstance >= indexView16.length)
-            )
-            {
-                passID++;
-                this.run(currentContext);
+                    // Another triangle would exceed the index buffer size.
+                    indexOffset16 + verticesPerInstance >= indexLength
+                )
+                {
+                    this.vertexCount = vertexCount;
+                    this.instanceCount = instanceCount;
 
-                indexOffset16 = this.instanceCount * this.indicesPerInstance;
-                vertexOffset32 = this.vertexCount * stride / vertexViewF32.BYTES_PER_ELEMENT;
-                passOffset = 0;
-                vertexIndicesOffset = 0;
+                    this.run(currentContext);
 
-                // Now the batch is empty.
+                    // Now the batch is empty.
+                    // Vertices written before now can't be shared any more.
+                    passID = ++this._passID;
+                    vertexCount = 0;
+                    instanceCount = 0;
+                    indexOffset16 = 0;
+                    vertexOffset32 = 0;
+                }
             }
         }
+
+        this.vertexCount = vertexCount;
+        this.instanceCount = instanceCount;
     }
 });
 
