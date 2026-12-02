@@ -38,12 +38,12 @@ var Grid = require('./Grid');
  * @param {number} [cellHeight=32] - The height of one cell in the grid.
  * @param {number} [fillColor] - The color the grid cells will be filled with, i.e. 0xff0000 for red.
  * @param {number} [fillAlpha] - The alpha the grid cells will be filled with. You can also set the alpha of the overall Shape using its `alpha` property.
- * @param {number} [outlineFillColor] - The color of the lines between the grid cells.
- * @param {number} [outlineFillAlpha] - The alpha of the lines between the grid cells.
+ * @param {number} [strokeFillColor] - The color of the lines between the grid cells. See the `setStrokeStyle` method.
+ * @param {number} [strokeFillAlpha] - The alpha of the lines between the grid cells.
  *
  * @return {Phaser.GameObjects.Grid} The Game Object that was created.
  */
-GameObjectFactory.register('grid', function (x, y, width, height, cellWidth, cellHeight, fillColor, fillAlpha, outlineFillColor, outlineFillAlpha)
+GameObjectFactory.register('grid', function (x, y, width, height, cellWidth, cellHeight, fillColor, fillAlpha, strokeFillColor, strokeFillAlpha)
 {
-    return this.displayList.add(new Grid(this.scene, x, y, width, height, cellWidth, cellHeight, fillColor, fillAlpha, outlineFillColor, outlineFillAlpha));
+    return this.displayList.add(new Grid(this.scene, x, y, width, height, cellWidth, cellHeight, fillColor, fillAlpha, strokeFillColor, strokeFillAlpha));
 });
