@@ -268,6 +268,48 @@ var Common = require('../core/Common');
             vertices[i].y = point.y + delta.y * scaleY;
         }
 
+        //  Phaser addition: a negative scale on one axis, but not both, mirrors the vertices,
+        //  which reverses their winding order. The collision tests, such as `Vertices.contains`,
+        //  depend on that order, so the vertices are put back into it.
+        if ((scaleX < 0) !== (scaleY < 0)) {
+            Vertices._reverse(vertices);
+        }
+
+        return vertices;
+    };
+
+    /**
+     * Reverses the order of the vertices in-place, which reverses their winding order.
+     * The `index` of each vertex is updated to match its new position, and the
+     * `isInternal` flag of each edge is moved to the vertex the edge now starts from.
+     * @method _reverse
+     * @private
+     * @param {vertices} vertices
+     * @return {vertices} vertices
+     */
+    Vertices._reverse = function(vertices) {
+        var length = vertices.length;
+
+        if (length < 2) {
+            return vertices;
+        }
+
+        //  The edge from vertex i to vertex i + 1 is flagged as internal on vertex i.
+        //  Once reversed, that edge starts from vertex i + 1 instead.
+        var lastInternal = vertices[length - 1].isInternal;
+
+        for (var i = length - 1; i > 0; i--) {
+            vertices[i].isInternal = vertices[i - 1].isInternal;
+        }
+
+        vertices[0].isInternal = lastInternal;
+
+        vertices.reverse();
+
+        for (i = 0; i < length; i++) {
+            vertices[i].index = i;
+        }
+
         return vertices;
     };
 
