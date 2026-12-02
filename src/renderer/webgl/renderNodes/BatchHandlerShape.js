@@ -33,7 +33,7 @@ var BlendTints = function (tintTL, tintTR, tintBL, tintBR, u, v)
 };
 
 //  The number of floats in a vertex.
-var VERTEX_SIZE = 26;
+var VERTEX_SIZE = 29;
 
 //  The colors of each gradient are a row of this many pixels in a texture.
 //  The shader has the same number in it.
@@ -123,15 +123,16 @@ var WriteRamp = function (data, row, offsets, colors, alphas)
  * Graphics object which draws nothing but paths costs what it always has,
  * and one which mixes paths with circles is still drawn in one go.
  *
- * Shapes and triangles can be filled with a gradient, which has any number
- * of colors along it. A linear gradient runs along a straight line, and a
- * radial one runs outwards from a circle to a larger one around it. A shape
- * is given a gradient as the last parameter of `batchShape`, and triangles
- * are given one with `batchGradient`. The colors of each gradient are
- * written to a row of one small texture, which the fragment shader reads,
- * so shapes with different gradients are still drawn in one batch, along
- * with everything else. The shader only has the code to read it once this
- * node has been given a gradient to draw.
+ * Shapes, stroked paths and triangles can be drawn with a gradient, which
+ * has any number of colors along it. A linear gradient runs along a straight
+ * line, and a radial one runs outwards from a circle to a larger one around
+ * it. A shape or a stroked path is given a gradient as the last parameter of
+ * `batchShape` or `batchStroke`, and triangles are given one with
+ * `batchGradient`. The colors of each gradient are written to a row of one
+ * small texture, which the fragment shader reads, so things with different
+ * gradients are still drawn in one batch, along with everything else.
+ * The shader only has the code to read it once this node has been given
+ * a gradient to draw.
  *
  * Optionally supports dynamic lighting, in the same way as
  * `BatchHandlerTriFlat`.
@@ -310,7 +311,7 @@ var BatchHandlerShape = new Class({
             layout: [
                 {
                     name: 'inPosition',
-                    size: 2
+                    size: 4
                 },
                 {
                     name: 'inLocal',
@@ -340,7 +341,7 @@ var BatchHandlerShape = new Class({
                 },
                 {
                     name: 'inMetric',
-                    size: 3
+                    size: 4
                 }
             ]
         }
@@ -392,6 +393,7 @@ var BatchHandlerShape = new Class({
         if (this.renderOptions.gradient)
         {
             this.programManager.setUniform('uRampSampler', 0);
+            this.programManager.setUniform('uRampRows', this._rampHeight);
         }
     },
 
@@ -409,7 +411,7 @@ var BatchHandlerShape = new Class({
      * @since 4.3.0
      * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
      * @param {string} alphaStrategy - The alpha strategy for the next draw call.
-     * @param {boolean} [gradient=false] - Is the next thing to be drawn filled with a gradient?
+     * @param {boolean} [gradient=false] - Is the next thing to be drawn with a gradient?
      */
     updateRenderOptions: function (lighting, alphaStrategy, gradient)
     {
@@ -471,10 +473,9 @@ var BatchHandlerShape = new Class({
     },
 
     /**
-     * Returns the row of `rampTexture` which holds the colors of a gradient,
-     * as the vertical texture coordinate of the middle of the row. This is
-     * the last of the values which `batchShape` and `batchGradient` are
-     * given to describe a gradient.
+     * Returns the row of `rampTexture` which holds the colors of a gradient.
+     * The first row is 0. This is the last of the values which `batchShape`,
+     * `batchStroke` and `batchGradient` are given to describe a gradient.
      *
      * A gradient which hasn't been seen before is written to the next row
      * which is free. Two gradients with the same `key` share a row.
@@ -483,16 +484,16 @@ var BatchHandlerShape = new Class({
      * the row of the one which was drawn longest ago.
      *
      * Ask for the row again every time the gradient is drawn, or at least
-     * every frame, because the row can move when the texture grows, and can
-     * be taken when it is full. The batch is drawn before either happens,
-     * so a row which has been asked for stays good until the next time this
-     * is called with a gradient which hasn't been seen before.
+     * every frame, because the row can be taken once the texture is full.
+     * The batch is drawn before that happens, so a row which has been asked
+     * for stays good until the next time this is called with a gradient
+     * which hasn't been seen before.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape#getGradientRow
      * @since 4.3.0
      * @param {Phaser.Renderer.WebGL.DrawingContext} currentContext - The current drawing context.
      * @param {Phaser.Types.GameObjects.Graphics.GradientStops} stops - The colors of the gradient.
-     * @return {number} The vertical texture coordinate of the row.
+     * @return {number} The row the colors of the gradient are in.
      */
     getGradientRow: function (currentContext, stops)
     {
@@ -561,11 +562,11 @@ var BatchHandlerShape = new Class({
 
         used[row] = ++this._rampTick;
 
-        return (row + 0.5) / this._rampHeight;
+        return row;
     },
 
     /**
-     * Add triangles which are filled with a gradient to the batch.
+     * Add triangles which are drawn with a gradient to the batch.
      *
      * The data is composed of vertices and indexed triangles, as it is
      * for `batch`. The triangles always go into this batch, and are never
@@ -625,6 +626,7 @@ var BatchHandlerShape = new Class({
         var vertexCount = this.vertexCount;
         var instanceCount = this.instanceCount;
         var length = indexes.length;
+        var gradientKind = 8 + row * 16;
 
         for (var i = 0; i < length; i++)
         {
@@ -634,16 +636,16 @@ var BatchHandlerShape = new Class({
             {
                 var vertexIndex = index * 2;
 
-                // Kind 8 is a triangle which is filled with a gradient.
+                // A triangle is kind 0. The 8 says it has a gradient, and
+                // the row of the gradient is kept with it, 16 times over.
                 // The shader doesn't read the rest of the vertex.
                 vertexViewF32[vertexOffset32] = vertices[vertexIndex];
                 vertexViewF32[vertexOffset32 + 1] = vertices[vertexIndex + 1];
-                vertexViewF32[vertexOffset32 + 9] = 8;
-                vertexViewU32[vertexOffset32 + 14] = tint;
-                vertexViewF32[vertexOffset32 + 15] = coords[vertexIndex];
-                vertexViewF32[vertexOffset32 + 16] = coords[vertexIndex + 1];
-                vertexViewF32[vertexOffset32 + 17] = inner;
-                vertexViewF32[vertexOffset32 + 18] = row;
+                vertexViewF32[vertexOffset32 + 2] = coords[vertexIndex];
+                vertexViewF32[vertexOffset32 + 3] = coords[vertexIndex + 1];
+                vertexViewF32[vertexOffset32 + 11] = gradientKind;
+                vertexViewU32[vertexOffset32 + 16] = tint;
+                vertexViewF32[vertexOffset32 + 28] = inner;
 
                 vertexOffset32 += VERTEX_SIZE;
 
@@ -764,8 +766,8 @@ var BatchHandlerShape = new Class({
                 // so the rest of it is left as it was.
                 vertexViewF32[vertexOffset32] = vertices[vertexIndex];
                 vertexViewF32[vertexOffset32 + 1] = vertices[vertexIndex + 1];
-                vertexViewF32[vertexOffset32 + 9] = 0;
-                vertexViewU32[vertexOffset32 + 14] = colors[index];
+                vertexViewF32[vertexOffset32 + 11] = 0;
+                vertexViewU32[vertexOffset32 + 16] = colors[index];
 
                 vertexOffset32 += floatsPerVertex;
 
@@ -977,37 +979,37 @@ var BatchHandlerShape = new Class({
 
             vertexViewF32[offset] = centerX + xAxisX * localX + yAxisX * localY;
             vertexViewF32[offset + 1] = centerY + xAxisY * localX + yAxisY * localY;
-            vertexViewF32[offset + 2] = localX;
-            vertexViewF32[offset + 3] = localY;
-            vertexViewF32[offset + 4] = pixelX;
-            vertexViewF32[offset + 5] = pixelY;
-            vertexViewF32[offset + 6] = halfWidth;
-            vertexViewF32[offset + 7] = halfHeight;
-            vertexViewF32[offset + 8] = halfStroke;
-            vertexViewF32[offset + 10] = radiusTL;
-            vertexViewF32[offset + 11] = radiusTR;
-            vertexViewF32[offset + 12] = radiusBR;
-            vertexViewF32[offset + 13] = radiusBL;
+            vertexViewF32[offset + 4] = localX;
+            vertexViewF32[offset + 5] = localY;
+            vertexViewF32[offset + 6] = pixelX;
+            vertexViewF32[offset + 7] = pixelY;
+            vertexViewF32[offset + 8] = halfWidth;
+            vertexViewF32[offset + 9] = halfHeight;
+            vertexViewF32[offset + 10] = halfStroke;
+            vertexViewF32[offset + 12] = radiusTL;
+            vertexViewF32[offset + 13] = radiusTR;
+            vertexViewF32[offset + 14] = radiusBR;
+            vertexViewF32[offset + 15] = radiusBL;
 
             if (gradient)
             {
                 // Where this corner is, before the matrix, and so where it
                 // is in the gradient. The shader knows a shape which has
-                // a gradient by the 8 which is added to its kind.
+                // a gradient by the 8 which is added to its kind, and the
+                // row of the gradient is kept with it, 16 times over.
                 var cornerX = x + axisX * localX - axisY * localY;
                 var cornerY = y + axisY * localX + axisX * localY;
 
-                vertexViewF32[offset + 9] = kind + 8;
-                vertexViewU32[offset + 14] = tintTL;
-                vertexViewF32[offset + 15] = gradient[0] * cornerX + gradient[2] * cornerY + gradient[4];
-                vertexViewF32[offset + 16] = gradient[1] * cornerX + gradient[3] * cornerY + gradient[5];
-                vertexViewF32[offset + 17] = gradient[6];
-                vertexViewF32[offset + 18] = gradient[7];
+                vertexViewF32[offset + 2] = gradient[0] * cornerX + gradient[2] * cornerY + gradient[4];
+                vertexViewF32[offset + 3] = gradient[1] * cornerX + gradient[3] * cornerY + gradient[5];
+                vertexViewF32[offset + 11] = kind + 8 + gradient[7] * 16;
+                vertexViewU32[offset + 16] = tintTL;
+                vertexViewF32[offset + 28] = gradient[6];
             }
             else
             {
-                vertexViewF32[offset + 9] = kind;
-                vertexViewU32[offset + 14] = (i === 0) ? tintTL : ((i === 1) ? tintBL : ((i === 2) ? tintBR : tintTR));
+                vertexViewF32[offset + 11] = kind;
+                vertexViewU32[offset + 16] = (i === 0) ? tintTL : ((i === 1) ? tintBL : ((i === 2) ? tintBR : tintTR));
             }
 
             offset += VERTEX_SIZE;
@@ -1054,7 +1056,8 @@ var BatchHandlerShape = new Class({
      * width of the line.
      *
      * The tints are those of the corners of the bounds of the path, and
-     * blend smoothly across the whole of it.
+     * blend smoothly across the whole of it. A path which is given a
+     * gradient is drawn with that in place of them.
      *
      * Only call this if the `sdf` property of this node is `true`.
      *
@@ -1073,8 +1076,9 @@ var BatchHandlerShape = new Class({
      * @param {number} tintBR - The tint of the bottom-right corner, as a Uint32 value.
      * @param {object|false} lighting - The lighting configuration for the next draw call, or `false` if lighting is disabled.
      * @param {boolean} [hardEdges=false] - Give the path a hard edge, rather than smoothing it across one pixel?
+     * @param {number[]} [gradient] - A gradient to draw the path with, in place of the tints, as the eight values which `batchShape` takes. The gradient is multiplied by `tintTL`, which should be white with the alpha of the Game Object.
      */
-    batchStroke: function (currentContext, matrix, points, count, closed, halfWidth, miterLimit, tintTL, tintTR, tintBL, tintBR, lighting, hardEdges)
+    batchStroke: function (currentContext, matrix, points, count, closed, halfWidth, miterLimit, tintTL, tintTR, tintBL, tintBR, lighting, hardEdges, gradient)
     {
         if (closed && count < 3)
         {
@@ -1116,7 +1120,7 @@ var BatchHandlerShape = new Class({
         var metricZ = (c * c + a * a) / area2;
 
         var segments = (closed) ? count : count - 1;
-        var flat = (tintTL === tintTR && tintTL === tintBL && tintTL === tintBR);
+        var flat = (!!gradient || (tintTL === tintTR && tintTL === tintBL && tintTL === tintBR));
 
         // Each point has nine values: where it is on the screen, the
         // direction and the length of the line which starts at it, the cosine
@@ -1206,12 +1210,16 @@ var BatchHandlerShape = new Class({
         }
 
         // Check render options and run the batch if they differ.
-        this.updateRenderOptions(lighting, currentContext.alphaStrategy);
+        this.updateRenderOptions(lighting, currentContext.alphaStrategy, !!gradient);
         if (this._renderOptionsChanged)
         {
             this.run(currentContext);
             this.updateShaderConfig();
         }
+
+        // Kind 5 is a line of a stroked path. One which has a gradient has
+        // 8 added to its kind, and 16 times the row the gradient is in.
+        var strokeKind = (gradient) ? 13 + gradient[7] * 16 : 5;
 
         var instancesPerBatch = this.instancesPerBatch;
         var indicesPerInstance = this.indicesPerInstance;
@@ -1276,6 +1284,15 @@ var BatchHandlerShape = new Class({
             var centerX = (data[start] + data[end]) / 2;
             var centerY = (data[start + 1] + data[end + 1]) / 2;
 
+            if (gradient)
+            {
+                // The middle of the line, before the matrix.
+                other = ((i + 1) % count) * 2;
+
+                var middleX = (points[i * 2] + points[other]) / 2;
+                var middleY = (points[i * 2 + 1] + points[other + 1]) / 2;
+            }
+
             // The quad is two triangles, so there must be room for both.
             if (
                 this.instanceCount + 2 > instancesPerBatch ||
@@ -1298,33 +1315,45 @@ var BatchHandlerShape = new Class({
 
                 vertexViewF32[offset] = centerX + xAxisX * localX + yAxisX * localY;
                 vertexViewF32[offset + 1] = centerY + xAxisY * localX + yAxisY * localY;
-                vertexViewF32[offset + 2] = localX;
-                vertexViewF32[offset + 3] = localY;
-                vertexViewF32[offset + 4] = pixelX * softness;
-                vertexViewF32[offset + 5] = pixelY * softness;
-                vertexViewF32[offset + 6] = halfLength;
-                vertexViewF32[offset + 7] = halfWidth;
-                vertexViewF32[offset + 8] = startJoin + endJoin * 4;
-                vertexViewF32[offset + 9] = 5;
-                vertexViewF32[offset + 10] = data[start + 5];
-                vertexViewF32[offset + 11] = data[start + 6];
-                vertexViewF32[offset + 12] = data[end + 5];
-                vertexViewF32[offset + 13] = data[end + 6];
-                vertexViewU32[offset + 14] = (flat) ? tintTL : ((corner < 2) ? data[start + 8] : data[end + 8]);
+                vertexViewF32[offset + 4] = localX;
+                vertexViewF32[offset + 5] = localY;
+                vertexViewF32[offset + 6] = pixelX * softness;
+                vertexViewF32[offset + 7] = pixelY * softness;
+                vertexViewF32[offset + 8] = halfLength;
+                vertexViewF32[offset + 9] = halfWidth;
+                vertexViewF32[offset + 10] = startJoin + endJoin * 4;
+                vertexViewF32[offset + 11] = strokeKind;
+                vertexViewF32[offset + 12] = data[start + 5];
+                vertexViewF32[offset + 13] = data[start + 6];
+                vertexViewF32[offset + 14] = data[end + 5];
+                vertexViewF32[offset + 15] = data[end + 6];
+                vertexViewU32[offset + 16] = (flat) ? tintTL : ((corner < 2) ? data[start + 8] : data[end + 8]);
 
                 // The two lines at a join must be given exactly the same
                 // points, so these are copied, and never worked out again.
-                vertexViewF32[offset + 15] = data[before];
-                vertexViewF32[offset + 16] = data[before + 1];
-                vertexViewF32[offset + 17] = data[start];
-                vertexViewF32[offset + 18] = data[start + 1];
-                vertexViewF32[offset + 19] = data[end];
-                vertexViewF32[offset + 20] = data[end + 1];
-                vertexViewF32[offset + 21] = data[after];
-                vertexViewF32[offset + 22] = data[after + 1];
-                vertexViewF32[offset + 23] = metricX;
-                vertexViewF32[offset + 24] = metricY;
-                vertexViewF32[offset + 25] = metricZ;
+                vertexViewF32[offset + 17] = data[before];
+                vertexViewF32[offset + 18] = data[before + 1];
+                vertexViewF32[offset + 19] = data[start];
+                vertexViewF32[offset + 20] = data[start + 1];
+                vertexViewF32[offset + 21] = data[end];
+                vertexViewF32[offset + 22] = data[end + 1];
+                vertexViewF32[offset + 23] = data[after];
+                vertexViewF32[offset + 24] = data[after + 1];
+                vertexViewF32[offset + 25] = metricX;
+                vertexViewF32[offset + 26] = metricY;
+                vertexViewF32[offset + 27] = metricZ;
+
+                if (gradient)
+                {
+                    // Where this corner is, before the matrix, and so
+                    // where it is in the gradient.
+                    var cornerX = middleX + directionX * localX - directionY * localY;
+                    var cornerY = middleY + directionY * localX + directionX * localY;
+
+                    vertexViewF32[offset + 2] = gradient[0] * cornerX + gradient[2] * cornerY + gradient[4];
+                    vertexViewF32[offset + 3] = gradient[1] * cornerX + gradient[3] * cornerY + gradient[5];
+                    vertexViewF32[offset + 28] = gradient[6];
+                }
 
                 offset += VERTEX_SIZE;
             }

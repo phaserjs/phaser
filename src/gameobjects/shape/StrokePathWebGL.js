@@ -4,6 +4,7 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var GradientWebGL = require('./GradientWebGL');
 var Utils = require('../../renderer/webgl/Utils');
 
 //  The points of the path being drawn.
@@ -12,6 +13,7 @@ var pointPool = [];
 
 /**
  * Renders a stroke outline around the given Shape.
+ * If the Shape has a gradient to stroke with, the outline is drawn with that.
  *
  * @method Phaser.GameObjects.Shape#StrokePathWebGL
  * @since 3.13.0
@@ -27,7 +29,24 @@ var pointPool = [];
  */
 var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, dx, dy)
 {
-    var strokeTintColor = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+    var strokeTintColor;
+    var gradient;
+
+    if (src.strokeGradient)
+    {
+        gradient = GradientWebGL(drawingContext, submitter, src.strokeGradient, alpha, dx, dy, true);
+
+        if (!gradient)
+        {
+            return;
+        }
+
+        strokeTintColor = gradient.tint;
+    }
+    else
+    {
+        strokeTintColor = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+    }
 
     var path = src.pathData;
     var pathLength = path.length - 1;
@@ -85,7 +104,8 @@ var StrokePathWebGL = function (drawingContext, submitter, matrix, src, alpha, d
         undefined,
         src.lighting,
         src.hardEdges,
-        src.miterLimit
+        src.miterLimit,
+        (gradient) ? gradient.values : undefined
     );
 };
 

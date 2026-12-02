@@ -16,14 +16,14 @@ describe('Graphics gradient fills', function ()
         helper.destroyGame();
     });
 
-    describe('fillLinearGradientStyle', function ()
+    describe('fillLinearGradient', function ()
     {
         it('should add the line and the stops to the command buffer', function ()
         {
             var graphics = scene.make.graphics();
             var before = graphics.commandBuffer.length;
 
-            graphics.fillLinearGradientStyle(10, 20, 30, 40, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(10, 20, 30, 40, [ 0xff0000, 0x0000ff ]);
 
             var buffer = graphics.commandBuffer.slice(-6);
 
@@ -39,28 +39,28 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            expect(graphics.fillLinearGradientStyle(0, 0, 1, 1, [ 1, 2 ])).toBe(graphics);
+            expect(graphics.fillLinearGradient(0, 0, 1, 1, [ 1, 2 ])).toBe(graphics);
         });
 
         it('should be removed by clear', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 1, 1, [ 1, 2 ]);
+            graphics.fillLinearGradient(0, 0, 1, 1, [ 1, 2 ]);
             graphics.clear();
 
             expect(graphics.commandBuffer.length).toBe(0);
         });
     });
 
-    describe('fillRadialGradientStyle', function ()
+    describe('fillRadialGradient', function ()
     {
         it('should add the circles and the stops to the command buffer', function ()
         {
             var graphics = scene.make.graphics();
             var before = graphics.commandBuffer.length;
 
-            graphics.fillRadialGradientStyle(100, 200, 5, 50, [ 0xff0000, 0x0000ff ]);
+            graphics.fillRadialGradient(100, 200, 5, 50, [ 0xff0000, 0x0000ff ]);
 
             var buffer = graphics.commandBuffer.slice(-6);
 
@@ -74,7 +74,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillRadialGradientStyle(0, 0, 50, 5, [ 0xff0000, { color: 0x00ff00, offset: 0.25 }, 0x0000ff ]);
+            graphics.fillRadialGradient(0, 0, 50, 5, [ 0xff0000, { color: 0x00ff00, offset: 0.25 }, 0x0000ff ]);
 
             var buffer = graphics.commandBuffer.slice(-6);
 
@@ -87,7 +87,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillRadialGradientStyle(0, 0, -5, 50, [ 1, 2 ]);
+            graphics.fillRadialGradient(0, 0, -5, 50, [ 1, 2 ]);
 
             expect(graphics.commandBuffer.slice(-5, -1)).toEqual([ 0, 0, 0, 50 ]);
         });
@@ -142,7 +142,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillLinearGradientStyle(10, 20, 30, 40, [ 0xff0000, { color: 0x00ff80, alpha: 0.5 } ]);
+            graphics.fillLinearGradient(10, 20, 30, 40, [ 0xff0000, { color: 0x00ff80, alpha: 0.5 } ]);
             graphics.fillRect(0, 0, 100, 100);
 
             render(graphics);
@@ -158,7 +158,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillRadialGradientStyle(100, 200, 5, 50, [ 0xffffff, 0x000000 ]);
+            graphics.fillRadialGradient(100, 200, 5, 50, [ 0xffffff, 0x000000 ]);
             graphics.fillCircle(100, 200, 50);
 
             render(graphics);
@@ -174,7 +174,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = scene.make.graphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 10, 0, [ 1, 2 ]);
+            graphics.fillLinearGradient(0, 0, 10, 0, [ 1, 2 ]);
             graphics.fillStyle(0x112233, 1);
             graphics.fillRect(0, 0, 100, 100);
 
@@ -271,7 +271,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
 
             render(graphics);
 
@@ -283,7 +283,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(100, 0, 300, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(100, 0, 300, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(100, 50, 400, 80);
 
             render(graphics);
@@ -302,9 +302,9 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 0, 200, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 0, 200, [ 0xff0000, 0x0000ff ]);
             graphics.fillTriangle(0, 0, 50, 100, 0, 200);
-            graphics.fillLinearGradientStyle(0, 0, 100, 100, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 100, [ 0xff0000, 0x0000ff ]);
             graphics.fillTriangle(0, 0, 100, 100, 100, 0);
 
             render(graphics);
@@ -318,7 +318,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillRadialGradientStyle(100, 100, 20, 60, [ 0xff0000, 0x0000ff ]);
+            graphics.fillRadialGradient(100, 100, 20, 60, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(100, 100, 40, 80);
 
             render(graphics);
@@ -333,7 +333,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 10, 10);
             graphics.setAlpha(0.5);
 
@@ -351,7 +351,7 @@ describe('Graphics gradient fills', function ()
             var graphics = makeGraphics();
 
             graphics.setPosition(500, 300).setScale(2);
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillPoints([ { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 } ], true);
 
             render(graphics);
@@ -368,7 +368,7 @@ describe('Graphics gradient fills', function ()
             var graphics = makeGraphics();
 
             graphics.translateCanvas(1000, 0);
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 50, 10);
 
             render(graphics);
@@ -381,7 +381,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics(true);
 
-            graphics.fillRadialGradientStyle(100, 100, 0, 50, [ 0xff0000, 0x0000ff ]);
+            graphics.fillRadialGradient(100, 100, 0, 50, [ 0xff0000, 0x0000ff ]);
             graphics.fillCircle(100, 100, 50);
             graphics.fillRoundedRect(200, 100, 80, 60, 12);
             graphics.fillEllipse(400, 100, 80, 40);
@@ -417,10 +417,10 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillStyle(0xff0000);
             graphics.fillRect(0, 0, 10, 10);
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillGradientStyle(1, 2, 3, 4);
             graphics.fillTriangle(0, 0, 10, 0, 0, 10);
             graphics.fillPoints([ { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 } ], true);
@@ -435,7 +435,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics(true);
 
-            graphics.fillLinearGradientStyle(50, 50, 50, 50, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(50, 50, 50, 50, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 10, 10);
             graphics.fillTriangle(0, 0, 10, 0, 0, 10);
             graphics.fillCircle(100, 100, 50);
@@ -453,7 +453,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillRadialGradientStyle(50, 50, 30, 30, [ 0xff0000, 0x0000ff ]);
+            graphics.fillRadialGradient(50, 50, 30, 30, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 10, 10);
 
             render(graphics);
@@ -466,7 +466,7 @@ describe('Graphics gradient fills', function ()
         {
             var graphics = makeGraphics();
 
-            graphics.fillLinearGradientStyle(50, 50, 50, 50, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(50, 50, 50, 50, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 10, 10);
             graphics.fillTriangle(0, 0, 10, 0, 0, 10);
             graphics.fillStyle(0xff0000);
@@ -485,7 +485,7 @@ describe('Graphics gradient fills', function ()
 
             graphics.defaultRenderNodes.Submitter = flat;
 
-            graphics.fillLinearGradientStyle(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
+            graphics.fillLinearGradient(0, 0, 100, 0, [ 0xff0000, 0x0000ff ]);
             graphics.fillRect(0, 0, 10, 10);
 
             graphics.renderWebGL(

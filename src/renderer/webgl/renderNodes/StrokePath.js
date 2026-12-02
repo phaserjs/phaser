@@ -138,6 +138,18 @@ var StrokePath = new Class({
          * @since 4.3.0
          */
         this._points = [];
+
+        /**
+         * Where each vertex of the path being drawn is in the gradient it
+         * is drawn with, as two values for each vertex. This is used again
+         * for every path, in the same way as `_vertices`.
+         *
+         * @name Phaser.Renderer.WebGL.RenderNodes.StrokePath#_coords
+         * @type {number[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._coords = [];
     },
 
     /**
@@ -161,9 +173,10 @@ var StrokePath = new Class({
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
      * @param {boolean} hardEdges - Give the stroke a hard edge?
      * @param {number} miterLimit - How long the point of a join may be, before it is cut off.
+     * @param {number[]} [gradient] - A gradient to draw the path with, in place of the tints.
      * @return {boolean} `true` if the path was drawn, or `false` if it must be drawn with triangles.
      */
-    runShape: function (drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit)
+    runShape: function (drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit, gradient)
     {
         var length = path.length;
 
@@ -266,7 +279,8 @@ var StrokePath = new Class({
             miterLimit,
             tintTL, tintTR, tintBL, tintBR,
             lighting,
-            hardEdges
+            hardEdges,
+            gradient
         );
 
         return true;
@@ -384,14 +398,15 @@ var StrokePath = new Class({
      * @param {boolean} lighting - Whether to apply lighting effects to the stroke.
      * @param {boolean} [hardEdges=false] - Give the stroke a hard edge, rather than smoothing it across one pixel? Only used when the Submitter node is a `BatchHandlerShape`.
      * @param {number} [miterLimit] - How long the point of a join may be, before it is cut off. 10 gives joins a point, and 1 cuts every join off. The default is the `miterLimit` property of this node. Only used when the Submitter node is a `BatchHandlerShape`.
+     * @param {number[]} [gradient] - A gradient to draw the path with, in place of the tints, as the eight values which `BatchHandlerShape.batchShape` takes. Its row must have come from the `getGradientRow` method of the Submitter node, if it has one, or of the `BatchHandlerShape` node if not, because that is the node which draws it. The gradient is multiplied by `tintTL`, which should be white with the alpha of the Game Object. Added in 4.3.0.
      */
-    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit)
+    run: function (drawingContext, submitterNode, path, lineWidth, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit, gradient)
     {
         this.onRunBegin(drawingContext);
 
         if (miterLimit === undefined) { miterLimit = this.miterLimit; }
 
-        if (submitterNode.sdf && this.runShape(drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit))
+        if (submitterNode.sdf && this.runShape(drawingContext, submitterNode, path, open, currentMatrix, tintTL, tintTR, tintBL, tintBR, detail, lighting, hardEdges, miterLimit, gradient))
         {
             this.onRunEnd(drawingContext);
 
@@ -464,9 +479,11 @@ var StrokePath = new Class({
             }
 
             // Compute and add the vertices for the line segment.
+            // A gradient needs to know where they are before the matrix,
+            // so they are left there for now.
             drawLineNode.run(
                 drawingContext,
-                currentMatrix,
+                (gradient) ? null : currentMatrix,
                 point.x,
                 point.y,
                 nextPoint.x,
@@ -492,7 +509,33 @@ var StrokePath = new Class({
         // so the indices depend only on the number of segments.
         var indices = this.getIndices(segments, connect, connectLoop);
 
-        submitterNode.batch(drawingContext, indices, vertices, colors, lighting);
+        if (gradient)
+        {
+            // Each vertex is given where it is in the gradient,
+            // and is then taken to the screen.
+            var coords = this._coords;
+
+            for (i = 0; i < vertexOffset; i += 2)
+            {
+                var x = vertices[i];
+                var y = vertices[i + 1];
+
+                coords[i] = gradient[0] * x + gradient[2] * y + gradient[4];
+                coords[i + 1] = gradient[1] * x + gradient[3] * y + gradient[5];
+                vertices[i] = currentMatrix.getX(x, y);
+                vertices[i + 1] = currentMatrix.getY(x, y);
+            }
+
+            // The Submitter draws the gradient if it can. If not,
+            // it is drawn by the node which draws shapes.
+            var gradientNode = (submitterNode.batchGradient) ? submitterNode : this.manager.getNode('BatchHandlerShape');
+
+            gradientNode.batchGradient(drawingContext, indices, vertices, coords, gradient[6], gradient[7], tintTL, lighting);
+        }
+        else
+        {
+            submitterNode.batch(drawingContext, indices, vertices, colors, lighting);
+        }
 
         this.onRunEnd(drawingContext);
     }

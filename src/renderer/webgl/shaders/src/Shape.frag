@@ -19,6 +19,9 @@ uniform vec4 uFragToContext;
 #ifdef FEATURE_GRADIENT
 // The colors of every gradient in the batch. Each one is a row.
 uniform sampler2D uRampSampler;
+
+// The number of rows it has.
+uniform float uRampRows;
 #endif
 
 varying vec4 outTint;
@@ -27,7 +30,11 @@ varying vec4 outShape;
 varying vec4 outRadii;
 varying vec4 outLineA;
 varying vec4 outLineB;
-varying vec3 outMetric;
+varying vec4 outMetric;
+
+#ifdef FEATURE_GRADIENT
+varying vec2 outGradient;
+#endif
 
 #pragma phaserTemplate(outVariables)
 
@@ -251,7 +258,12 @@ void main ()
     float kind = outShape.w;
 
 #ifdef FEATURE_GRADIENT
-    // A shape which is filled with a gradient has 8 added to its kind.
+    // A shape which is drawn with a gradient has 8 added to its kind,
+    // and 16 times the row its colors are in.
+    float row = floor((kind + 0.5) / 16.0);
+
+    kind -= row * 16.0;
+
     bool gradient = (kind > 7.5);
 
     if (gradient)
@@ -285,11 +297,11 @@ void main ()
             // Where this pixel is, measured the same way for every line.
             vec2 pos = gl_FragCoord.xy * uFragToContext.xy + uFragToContext.zw;
 
-            if (endJoin > 0.5 && !lineBefore(pos, outLineA.zw, outLineB.xy, outLineB.zw, outMetric))
+            if (endJoin > 0.5 && !lineBefore(pos, outLineA.zw, outLineB.xy, outLineB.zw, outMetric.xyz))
             {
                 inside = 0.0;
             }
-            else if (startJoin > 0.5 && lineBefore(pos, outLineA.xy, outLineA.zw, outLineB.xy, outMetric))
+            else if (startJoin > 0.5 && lineBefore(pos, outLineA.xy, outLineA.zw, outLineB.xy, outMetric.xyz))
             {
                 inside = 0.0;
             }
@@ -385,13 +397,14 @@ void main ()
     if (gradient)
     {
         // How far along the gradient this pixel is. A linear gradient is
-        // given that as x, and has a negative z. A radial one is given the
-        // way from its center as xy, in which its two circles are 1 apart,
-        // and the radius of the inner one as z.
-        float along = (outLineA.z < 0.0) ? outLineA.x : length(outLineA.xy) - outLineA.z;
+        // given that as x, and has a negative inner radius. A radial one is
+        // given the way from its center as xy, in which its two circles are
+        // 1 apart, and the radius of the inner one.
+        float inner = outMetric.w;
+        float along = (inner < 0.0) ? outGradient.x : length(outGradient) - inner;
 
         // The row is 256 colors, and the first and last are its two ends.
-        vec4 ramp = texture2D(uRampSampler, vec2((clamp(along, 0.0, 1.0) * 255.0 + 0.5) / 256.0, outLineA.w));
+        vec4 ramp = texture2D(uRampSampler, vec2((clamp(along, 0.0, 1.0) * 255.0 + 0.5) / 256.0, (row + 0.5) / uRampRows));
 
         fill = vec4(ramp.rgb * ramp.a, ramp.a) * outTint;
     }

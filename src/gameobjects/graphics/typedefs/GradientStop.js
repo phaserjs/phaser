@@ -1,6 +1,7 @@
 /**
- * One of the colors of a gradient, for the `fillLinearGradientStyle` and
- * `fillRadialGradientStyle` methods of a Graphics object.
+ * One of the colors of a gradient, for the gradient methods of a Graphics
+ * object, such as `fillLinearGradient`, and of a Shape, such as
+ * `setFillLinearGradient`.
  *
  * @typedef {object} Phaser.Types.GameObjects.Graphics.GradientStop
  * @since 4.3.0

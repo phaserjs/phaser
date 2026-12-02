@@ -5,7 +5,7 @@ describe('BatchHandlerShape', function ()
     var BatchHandlerShape = helper.Phaser.Renderer.WebGL.RenderNodes.BatchHandlerShape;
     var proto = BatchHandlerShape.prototype;
 
-    var VERTEX_SIZE = 26;
+    var VERTEX_SIZE = 29;
 
     function stopsOf (colors, alphas, offsets)
     {
@@ -39,6 +39,7 @@ describe('BatchHandlerShape', function ()
             _rampUsed: [],
             _rampTick: 0,
             _rampDirty: false,
+            _strokeData: [],
 
             instanceCount: 0,
             vertexCount: 0,
@@ -141,13 +142,13 @@ describe('BatchHandlerShape', function ()
             expect(node.created[0].args.slice(9, 12)).toEqual([ false, false, false ]);
         });
 
-        it('should return the middle of the row, as a part of the height of the texture', function ()
+        it('should return the index of the row', function ()
         {
             var node = makeNode();
 
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 1, 2 ]))).toBe(0.5 / 16);
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 3, 4 ]))).toBe(1.5 / 16);
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 5, 6 ]))).toBe(2.5 / 16);
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 1, 2 ]))).toBe(0);
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 3, 4 ]))).toBe(1);
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 5, 6 ]))).toBe(2);
         });
 
         it('should give the same gradient the same row, and not write it again', function ()
@@ -270,15 +271,15 @@ describe('BatchHandlerShape', function ()
             expect(node.runs).toBe(1);
             expect(node._rampHeight).toBe(32);
             expect(node._rampData.length).toBe(256 * 32 * 4);
-            expect(row).toBe(16.5 / 32);
+            expect(row).toBe(16);
             expect(node.created.length).toBe(1);
 
             // The rows which were there are kept.
             expect(pixel(node, 3, 0)).toEqual([ 0, 0, 3, 255 ]);
             expect(pixel(node, 16, 0)).toEqual([ 0, 0, 16, 255 ]);
 
-            // And are now a different part of the height.
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 3, 0xff0000 ]))).toBe(3.5 / 32);
+            // And have the same index.
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 3, 0xff0000 ]))).toBe(3);
         });
 
         it('should stop at 256 rows, and then take the row which was asked for longest ago', function ()
@@ -301,14 +302,14 @@ describe('BatchHandlerShape', function ()
 
             expect(node._rampHeight).toBe(256);
             expect(node.runs).toBe(runs + 1);
-            expect(row).toBe(1.5 / 256);
+            expect(row).toBe(1);
             expect(pixel(node, 1, 0)).toEqual([ 0, 1, 0, 255 ]);
 
             // The first is still where it was.
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 0, 0xff0000 ]))).toBe(0.5 / 256);
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 0, 0xff0000 ]))).toBe(0);
 
             // The one which lost its row is given the next oldest.
-            expect(proto.getGradientRow.call(node, {}, stopsOf([ 1, 0xff0000 ]))).toBe(2.5 / 256);
+            expect(proto.getGradientRow.call(node, {}, stopsOf([ 1, 0xff0000 ]))).toBe(2);
             expect(pixel(node, 2, 0)).toEqual([ 0, 0, 1, 255 ]);
         });
     });
@@ -323,7 +324,7 @@ describe('BatchHandlerShape', function ()
         {
             var node = makeNode();
 
-            proto.batchGradient.call(node, {}, indexes, vertices, coords, 0.25, 0.125, 0x80ffffff, false);
+            proto.batchGradient.call(node, {}, indexes, vertices, coords, 0.25, 2, 0x80ffffff, false);
 
             var f32 = node.vertexBufferLayout.buffer.viewF32;
             var u32 = node.vertexBufferLayout.buffer.viewU32;
@@ -337,12 +338,13 @@ describe('BatchHandlerShape', function ()
 
                 expect(f32[offset]).toBe(vertices[i * 2]);
                 expect(f32[offset + 1]).toBe(vertices[i * 2 + 1]);
-                expect(f32[offset + 9]).toBe(8);
-                expect(u32[offset + 14]).toBe(0x80ffffff);
-                expect(f32[offset + 15]).toBe(coords[i * 2]);
-                expect(f32[offset + 16]).toBe(coords[i * 2 + 1]);
-                expect(f32[offset + 17]).toBe(0.25);
-                expect(f32[offset + 18]).toBe(0.125);
+                expect(f32[offset + 2]).toBe(coords[i * 2]);
+                expect(f32[offset + 3]).toBe(coords[i * 2 + 1]);
+
+                // The kind is 8, for a gradient, and 16 for each row before its own.
+                expect(f32[offset + 11]).toBe(40);
+                expect(u32[offset + 16]).toBe(0x80ffffff);
+                expect(f32[offset + 28]).toBe(0.25);
             }
 
             expect(Array.prototype.slice.call(node.indexBuffer.viewU16, 0, 6)).toEqual([ 0, 1, 2, 2, 3, 0 ]);
@@ -352,8 +354,8 @@ describe('BatchHandlerShape', function ()
         {
             var node = makeNode();
 
-            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 0.125, 0xffffffff, false);
-            proto.batchGradient.call(node, {}, [ 0, 1, 2 ], [ 1, 2, 3, 4, 5, 6 ], [ 0, 0, 1, 0, 2, 0 ], -1, 0.375, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 2, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, [ 0, 1, 2 ], [ 1, 2, 3, 4, 5, 6 ], [ 0, 0, 1, 0, 2, 0 ], -1, 6, 0xffffffff, false);
 
             var f32 = node.vertexBufferLayout.buffer.viewF32;
 
@@ -361,22 +363,22 @@ describe('BatchHandlerShape', function ()
             expect(node.instanceCount).toBe(3);
             expect(Array.prototype.slice.call(node.indexBuffer.viewU16, 6, 9)).toEqual([ 4, 5, 6 ]);
             expect(f32[6 * VERTEX_SIZE]).toBe(5);
-            expect(f32[6 * VERTEX_SIZE + 15]).toBe(2);
-            expect(f32[6 * VERTEX_SIZE + 17]).toBe(-1);
-            expect(f32[6 * VERTEX_SIZE + 18]).toBe(0.375);
+            expect(f32[6 * VERTEX_SIZE + 2]).toBe(2);
+            expect(f32[6 * VERTEX_SIZE + 11]).toBe(104);
+            expect(f32[6 * VERTEX_SIZE + 28]).toBe(-1);
         });
 
         it('should become the batch which is being built when it is empty', function ()
         {
             var node = makeNode();
 
-            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 0.125, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 2, 0xffffffff, false);
 
             expect(node.current).toBe(node);
 
             node.current = null;
 
-            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 0.125, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 2, 0xffffffff, false);
 
             expect(node.current).toBe(null);
         });
@@ -386,7 +388,7 @@ describe('BatchHandlerShape', function ()
             var node = makeNode();
             var lighting = {};
 
-            proto.batchGradient.call(node, { alphaStrategy: 'keep' }, indexes, vertices, coords, -1, 0.125, 0xffffffff, lighting);
+            proto.batchGradient.call(node, { alphaStrategy: 'keep' }, indexes, vertices, coords, -1, 2, 0xffffffff, lighting);
 
             expect(node.options).toEqual([ [ lighting, 'keep', true ] ]);
             expect(node.options[0][0]).toBe(lighting);
@@ -401,7 +403,7 @@ describe('BatchHandlerShape', function ()
             node.instanceCount = 2;
             node.vertexCount = 4;
 
-            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 0.125, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, indexes, vertices, coords, -1, 2, 0xffffffff, false);
 
             expect(node.runs).toBe(1);
             expect(node.configs).toBe(1);
@@ -420,7 +422,7 @@ describe('BatchHandlerShape', function ()
                 many.push(0, 1, 2);
             }
 
-            proto.batchGradient.call(node, {}, many, [ 1, 2, 3, 4, 5, 6 ], [ 0, 0, 1, 0, 2, 0 ], -1, 0.125, 0xffffffff, false);
+            proto.batchGradient.call(node, {}, many, [ 1, 2, 3, 4, 5, 6 ], [ 0, 0, 1, 0, 2, 0 ], -1, 2, 0xffffffff, false);
 
             expect(node.runs).toBe(1);
             expect(node.instanceCount).toBe(4);
@@ -441,17 +443,17 @@ describe('BatchHandlerShape', function ()
             proto.batchShape.call(node, {}, matrix, kind, 100, 50, 40, 20, 0, 0, 0, 0, 0, 0x80ffffff, 1, 2, 3, false, axisX, axisY, false, gradient);
         }
 
-        it('should add 8 to the kind of the shape', function ()
+        it('should add 8 to the kind of the shape, and 16 for each row before its own', function ()
         {
             var node = makeNode();
 
-            shape(node, makeMatrix(1, 0, 0), 2, [ 0.01, 0, 0, 0.01, 0, 0, -1, 0.125 ]);
+            shape(node, makeMatrix(1, 0, 0), 2, [ 0.01, 0, 0, 0.01, 0, 0, -1, 2 ]);
 
             var f32 = node.vertexBufferLayout.buffer.viewF32;
 
             for (var i = 0; i < 4; i++)
             {
-                expect(f32[i * VERTEX_SIZE + 9]).toBe(10);
+                expect(f32[i * VERTEX_SIZE + 11]).toBe(42);
             }
         });
 
@@ -461,7 +463,7 @@ describe('BatchHandlerShape', function ()
 
             shape(node, makeMatrix(1, 0, 0), 2);
 
-            expect(node.vertexBufferLayout.buffer.viewF32[9]).toBe(2);
+            expect(node.vertexBufferLayout.buffer.viewF32[11]).toBe(2);
             expect(node.options[0][2]).toBe(false);
         });
 
@@ -469,13 +471,13 @@ describe('BatchHandlerShape', function ()
         {
             var node = makeNode();
 
-            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 0.125 ]);
+            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 2 ]);
 
             var u32 = node.vertexBufferLayout.buffer.viewU32;
 
             for (var i = 0; i < 4; i++)
             {
-                expect(u32[i * VERTEX_SIZE + 14]).toBe(0x80ffffff);
+                expect(u32[i * VERTEX_SIZE + 16]).toBe(0x80ffffff);
             }
         });
 
@@ -484,24 +486,23 @@ describe('BatchHandlerShape', function ()
             var node = makeNode();
 
             // One unit of the gradient is 100 pixels, from 50 across.
-            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, -0.5, 0, 0.5, 0.125 ]);
+            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, -0.5, 0, 0.5, 2 ]);
 
             var f32 = node.vertexBufferLayout.buffer.viewF32;
 
             // The quad reaches one pixel past the shape, which is 80 by 40 at 100 x 50.
-            expect(f32[15]).toBeCloseTo(0.09, 6);
-            expect(f32[16]).toBeCloseTo(0.29, 6);
-            expect(f32[VERTEX_SIZE + 15]).toBeCloseTo(0.09, 6);
-            expect(f32[VERTEX_SIZE + 16]).toBeCloseTo(0.71, 6);
-            expect(f32[VERTEX_SIZE * 2 + 15]).toBeCloseTo(0.91, 6);
-            expect(f32[VERTEX_SIZE * 2 + 16]).toBeCloseTo(0.71, 6);
-            expect(f32[VERTEX_SIZE * 3 + 15]).toBeCloseTo(0.91, 6);
-            expect(f32[VERTEX_SIZE * 3 + 16]).toBeCloseTo(0.29, 6);
+            expect(f32[2]).toBeCloseTo(0.09, 6);
+            expect(f32[3]).toBeCloseTo(0.29, 6);
+            expect(f32[VERTEX_SIZE + 2]).toBeCloseTo(0.09, 6);
+            expect(f32[VERTEX_SIZE + 3]).toBeCloseTo(0.71, 6);
+            expect(f32[VERTEX_SIZE * 2 + 2]).toBeCloseTo(0.91, 6);
+            expect(f32[VERTEX_SIZE * 2 + 3]).toBeCloseTo(0.71, 6);
+            expect(f32[VERTEX_SIZE * 3 + 2]).toBeCloseTo(0.91, 6);
+            expect(f32[VERTEX_SIZE * 3 + 3]).toBeCloseTo(0.29, 6);
 
             for (var i = 0; i < 4; i++)
             {
-                expect(f32[i * VERTEX_SIZE + 17]).toBe(0.5);
-                expect(f32[i * VERTEX_SIZE + 18]).toBe(0.125);
+                expect(f32[i * VERTEX_SIZE + 28]).toBe(0.5);
             }
         });
 
@@ -509,7 +510,7 @@ describe('BatchHandlerShape', function ()
         {
             var a = makeNode();
             var b = makeNode();
-            var gradient = [ 0.01, 0, 0, 0.01, -0.5, 0, -1, 0.125 ];
+            var gradient = [ 0.01, 0, 0, 0.01, -0.5, 0, -1, 2 ];
 
             shape(a, makeMatrix(1, 0, 0), 1, gradient);
             shape(b, makeMatrix(4, 300, -200), 1, gradient);
@@ -518,9 +519,9 @@ describe('BatchHandlerShape', function ()
             var fb = b.vertexBufferLayout.buffer.viewF32;
 
             // At four times the size, a pixel is a quarter as far across the shape.
-            expect(fb[15]).toBeCloseTo(0.0975, 6);
-            expect(fb[VERTEX_SIZE * 2 + 15]).toBeCloseTo(0.9025, 6);
-            expect(fa[15]).toBeCloseTo(0.09, 6);
+            expect(fb[2]).toBeCloseTo(0.0975, 6);
+            expect(fb[VERTEX_SIZE * 2 + 2]).toBeCloseTo(0.9025, 6);
+            expect(fa[2]).toBeCloseTo(0.09, 6);
 
             // And the quad is somewhere else on the screen.
             expect(fb[0]).toBeCloseTo(300 + 4 * 59.75, 3);
@@ -532,20 +533,173 @@ describe('BatchHandlerShape', function ()
             var node = makeNode();
 
             // Turned a quarter turn, so the long side of the shape runs down.
-            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 0.125 ], 0, 1);
+            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 2 ], 0, 1);
 
             var f32 = node.vertexBufferLayout.buffer.viewF32;
 
             // The first corner is 41 back along the axis and 21 to its left.
-            expect(f32[15]).toBeCloseTo(1.21, 6);
-            expect(f32[16]).toBeCloseTo(0.09, 6);
+            expect(f32[2]).toBeCloseTo(1.21, 6);
+            expect(f32[3]).toBeCloseTo(0.09, 6);
         });
 
         it('should ask for the shader which draws gradients', function ()
         {
             var node = makeNode();
 
-            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 0.125 ]);
+            shape(node, makeMatrix(1, 0, 0), 1, [ 0.01, 0, 0, 0.01, 0, 0, -1, 2 ]);
+
+            expect(node.options[0][2]).toBe(true);
+        });
+    });
+
+    describe('batchStroke with a gradient', function ()
+    {
+        function makeMatrix (scale, tx, ty)
+        {
+            return { matrix: [ scale, 0, 0, scale, tx, ty ] };
+        }
+
+        //  One line, from 0 x 0 to 100 x 0, which is 10 wide.
+        function line (node, matrix, gradient)
+        {
+            proto.batchStroke.call(node, {}, matrix, [ 0, 0, 100, 0 ], 2, false, 5, 10, 0x80ffffff, 1, 2, 3, false, false, gradient);
+        }
+
+        it('should add 8 to the kind of a line, and 16 for each row before its own', function ()
+        {
+            var node = makeNode();
+
+            line(node, makeMatrix(1, 0, 0), [ 0.01, 0, 0, 0, 0, 0, -1, 3 ]);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            expect(node.vertexCount).toBe(4);
+            expect(node.instanceCount).toBe(2);
+
+            for (var i = 0; i < 4; i++)
+            {
+                expect(f32[i * VERTEX_SIZE + 11]).toBe(61);
+            }
+        });
+
+        it('should leave the kind alone when there is no gradient', function ()
+        {
+            var node = makeNode();
+
+            line(node, makeMatrix(1, 0, 0));
+
+            expect(node.vertexBufferLayout.buffer.viewF32[11]).toBe(5);
+            expect(node.options[0][2]).toBe(false);
+        });
+
+        it('should give every corner the first tint', function ()
+        {
+            var node = makeNode();
+
+            line(node, makeMatrix(1, 0, 0), [ 0.01, 0, 0, 0, 0, 0, -1, 3 ]);
+
+            var u32 = node.vertexBufferLayout.buffer.viewU32;
+
+            for (var i = 0; i < 4; i++)
+            {
+                expect(u32[i * VERTEX_SIZE + 16]).toBe(0x80ffffff);
+            }
+        });
+
+        it('should give each corner of the quad where it is in a linear gradient', function ()
+        {
+            var node = makeNode();
+
+            line(node, makeMatrix(1, 0, 0), [ 0.01, 0, 0, 0, 0, 0, -1, 3 ]);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            // The quad reaches one pixel past each end of the line.
+            expect(f32[2]).toBeCloseTo(-0.01, 6);
+            expect(f32[VERTEX_SIZE + 2]).toBeCloseTo(-0.01, 6);
+            expect(f32[VERTEX_SIZE * 2 + 2]).toBeCloseTo(1.01, 6);
+            expect(f32[VERTEX_SIZE * 3 + 2]).toBeCloseTo(1.01, 6);
+
+            for (var i = 0; i < 4; i++)
+            {
+                expect(f32[i * VERTEX_SIZE + 3]).toBe(0);
+                expect(f32[i * VERTEX_SIZE + 28]).toBe(-1);
+            }
+        });
+
+        it('should give each corner of the quad where it is in a radial gradient', function ()
+        {
+            var node = makeNode();
+
+            // The circles are 50 apart, around 50 x 0, and the inner one is 10 across.
+            line(node, makeMatrix(1, 0, 0), [ 0.02, 0, 0, 0.02, -1, 0, 0.2, 1 ]);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            // The quad reaches one pixel past the line, which is 5 to each side.
+            expect(f32[2]).toBeCloseTo(-1.02, 6);
+            expect(f32[3]).toBeCloseTo(-0.12, 6);
+            expect(f32[VERTEX_SIZE + 2]).toBeCloseTo(-1.02, 6);
+            expect(f32[VERTEX_SIZE + 3]).toBeCloseTo(0.12, 6);
+            expect(f32[VERTEX_SIZE * 2 + 2]).toBeCloseTo(1.02, 6);
+            expect(f32[VERTEX_SIZE * 2 + 3]).toBeCloseTo(0.12, 6);
+            expect(f32[VERTEX_SIZE * 3 + 2]).toBeCloseTo(1.02, 6);
+            expect(f32[VERTEX_SIZE * 3 + 3]).toBeCloseTo(-0.12, 6);
+
+            for (var i = 0; i < 4; i++)
+            {
+                expect(f32[i * VERTEX_SIZE + 11]).toBe(29);
+                expect(f32[i * VERTEX_SIZE + 28]).toBeCloseTo(0.2, 6);
+            }
+        });
+
+        it('should measure the gradient before the matrix, so it moves and scales with the path', function ()
+        {
+            var a = makeNode();
+            var b = makeNode();
+            var gradient = [ 0.01, 0, 0, 0, 0, 0, -1, 3 ];
+
+            line(a, makeMatrix(1, 0, 0), gradient);
+            line(b, makeMatrix(2, 300, -200), gradient);
+
+            var fa = a.vertexBufferLayout.buffer.viewF32;
+            var fb = b.vertexBufferLayout.buffer.viewF32;
+
+            // At twice the size, a pixel is half as far along the line.
+            expect(fa[2]).toBeCloseTo(-0.01, 6);
+            expect(fb[2]).toBeCloseTo(-0.005, 6);
+            expect(fb[VERTEX_SIZE * 2 + 2]).toBeCloseTo(1.005, 6);
+
+            // And the quad is somewhere else on the screen.
+            expect(fa[0]).toBeCloseTo(-1, 3);
+            expect(fb[0]).toBeCloseTo(299, 3);
+        });
+
+        it('should give every line of a path its place in the one gradient', function ()
+        {
+            var node = makeNode();
+
+            // Across, and then down.
+            proto.batchStroke.call(node, {}, makeMatrix(1, 0, 0), [ 0, 0, 100, 0, 100, 100 ], 3, false, 5, 10, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, false, false, [ 0, 0, 0.01, 0, 0, 0, -1, 0 ]);
+
+            var f32 = node.vertexBufferLayout.buffer.viewF32;
+
+            expect(node.vertexCount).toBe(8);
+
+            // The gradient runs down, so the first line is all near its start.
+            expect(f32[2]).toBeCloseTo(-0.06, 6);
+            expect(f32[VERTEX_SIZE + 2]).toBeCloseTo(0.06, 6);
+
+            // The second line starts a pixel above the first, and ends a pixel past its end.
+            expect(f32[VERTEX_SIZE * 4 + 2]).toBeLessThan(0);
+            expect(f32[VERTEX_SIZE * 6 + 2]).toBeCloseTo(1.01, 6);
+        });
+
+        it('should ask for the shader which draws gradients', function ()
+        {
+            var node = makeNode();
+
+            line(node, makeMatrix(1, 0, 0), [ 0.01, 0, 0, 0, 0, 0, -1, 3 ]);
 
             expect(node.options[0][2]).toBe(true);
         });

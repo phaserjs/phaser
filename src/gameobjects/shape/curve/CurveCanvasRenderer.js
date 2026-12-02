@@ -63,14 +63,14 @@ var CurveCanvasRenderer = function (renderer, src, camera, parentMatrix)
 
         if (src.isFilled)
         {
-            FillStyleCanvas(ctx, src);
+            FillStyleCanvas(ctx, src, undefined, undefined, dx, dy);
 
             ctx.fill();
         }
 
         if (src.isStroked)
         {
-            LineStyleCanvas(ctx, src);
+            LineStyleCanvas(ctx, src, undefined, undefined, dx, dy);
 
             ctx.stroke();
         }

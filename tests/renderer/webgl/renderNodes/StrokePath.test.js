@@ -456,7 +456,7 @@ describe('StrokePath', function ()
             expect(instance.miterLimit).toBe(10);
         });
 
-        it('should give batchStroke the hard edges setting last', function ()
+        it('should give batchStroke the hard edges setting, and then the gradient', function ()
         {
             var submitter = makeShapeSubmitter();
 
@@ -464,7 +464,21 @@ describe('StrokePath', function ()
 
             var args = submitter.batchStroke.mock.calls[0];
 
-            expect(args[args.length - 1]).toBe(true);
+            expect(args.length).toBe(14);
+            expect(args[12]).toBe(true);
+            expect(args[13]).toBe(undefined);
+        });
+
+        it('should give batchStroke the gradient which run is given', function ()
+        {
+            var submitter = makeShapeSubmitter();
+            var gradient = [ 0.01, 0, 0, 0, 0, 0, -1, 3 ];
+            var path = [ makePoint(0, 0, 6), makePoint(10, 0, 6), makePoint(10, 10, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeMatrix(), 1, 2, 3, 4, 0, false, false, 1, gradient);
+
+            expect(submitter.batchStroke.mock.calls[0][13]).toBe(gradient);
+            expect(submitter.batch).not.toHaveBeenCalled();
         });
 
         it('should draw a path whose points have different widths with triangles', function ()
@@ -476,6 +490,109 @@ describe('StrokePath', function ()
 
             expect(submitter.batchStroke).not.toHaveBeenCalled();
             expect(submitter.batch).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('run with a gradient and a Submitter which draws triangles', function ()
+    {
+        function makeScaleMatrix ()
+        {
+            return {
+                tx: 100,
+                ty: 50,
+                getX: function (x) { return x * 2 + 100; },
+                getY: function (x, y) { return y * 2 + 50; }
+            };
+        }
+
+        var gradient = [ 0.01, 0, 0, 0, -0.5, 0, -1, 3 ];
+
+        it('should draw the path with batchGradient, and not with batch', function ()
+        {
+            var submitter = { batch: vi.fn(), batchGradient: vi.fn() };
+            var path = [ makePoint(0, 0, 6), makePoint(100, 0, 6), makePoint(100, 100, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeScaleMatrix(), 9, 2, 3, 4, 0, false, false, 1, gradient);
+
+            expect(submitter.batch).not.toHaveBeenCalled();
+            expect(submitter.batchGradient).toHaveBeenCalledTimes(1);
+
+            var args = submitter.batchGradient.mock.calls[0];
+
+            // Two lines, and the quad which joins them.
+            expect(args[1].length).toBe(18);
+            expect(args[4]).toBe(-1);
+            expect(args[5]).toBe(3);
+            expect(args[6]).toBe(9);
+            expect(args[7]).toBe(false);
+        });
+
+        it('should work out the lines before the matrix, and take them to the screen afterwards', function ()
+        {
+            var submitter = { batch: vi.fn(), batchGradient: vi.fn() };
+            var path = [ makePoint(0, 0, 6), makePoint(100, 0, 6), makePoint(100, 100, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeScaleMatrix(), 9, 2, 3, 4, 0, false, false, 1, gradient);
+
+            // The node which makes the lines is given no matrix.
+            expect(drawLineNode.run.mock.calls[0][1]).toBe(null);
+            expect(drawLineNode.run.mock.calls[1][1]).toBe(null);
+
+            var args = submitter.batchGradient.mock.calls[0];
+
+            // The mock gives each line its two ends, twice.
+            expect(args[2].slice(0, 8)).toEqual([ 100, 50, 300, 50, 100, 50, 300, 50 ]);
+            expect(args[2].slice(8, 16)).toEqual([ 300, 50, 300, 250, 300, 50, 300, 250 ]);
+
+            // And where each of them is in the gradient, which starts 50 across.
+            expect(args[3].slice(0, 8)).toEqual([ -0.5, 0, 0.5, 0, -0.5, 0, 0.5, 0 ]);
+            expect(args[3].slice(8, 16)).toEqual([ 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0 ]);
+        });
+
+        it('should give the matrix to the node which makes the lines when there is no gradient', function ()
+        {
+            var submitter = makeSubmitter();
+            var matrix = makeScaleMatrix();
+            var path = [ makePoint(0, 0, 6), makePoint(100, 0, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, matrix, 1, 2, 3, 4, 0, false);
+
+            expect(drawLineNode.run.mock.calls[0][1]).toBe(matrix);
+            expect(submitter.batch).toHaveBeenCalledTimes(1);
+        });
+
+        it('should use the node which draws shapes when the Submitter has no gradients', function ()
+        {
+            var shapeNode = { batchGradient: vi.fn() };
+            var asked = [];
+
+            manager.getNode = function (name)
+            {
+                asked.push(name);
+
+                return shapeNode;
+            };
+
+            var submitter = makeSubmitter();
+            var path = [ makePoint(0, 0, 6), makePoint(100, 0, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeScaleMatrix(), 9, 2, 3, 4, 0, false, false, 1, gradient);
+
+            expect(asked).toEqual([ 'BatchHandlerShape' ]);
+            expect(submitter.batch).not.toHaveBeenCalled();
+            expect(shapeNode.batchGradient).toHaveBeenCalledTimes(1);
+        });
+
+        it('should draw a path whose points have different widths with batchGradient, when the Submitter draws shapes', function ()
+        {
+            var submitter = { sdf: true, batch: vi.fn(), batchStroke: vi.fn(), batchGradient: vi.fn() };
+            var path = [ makePoint(0, 0, 6), makePoint(10, 0, 2), makePoint(10, 10, 6) ];
+
+            instance.run(makeDrawingContext(), submitter, path, 6, true, makeScaleMatrix(), 9, 2, 3, 4, 0, false, false, 1, gradient);
+
+            expect(submitter.batchStroke).not.toHaveBeenCalled();
+            expect(submitter.batch).not.toHaveBeenCalled();
+            expect(submitter.batchGradient).toHaveBeenCalledTimes(1);
         });
     });
 });

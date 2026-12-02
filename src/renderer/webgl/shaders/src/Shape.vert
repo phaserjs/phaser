@@ -15,14 +15,14 @@ precision mediump float;
 uniform mat4 uProjectionMatrix;
 uniform vec2 uResolution;
 
-attribute vec2 inPosition;
+attribute vec4 inPosition;
 attribute vec4 inLocal;
 attribute vec4 inShape;
 attribute vec4 inRadii;
 attribute vec4 inTint;
 attribute vec4 inLineA;
 attribute vec4 inLineB;
-attribute vec3 inMetric;
+attribute vec4 inMetric;
 
 varying vec4 outTint;
 varying vec4 outLocal;
@@ -30,7 +30,11 @@ varying vec4 outShape;
 varying vec4 outRadii;
 varying vec4 outLineA;
 varying vec4 outLineB;
-varying vec3 outMetric;
+varying vec4 outMetric;
+
+#ifdef FEATURE_GRADIENT
+varying vec2 outGradient;
+#endif
 
 #pragma phaserTemplate(outVariables)
 
@@ -38,7 +42,7 @@ varying vec3 outMetric;
 
 void main ()
 {
-    gl_Position = uProjectionMatrix * vec4(inPosition, 1.0, 1.0);
+    gl_Position = uProjectionMatrix * vec4(inPosition.xy, 1.0, 1.0);
 
     outTint = vec4(inTint.bgr * inTint.a, inTint.a);
 
@@ -61,8 +65,15 @@ void main ()
     outLineA = inLineA;
     outLineB = inLineB;
 
-    // How distance on the screen becomes distance along the path.
+    // xyz: how distance on the screen becomes distance along the path.
+    // w: the radius of the inner circle of a radial gradient,
+    // or a negative value for a linear one.
     outMetric = inMetric;
+
+#ifdef FEATURE_GRADIENT
+    // Where this vertex is in the gradient the shape is drawn with.
+    outGradient = inPosition.zw;
+#endif
 
     #pragma phaserTemplate(vertexProcess)
 }

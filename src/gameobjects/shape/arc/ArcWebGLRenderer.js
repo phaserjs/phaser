@@ -8,6 +8,7 @@ var DegToRad = require('../../../math/DegToRad');
 var Utils = require('../../../renderer/webgl/Utils');
 var GetCalcMatrix = require('../../GetCalcMatrix');
 var FillPathWebGL = require('../FillPathWebGL');
+var GradientWebGL = require('../GradientWebGL');
 var ShapeSDFWebGL = require('../ShapeSDFWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 
@@ -61,15 +62,17 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
             if (Math.abs(sweep) >= 359.9999)
             {
                 // An arc which goes all the way round is a circle.
-                ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius);
+                ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, radius - dx, radius - dy, radius, radius, radius, dx, dy);
 
                 return;
             }
 
             var stroked = src.isStroked && src.lineWidth > 0;
             var strokeArc = stroked && !src.closePath;
+            var filled = src.isFilled;
+            var gradient = null;
 
-            if (sweep !== 0 && (src.isFilled || strokeArc))
+            if (sweep !== 0 && (filled || strokeArc))
             {
                 var middle = DegToRad(src._startAngle + sweep / 2);
                 var half = DegToRad(Math.abs(sweep) / 2);
@@ -79,10 +82,18 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
                 var halfSin = Math.sin(half);
                 var tint;
 
-                if (src.isFilled)
+                if (filled && src.fillGradient)
+                {
+                    // A gradient which has no length draws nothing.
+                    gradient = GradientWebGL(drawingContext, submitter, src.fillGradient, alpha, dx, dy);
+
+                    filled = !!gradient;
+                }
+
+                if (filled)
                 {
                     // The arc is filled as far as a straight line between its ends.
-                    tint = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
+                    tint = (gradient) ? gradient.tint : Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
 
                     submitter.batchShape(
                         drawingContext,
@@ -95,14 +106,27 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
                         tint, tint, tint, tint,
                         src.lighting,
                         1, 0,
-                        src.hardEdges
+                        src.hardEdges,
+                        (gradient) ? gradient.values : undefined
                     );
+                }
+
+                gradient = null;
+
+                if (strokeArc && src.strokeGradient)
+                {
+                    gradient = GradientWebGL(drawingContext, submitter, src.strokeGradient, alpha, dx, dy, true);
+
+                    strokeArc = !!gradient;
+
+                    // Nothing is stroked, so the path isn't either.
+                    stroked = strokeArc;
                 }
 
                 if (strokeArc)
                 {
                     // The path is open, so the stroke is the arc alone.
-                    tint = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+                    tint = (gradient) ? gradient.tint : Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
 
                     submitter.batchShape(
                         drawingContext,
@@ -115,7 +139,8 @@ var ArcWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
                         tint, tint, tint, tint,
                         src.lighting,
                         1, 0,
-                        src.hardEdges
+                        src.hardEdges,
+                        (gradient) ? gradient.values : undefined
                     );
                 }
             }

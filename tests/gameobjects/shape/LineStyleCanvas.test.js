@@ -196,4 +196,95 @@ describe('LineStyleCanvas', function ()
 
         expect(ctx.miterLimit).toBe(1);
     });
+
+    function makeGradientContext ()
+    {
+        function makeGradient (type, args)
+        {
+            var gradient = { type: type, args: args, stops: [] };
+
+            gradient.addColorStop = function (offset, color)
+            {
+                gradient.stops.push([ offset, color ]);
+            };
+
+            return gradient;
+        }
+
+        return {
+            createLinearGradient: function () { return makeGradient('linear', Array.prototype.slice.call(arguments)); },
+            createRadialGradient: function () { return makeGradient('radial', Array.prototype.slice.call(arguments)); }
+        };
+    }
+
+    describe('with a gradient', function ()
+    {
+        var CreateGradient = require('../../../src/gameobjects/graphics/CreateGradient');
+        var gradientCtx;
+        var shape;
+
+        beforeEach(function ()
+        {
+            gradientCtx = makeGradientContext();
+            shape = { strokeColor: 0x112233, strokeAlpha: 1, lineWidth: 6, miterLimit: 4, _displayOriginX: 100, _displayOriginY: 50 };
+        });
+
+        it('should stroke with a linear gradient, moved by the display origin', function ()
+        {
+            shape.strokeGradient = CreateGradient(false, 0, 10, 200, 20, [ 0xff0000, { color: 0x0000ff, alpha: 0.5 } ]);
+
+            LineStyleCanvas(gradientCtx, shape);
+
+            expect(gradientCtx.strokeStyle.type).toBe('linear');
+            expect(gradientCtx.strokeStyle.args).toEqual([ -100, -40, 100, -30 ]);
+            expect(gradientCtx.strokeStyle.stops).toEqual([ [ 0, 'rgba(255,0,0,1)' ], [ 1, 'rgba(0,0,255,0.5)' ] ]);
+        });
+
+        it('should stroke with a radial gradient, whose radii are not moved', function ()
+        {
+            shape.strokeGradient = CreateGradient(true, 100, 50, 10, 120, [ 0xff0000, 0x0000ff ]);
+
+            LineStyleCanvas(gradientCtx, shape);
+
+            expect(gradientCtx.strokeStyle.type).toBe('radial');
+            expect(gradientCtx.strokeStyle.args).toEqual([ 0, 0, 10, 0, 0, 120 ]);
+        });
+
+        it('should still set the width and the miter limit', function ()
+        {
+            shape.strokeGradient = CreateGradient(false, 0, 0, 200, 0, [ 0xff0000, 0x0000ff ]);
+
+            LineStyleCanvas(gradientCtx, shape);
+
+            expect(gradientCtx.lineWidth).toBe(6);
+            expect(gradientCtx.miterLimit).toBe(4);
+        });
+
+        it('should move the gradient by the offset it is given, in place of the display origin', function ()
+        {
+            shape.strokeGradient = CreateGradient(false, 0, 0, 200, 0, [ 0xff0000, 0x0000ff ]);
+
+            LineStyleCanvas(gradientCtx, shape, undefined, undefined, 30, 40);
+
+            expect(gradientCtx.strokeStyle.args).toEqual([ -30, -40, 170, -40 ]);
+        });
+
+        it('should stroke with the alternate color when it is given one', function ()
+        {
+            shape.strokeGradient = CreateGradient(false, 0, 0, 200, 0, [ 0xff0000, 0x0000ff ]);
+
+            LineStyleCanvas(gradientCtx, shape, 0x00ff00, 0.5);
+
+            expect(gradientCtx.strokeStyle).toBe('rgba(0,255,0,0.5)');
+        });
+
+        it('should stroke with the color of the Shape when the gradient is null', function ()
+        {
+            shape.strokeGradient = null;
+
+            LineStyleCanvas(gradientCtx, shape);
+
+            expect(gradientCtx.strokeStyle).toBe('rgba(17,34,51,1)');
+        });
+    });
 });

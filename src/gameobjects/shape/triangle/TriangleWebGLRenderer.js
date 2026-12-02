@@ -4,9 +4,14 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var BatchGradientWebGL = require('../../graphics/BatchGradientWebGL');
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var GradientWebGL = require('../GradientWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 var Utils = require('../../../renderer/webgl/Utils');
+
+//  The corners of a triangle which is filled with a gradient.
+var corners = [ 0, 0, 0, 0, 0, 0 ];
 
 /**
  * Renders this Game Object with the WebGL Renderer to the given Camera.
@@ -37,7 +42,24 @@ var TriangleWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     var defaultRenderNodes = src.defaultRenderNodes;
     var submitter = customRenderNodes.Submitter || defaultRenderNodes.Submitter;
 
-    if (src.isFilled)
+    if (src.isFilled && src.fillGradient)
+    {
+        // A gradient which has no length draws nothing.
+        var gradient = GradientWebGL(drawingContext, submitter, src.fillGradient, alpha, dx, dy);
+
+        if (gradient)
+        {
+            corners[0] = src.geom.x1 - dx;
+            corners[1] = src.geom.y1 - dy;
+            corners[2] = src.geom.x2 - dx;
+            corners[3] = src.geom.y2 - dy;
+            corners[4] = src.geom.x3 - dx;
+            corners[5] = src.geom.y3 - dy;
+
+            BatchGradientWebGL(gradient.node, drawingContext, calcMatrix, corners, 3, gradient.values, gradient.tint, src.lighting);
+        }
+    }
+    else if (src.isFilled)
     {
         var fillTintColor = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
 

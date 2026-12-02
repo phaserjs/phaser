@@ -5,9 +5,9 @@
  */
 
 /**
- * Takes the stops of a gradient as they are given to the
- * `fillLinearGradientStyle` and `fillRadialGradientStyle` methods of a
- * Graphics object, and returns them in the form the renderers use.
+ * Takes the stops of a gradient as they are given to the gradient methods
+ * of a Graphics object or a Shape, such as `fillLinearGradient`, and
+ * returns them in the form the renderers use.
  *
  * Each stop is either a color, or an object with a `color`, an `alpha`
  * and an `offset`, all of which are optional. A stop with no offset is

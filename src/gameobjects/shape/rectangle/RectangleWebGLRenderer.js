@@ -4,11 +4,16 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var BatchGradientWebGL = require('../../graphics/BatchGradientWebGL');
 var FillPathWebGL = require('../FillPathWebGL');
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var GradientWebGL = require('../GradientWebGL');
 var ShapeSDFWebGL = require('../ShapeSDFWebGL');
 var StrokePathWebGL = require('../StrokePathWebGL');
 var Utils = require('../../../renderer/webgl/Utils');
+
+//  The corners of a rectangle which is filled with a gradient.
+var corners = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
 
 /**
  * Renders this Game Object with the WebGL Renderer to the given Camera.
@@ -49,7 +54,7 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
 
     if (sdf && (src.isRounded || !src.isFilled))
     {
-        ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, halfWidth - dx, halfHeight - dy, halfWidth, halfHeight, radius);
+        ShapeSDFWebGL(drawingContext, submitter, calcMatrix, src, alpha, 1, halfWidth - dx, halfHeight - dy, halfWidth, halfHeight, radius, dx, dy);
 
         return;
     }
@@ -59,6 +64,25 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
         if (src.isRounded)
         {
             FillPathWebGL(drawingContext, submitter, calcMatrix, src, alpha, dx, dy);
+        }
+        else if (src.fillGradient)
+        {
+            // A gradient which has no length draws nothing.
+            var fillGradient = GradientWebGL(drawingContext, submitter, src.fillGradient, alpha, dx, dy);
+
+            if (fillGradient)
+            {
+                corners[0] = -dx;
+                corners[1] = -dy;
+                corners[2] = -dx;
+                corners[3] = src.height - dy;
+                corners[4] = src.width - dx;
+                corners[5] = src.height - dy;
+                corners[6] = src.width - dx;
+                corners[7] = -dy;
+
+                BatchGradientWebGL(fillGradient.node, drawingContext, calcMatrix, corners, 4, fillGradient.values, fillGradient.tint, src.lighting);
+            }
         }
         else
         {
@@ -83,9 +107,19 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
     {
         if (sdf)
         {
-            if (src.lineWidth > 0)
+            var strokeGradient = null;
+            var stroked = (src.lineWidth > 0);
+
+            if (stroked && src.strokeGradient)
             {
-                var strokeTintColor = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+                strokeGradient = GradientWebGL(drawingContext, submitter, src.strokeGradient, alpha, dx, dy, true);
+
+                stroked = !!strokeGradient;
+            }
+
+            if (stroked)
+            {
+                var strokeTintColor = (strokeGradient) ? strokeGradient.tint : Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
 
                 submitter.batchShape(
                     drawingContext,
@@ -101,7 +135,8 @@ var RectangleWebGLRenderer = function (renderer, src, drawingContext, parentMatr
                     strokeTintColor,
                     src.lighting,
                     1, 0,
-                    src.hardEdges
+                    src.hardEdges,
+                    (strokeGradient) ? strokeGradient.values : undefined
                 );
             }
         }

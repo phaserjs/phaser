@@ -54,7 +54,8 @@ var EllipseWebGLRenderer = function (renderer, src, drawingContext, parentMatrix
                 (halfWidth === halfHeight) ? 1 : 2,
                 geom.x - dx, geom.y - dy,
                 halfWidth, halfHeight,
-                halfWidth
+                halfWidth,
+                dx, dy
             );
 
             return;

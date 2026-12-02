@@ -5,6 +5,7 @@
  */
 
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var GradientWebGL = require('../GradientWebGL');
 var Utils = require('../../../renderer/webgl/Utils');
 
 var tempPath = [
@@ -43,7 +44,21 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
 
     if (src.isStroked)
     {
-        var color = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+        var submitter = src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter;
+        var gradient = null;
+
+        if (src.strokeGradient)
+        {
+            gradient = GradientWebGL(drawingContext, submitter, src.strokeGradient, alpha, dx, dy, true);
+
+            if (!gradient)
+            {
+                // A gradient which has no length draws nothing.
+                return;
+            }
+        }
+
+        var color = (gradient) ? gradient.tint : Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
 
         tempPath[0].x = src.geom.x1 - dx;
         tempPath[0].y = src.geom.y1 - dy;
@@ -52,8 +67,6 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         tempPath[1].x = src.geom.x2 - dx;
         tempPath[1].y = src.geom.y2 - dy;
         tempPath[1].width = src._endWidth;
-
-        var submitter = src.customRenderNodes.Submitter || src.defaultRenderNodes.Submitter;
 
         if (submitter && submitter.sdf && !src.customRenderNodes.StrokePath && src._startWidth === src._endWidth)
         {
@@ -79,7 +92,8 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
                     src.lighting,
                     lineX / lineLength,
                     lineY / lineLength,
-                    src.hardEdges
+                    src.hardEdges,
+                    (gradient) ? gradient.values : undefined
                 );
             }
 
@@ -95,7 +109,10 @@ var LineWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
             calcMatrix,
             color, color, color, color,
             undefined,
-            src.lighting
+            src.lighting,
+            undefined,
+            undefined,
+            (gradient) ? gradient.values : undefined
         );
     }
 };

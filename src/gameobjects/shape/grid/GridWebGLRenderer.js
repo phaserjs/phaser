@@ -4,8 +4,44 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var BatchGradientWebGL = require('../../graphics/BatchGradientWebGL');
 var GetCalcMatrix = require('../../GetCalcMatrix');
+var GradientWebGL = require('../GradientWebGL');
 var Utils = require('../../../renderer/webgl/Utils');
+
+//  The corners of a rectangle which is drawn with a gradient.
+var corners = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+
+//  Draws one rectangle of the Grid, which is a cell or a line.
+//  It is drawn with the gradient, if there is one, and with the color if not.
+var DrawRect = function (drawingContext, calcMatrix, fillRectNode, submitterNode, gradient, x, y, width, height, color, lighting)
+{
+    if (gradient)
+    {
+        corners[0] = x;
+        corners[1] = y;
+        corners[2] = x;
+        corners[3] = y + height;
+        corners[4] = x + width;
+        corners[5] = y + height;
+        corners[6] = x + width;
+        corners[7] = y;
+
+        BatchGradientWebGL(gradient.node, drawingContext, calcMatrix, corners, 4, gradient.values, gradient.tint, lighting);
+    }
+    else
+    {
+        fillRectNode.run(
+            drawingContext,
+            calcMatrix,
+            submitterNode,
+            x, y,
+            width, height,
+            color, color, color, color,
+            lighting
+        );
+    }
+};
 
 /**
  * Renders this Game Object with the WebGL Renderer to the given Camera.
@@ -78,7 +114,18 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         cellHeightB -= cellPadding * 2;
     }
 
-    if (showCells && src.fillAlpha > 0)
+    var gradient = null;
+
+    if (showCells && src.fillGradient)
+    {
+        // The gradient lies across the whole Grid, and each cell is a
+        // window on to it. A gradient which has no length draws nothing.
+        gradient = GradientWebGL(drawingContext, submitterNode, src.fillGradient, alpha, 0, 0);
+
+        showCells = !!gradient;
+    }
+
+    if (showCells && (gradient || src.fillAlpha > 0))
     {
         fillTintColor = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
 
@@ -104,13 +151,11 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
 
                 if (cw > 0 && ch > 0)
                 {
-                    fillRectNode.run(
-                        drawingContext,
-                        calcMatrix,
-                        submitterNode,
+                    DrawRect(
+                        drawingContext, calcMatrix, fillRectNode, submitterNode, gradient,
                         x * cellWidth + cellPadding, y * cellHeight + cellPadding,
                         cw, ch,
-                        fillTintColor, fillTintColor, fillTintColor, fillTintColor,
+                        fillTintColor,
                         src.lighting
                     );
                 }
@@ -157,7 +202,16 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         }
     }
 
-    if (showOutline && src.strokeAlpha > 0)
+    gradient = null;
+
+    if (showOutline && src.strokeGradient)
+    {
+        gradient = GradientWebGL(drawingContext, submitterNode, src.strokeGradient, alpha, 0, 0, true);
+
+        showOutline = !!gradient;
+    }
+
+    if (showOutline && (gradient || src.strokeAlpha > 0))
     {
         var color = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
 
@@ -167,13 +221,11 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         {
             var x1 = x * cellWidth - halfLineWidth;
 
-            fillRectNode.run(
-                drawingContext,
-                calcMatrix,
-                submitterNode,
+            DrawRect(
+                drawingContext, calcMatrix, fillRectNode, submitterNode, gradient,
                 x1, 0,
                 lineWidth, height,
-                color, color, color, color
+                color
             );
         }
 
@@ -181,13 +233,11 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         {
             var y1 = y * cellHeight - halfLineWidth;
 
-            fillRectNode.run(
-                drawingContext,
-                calcMatrix,
-                submitterNode,
+            DrawRect(
+                drawingContext, calcMatrix, fillRectNode, submitterNode, gradient,
                 0, y1,
                 width, lineWidth,
-                color, color, color, color
+                color
             );
         }
 
@@ -196,25 +246,21 @@ var GridWebGLRenderer = function (renderer, src, drawingContext, parentMatrix)
         {
             if (width > halfLineWidth)
             {
-                fillRectNode.run(
-                    drawingContext,
-                    calcMatrix,
-                    submitterNode,
+                DrawRect(
+                    drawingContext, calcMatrix, fillRectNode, submitterNode, gradient,
                     width - halfLineWidth, 0,
                     lineWidth, height,
-                    color, color, color, color
+                    color
                 );
             }
 
             if (height > halfLineWidth)
             {
-                fillRectNode.run(
-                    drawingContext,
-                    calcMatrix,
-                    submitterNode,
+                DrawRect(
+                    drawingContext, calcMatrix, fillRectNode, submitterNode, gradient,
                     0, height - halfLineWidth,
                     width, lineWidth,
-                    color, color, color, color
+                    color
                 );
             }
         }

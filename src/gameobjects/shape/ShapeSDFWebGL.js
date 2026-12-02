@@ -4,13 +4,15 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var GradientWebGL = require('./GradientWebGL');
 var Utils = require('../../renderer/webgl/Utils');
 
 /**
  * Fills and strokes a Shape as a signed distance field, in the WebGL
  * renderer. The Shape is a box, which can have rounded corners, or an
  * ellipse. It is drawn as one quad when it is filled, and another when
- * it is stroked.
+ * it is stroked. If the Shape has a gradient to fill or to stroke with,
+ * the quad is drawn with that.
  *
  * This is only called if the Submitter node of the Shape can draw shapes,
  * which is to say that its `sdf` property is `true`.
@@ -30,14 +32,26 @@ var Utils = require('../../renderer/webgl/Utils');
  * @param {number} halfWidth - Half the width of the shape.
  * @param {number} halfHeight - Half the height of the shape.
  * @param {number} radius - The radius of the corners of a box.
+ * @param {number} dx - The display origin of the Shape, on the x axis.
+ * @param {number} dy - The display origin of the Shape, on the y axis.
  */
-var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha, kind, x, y, halfWidth, halfHeight, radius)
+var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha, kind, x, y, halfWidth, halfHeight, radius, dx, dy)
 {
     var tint;
+    var gradient = null;
+    var drawn = src.isFilled;
 
-    if (src.isFilled)
+    if (drawn && src.fillGradient)
     {
-        tint = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
+        gradient = GradientWebGL(drawingContext, submitter, src.fillGradient, alpha, dx, dy);
+
+        // A gradient which has no length draws nothing.
+        drawn = !!gradient;
+    }
+
+    if (drawn)
+    {
+        tint = (gradient) ? gradient.tint : Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
 
         submitter.batchShape(
             drawingContext,
@@ -50,13 +64,24 @@ var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
             tint, tint, tint, tint,
             src.lighting,
             1, 0,
-            src.hardEdges
+            src.hardEdges,
+            (gradient) ? gradient.values : undefined
         );
     }
 
-    if (src.isStroked && src.lineWidth > 0)
+    gradient = null;
+    drawn = (src.isStroked && src.lineWidth > 0);
+
+    if (drawn && src.strokeGradient)
     {
-        tint = Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
+        gradient = GradientWebGL(drawingContext, submitter, src.strokeGradient, alpha, dx, dy, true);
+
+        drawn = !!gradient;
+    }
+
+    if (drawn)
+    {
+        tint = (gradient) ? gradient.tint : Utils.getTintAppendFloatAlpha(src.strokeColor, src.strokeAlpha * alpha);
 
         submitter.batchShape(
             drawingContext,
@@ -69,7 +94,8 @@ var ShapeSDFWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
             tint, tint, tint, tint,
             src.lighting,
             1, 0,
-            src.hardEdges
+            src.hardEdges,
+            (gradient) ? gradient.values : undefined
         );
     }
 };

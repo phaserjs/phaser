@@ -5,9 +5,10 @@
  */
 
 /**
- * Return a ShaderAdditionConfig which lets the `Shape` shader fill a shape
+ * Return a ShaderAdditionConfig which lets the `Shape` shader draw a shape
  * with a gradient. The colors of the gradient are read from a texture,
- * so the shader needs a sampler, which it has no use for otherwise.
+ * so the shader needs a sampler, and a varying for where each pixel is in
+ * the gradient, which it has no use for otherwise.
  *
  * `BatchHandlerShape` creates this disabled, and enables it the first time
  * it is given a gradient to draw.
@@ -22,6 +23,7 @@ var MakeShapeGradient = function (disable)
     return {
         name: 'ShapeGradient',
         additions: {
+            vertexDefine: '#define FEATURE_GRADIENT',
             fragmentDefine: '#define FEATURE_GRADIENT'
         },
         tags: [ 'GRADIENT' ],

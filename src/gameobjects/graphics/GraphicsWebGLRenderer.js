@@ -4,8 +4,10 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var BatchGradient = require('./BatchGradientWebGL');
 var Commands = require('./Commands');
 var GetCalcMatrix = require('../GetCalcMatrix');
+var SetGradientValues = require('./SetGradientValues');
 var Utils = require('../../renderer/webgl/Utils');
 var TransformMatrix = require('../components/TransformMatrix');
 
@@ -583,44 +585,13 @@ var MatchStrokeRect = function (commands, index, lineWidth, out)
     return false;
 };
 
-//  The gradient which shapes are being filled with, as the eight values
-//  which `BatchHandlerShape.batchShape` takes. The first six take a position
-//  in the Graphics object to where it is in the gradient.
-var gradientValues = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+//  The gradients which shapes are being filled and stroked with, each as the
+//  eight values which `BatchHandlerShape.batchShape` takes. The first six
+//  take a position in the Graphics object to where it is in the gradient.
+var fillValues = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+var strokeValues = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
 
-//  A rectangle or a triangle which is filled with a gradient.
-var gradientIndexes = [ 0, 1, 2, 2, 3, 0 ];
-var gradientTriangle = [ 0, 1, 2 ];
-var gradientVertices = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
-var gradientCoords = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
-
-//  Fills a rectangle or a triangle with a gradient. `points` is the x and y
-//  of each of its corners, in the Graphics object.
-var BatchGradient = function (node, currentContext, matrix, points, count, gradient, tint, lighting)
-{
-    for (var i = 0; i < count * 2; i += 2)
-    {
-        var x = points[i];
-        var y = points[i + 1];
-
-        gradientVertices[i] = matrix.getX(x, y);
-        gradientVertices[i + 1] = matrix.getY(x, y);
-        gradientCoords[i] = gradient[0] * x + gradient[2] * y + gradient[4];
-        gradientCoords[i + 1] = gradient[1] * x + gradient[3] * y + gradient[5];
-    }
-
-    node.batchGradient(
-        currentContext,
-        (count === 4) ? gradientIndexes : gradientTriangle,
-        gradientVertices,
-        gradientCoords,
-        gradient[6],
-        gradient[7],
-        tint,
-        lighting
-    );
-};
-
+//  The corners of a rectangle or a triangle which is filled with a gradient.
 var gradientPoints = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
 
 var matrixStack = [];
@@ -697,12 +668,16 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
     //  How long the point of a join may be. A path can be given its own.
     var miterLimit = src.defaultMiterLimit;
 
-    //  The gradient which shapes are filled with, if there is one, and the
-    //  node which draws it. A gradient which has no length draws nothing.
+    //  The gradients which shapes are filled and stroked with, if there are
+    //  any, and the node which draws them. A gradient which has no length
+    //  draws nothing.
     var fillGradient = null;
     var fillNothing = false;
+    var fillStops = null;
+    var strokeGradient = null;
+    var strokeNothing = false;
+    var strokeStops = null;
     var gradientNode = null;
-    var gradientStops, gradientScale;
 
     var cmd;
     var end, points, halfStroke;
@@ -743,26 +718,30 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     {
                         // The four lines of `strokeRect` are drawn as one shape,
                         // so they don't overlap at the corners.
-                        calcMatrix.multiply(currentMatrix, renderMatrix);
+                        if (!strokeNothing)
+                        {
+                            calcMatrix.multiply(currentMatrix, renderMatrix);
 
-                        shapeNode.batchShape(
-                            currentContext,
-                            renderMatrix,
-                            1,
-                            shape.x,
-                            shape.y,
-                            shape.halfWidth,
-                            shape.halfHeight,
-                            lineWidth / 2,
-                            0, 0, 0, 0,
-                            strokeTint.TL,
-                            strokeTint.TR,
-                            strokeTint.BL,
-                            strokeTint.BR,
-                            lighting,
-                            1, 0,
-                            hardEdges
-                        );
+                            shapeNode.batchShape(
+                                currentContext,
+                                renderMatrix,
+                                1,
+                                shape.x,
+                                shape.y,
+                                shape.halfWidth,
+                                shape.halfHeight,
+                                lineWidth / 2,
+                                0, 0, 0, 0,
+                                strokeTint.TL,
+                                strokeTint.TR,
+                                strokeTint.BL,
+                                strokeTint.BR,
+                                lighting,
+                                1, 0,
+                                hardEdges,
+                                strokeGradient
+                            );
+                        }
 
                         // Leave the path as the fourth line, as it would have been.
                         cmdIndex += 24;
@@ -922,6 +901,11 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.STROKE_PATH:
             {
+                if (strokeNothing)
+                {
+                    break;
+                }
+
                 calcMatrix.multiply(currentMatrix, renderMatrix);
 
                 if (shape.type === SHAPE_ARC)
@@ -936,7 +920,7 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     {
                         if (shape.sweep !== 0 && shape.lineWidth > 0)
                         {
-                            BatchArc(shapeNode, currentContext, renderMatrix, 3, shape.lineWidth / 2, strokeTint, lighting, hardEdges);
+                            BatchArc(shapeNode, currentContext, renderMatrix, 3, shape.lineWidth / 2, strokeTint, lighting, hardEdges, strokeGradient);
                         }
                         break;
                     }
@@ -967,7 +951,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                             strokeTint.BR,
                             lighting,
                             1, 0,
-                            hardEdges
+                            hardEdges,
+                            strokeGradient
                         );
                     }
                     break;
@@ -1004,7 +989,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                                 lighting,
                                 x / lineLength,
                                 y / lineLength,
-                                hardEdges
+                                hardEdges,
+                                strokeGradient
                             );
                         }
                         continue;
@@ -1024,7 +1010,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                         pathDetailThreshold,
                         lighting,
                         hardEdges,
-                        miterLimit
+                        miterLimit,
+                        strokeGradient || undefined
                     );
                 }
                 break;
@@ -1052,6 +1039,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 strokeTint.TR = strokeTintColor;
                 strokeTint.BL = strokeTintColor;
                 strokeTint.BR = strokeTintColor;
+                strokeGradient = null;
+                strokeNothing = false;
                 break;
             }
 
@@ -1071,62 +1060,49 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.LINEAR_GRADIENT_FILL_STYLE:
             case Commands.RADIAL_GRADIENT_FILL_STYLE:
+            case Commands.LINEAR_GRADIENT_LINE_STYLE:
+            case Commands.RADIAL_GRADIENT_LINE_STYLE:
             {
-                x = commands[++cmdIndex];
-                y = commands[++cmdIndex];
+                var gradientForLine = (cmd === Commands.LINEAR_GRADIENT_LINE_STYLE || cmd === Commands.RADIAL_GRADIENT_LINE_STYLE);
 
-                var gradientA = commands[++cmdIndex];
-                var gradientB = commands[++cmdIndex];
+                if (gradientForLine)
+                {
+                    lineWidth = commands[++cmdIndex];
+                }
 
-                gradientStops = commands[++cmdIndex];
+                var gradientValues = (gradientForLine) ? strokeValues : fillValues;
+                var gradientTint = (gradientForLine) ? strokeTint : fillTint;
+
+                // A gradient with no length draws nothing, as in Canvas.
+                var gradientDrawn = SetGradientValues(
+                    gradientValues,
+                    (cmd === Commands.RADIAL_GRADIENT_FILL_STYLE || cmd === Commands.RADIAL_GRADIENT_LINE_STYLE),
+                    commands[++cmdIndex],
+                    commands[++cmdIndex],
+                    commands[++cmdIndex],
+                    commands[++cmdIndex]
+                );
+
+                var gradientStops = commands[++cmdIndex];
 
                 // The gradient is multiplied by white, with the alpha of this object.
-                fillTintColor = getTint(0xffffff, alpha);
-                fillTint.TL = fillTintColor;
-                fillTint.TR = fillTintColor;
-                fillTint.BL = fillTintColor;
-                fillTint.BR = fillTintColor;
+                var gradientTintColor = getTint(0xffffff, alpha);
+                gradientTint.TL = gradientTintColor;
+                gradientTint.TR = gradientTintColor;
+                gradientTint.BL = gradientTintColor;
+                gradientTint.BR = gradientTintColor;
 
-                fillGradient = gradientValues;
-                fillNothing = false;
-
-                if (cmd === Commands.LINEAR_GRADIENT_FILL_STYLE)
+                if (gradientForLine)
                 {
-                    // How far along the line a position is: 0 at the start
-                    // of the line and 1 at the end of it.
-                    gradientA -= x;
-                    gradientB -= y;
-                    gradientScale = gradientA * gradientA + gradientB * gradientB;
-
-                    fillGradient[0] = gradientA / gradientScale;
-                    fillGradient[1] = 0;
-                    fillGradient[2] = gradientB / gradientScale;
-                    fillGradient[3] = 0;
-                    fillGradient[4] = -(x * gradientA + y * gradientB) / gradientScale;
-                    fillGradient[5] = 0;
-                    fillGradient[6] = -1;
+                    strokeGradient = (gradientDrawn) ? gradientValues : null;
+                    strokeNothing = !gradientDrawn;
+                    strokeStops = gradientStops;
                 }
                 else
                 {
-                    // The way from the center to a position, in units
-                    // in which the two circles are 1 apart.
-                    gradientScale = gradientB - gradientA;
-
-                    fillGradient[0] = 1 / gradientScale;
-                    fillGradient[1] = 0;
-                    fillGradient[2] = 0;
-                    fillGradient[3] = 1 / gradientScale;
-                    fillGradient[4] = -x / gradientScale;
-                    fillGradient[5] = -y / gradientScale;
-                    fillGradient[6] = gradientA / gradientScale;
-                }
-
-                if (!(gradientScale > 0 && gradientScale < Infinity))
-                {
-                    // A gradient with no length draws nothing, as in Canvas.
-                    fillGradient = null;
-                    fillNothing = true;
-                    break;
+                    fillGradient = (gradientDrawn) ? gradientValues : null;
+                    fillNothing = !gradientDrawn;
+                    fillStops = gradientStops;
                 }
 
                 if (!gradientNode)
@@ -1136,7 +1112,18 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     gradientNode = (submitterNode.batchGradient) ? submitterNode : renderer.renderNodes.getNode('BatchHandlerShape');
                 }
 
-                fillGradient[7] = gradientNode.getGradientRow(currentContext, gradientStops);
+                // Find the row the colors of each gradient are in. Both are
+                // asked for, because a row which hasn't been asked for in
+                // a long time can be given to a new gradient.
+                if (fillGradient)
+                {
+                    fillGradient[7] = gradientNode.getGradientRow(currentContext, fillStops);
+                }
+
+                if (strokeGradient)
+                {
+                    strokeGradient[7] = gradientNode.getGradientRow(currentContext, strokeStops);
+                }
                 break;
             }
 
@@ -1165,6 +1152,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                 strokeTint.TR = getTint(commands[++cmdIndex], gradientLineAlpha);
                 strokeTint.BL = getTint(commands[++cmdIndex], gradientLineAlpha);
                 strokeTint.BR = getTint(commands[++cmdIndex], gradientLineAlpha);
+                strokeGradient = null;
+                strokeNothing = false;
                 break;
             }
 
@@ -1326,6 +1315,12 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
 
             case Commands.STROKE_TRIANGLE:
             {
+                if (strokeNothing)
+                {
+                    cmdIndex += 6;
+                    break;
+                }
+
                 calcMatrix.multiply(currentMatrix, renderMatrix);
 
                 trianglePath[0].x = commands[++cmdIndex];
@@ -1358,7 +1353,8 @@ var GraphicsWebGLRenderer = function (renderer, src, drawingContext, parentMatri
                     0,
                     lighting,
                     hardEdges,
-                    miterLimit
+                    miterLimit,
+                    strokeGradient || undefined
                 );
                 break;
             }

@@ -77,7 +77,7 @@ var GridCanvasRenderer = function (renderer, src, camera, parentMatrix)
             cellHeightB -= cellPadding * 2;
         }
 
-        if (showCells && src.fillAlpha > 0)
+        if (showCells && (src.fillGradient || src.fillAlpha > 0))
         {
             FillStyleCanvas(ctx, src);
 
@@ -151,9 +151,17 @@ var GridCanvasRenderer = function (renderer, src, camera, parentMatrix)
             }
         }
 
-        if (showOutline && src.strokeAlpha > 0)
+        if (showOutline && src.strokeGradient)
+        {
+            LineStyleCanvas(ctx, src);
+        }
+        else if (showOutline && src.strokeAlpha > 0)
         {
             LineStyleCanvas(ctx, src, src.strokeColor, src.strokeAlpha * alpha);
+        }
+
+        if (showOutline && (src.strokeGradient || src.strokeAlpha > 0))
+        {
 
             var start = src.strokeOutside ? 0 : 1;
 

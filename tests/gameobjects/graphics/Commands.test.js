@@ -120,9 +120,19 @@ describe('Commands', function ()
         expect(Commands.RADIAL_GRADIENT_FILL_STYLE).toBe(25);
     });
 
-    it('should export exactly 22 constants', function ()
+    it('should export LINEAR_GRADIENT_LINE_STYLE as 26', function ()
     {
-        expect(Object.keys(Commands).length).toBe(22);
+        expect(Commands.LINEAR_GRADIENT_LINE_STYLE).toBe(26);
+    });
+
+    it('should export RADIAL_GRADIENT_LINE_STYLE as 27', function ()
+    {
+        expect(Commands.RADIAL_GRADIENT_LINE_STYLE).toBe(27);
+    });
+
+    it('should export exactly 24 constants', function ()
+    {
+        expect(Object.keys(Commands).length).toBe(24);
     });
 
     it('should have all values as integers', function ()

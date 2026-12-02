@@ -165,4 +165,83 @@ describe('FillStyleCanvas', function ()
 
         expect(ctx.fillStyle).toBe('rgba(255,255,255,1)');
     });
+
+    function makeGradientContext ()
+    {
+        function makeGradient (type, args)
+        {
+            var gradient = { type: type, args: args, stops: [] };
+
+            gradient.addColorStop = function (offset, color)
+            {
+                gradient.stops.push([ offset, color ]);
+            };
+
+            return gradient;
+        }
+
+        return {
+            createLinearGradient: function () { return makeGradient('linear', Array.prototype.slice.call(arguments)); },
+            createRadialGradient: function () { return makeGradient('radial', Array.prototype.slice.call(arguments)); }
+        };
+    }
+
+    describe('with a gradient', function ()
+    {
+        var CreateGradient = require('../../../src/gameobjects/graphics/CreateGradient');
+
+        beforeEach(function ()
+        {
+            ctx = makeGradientContext();
+            src = { fillColor: 0x112233, fillAlpha: 1, _displayOriginX: 100, _displayOriginY: 50 };
+        });
+
+        it('should fill with a linear gradient, moved by the display origin', function ()
+        {
+            src.fillGradient = CreateGradient(false, 0, 10, 200, 20, [ 0xff0000, { color: 0x0000ff, alpha: 0.5 } ]);
+
+            FillStyleCanvas(ctx, src);
+
+            expect(ctx.fillStyle.type).toBe('linear');
+            expect(ctx.fillStyle.args).toEqual([ -100, -40, 100, -30 ]);
+            expect(ctx.fillStyle.stops).toEqual([ [ 0, 'rgba(255,0,0,1)' ], [ 1, 'rgba(0,0,255,0.5)' ] ]);
+        });
+
+        it('should fill with a radial gradient, whose radii are not moved', function ()
+        {
+            src.fillGradient = CreateGradient(true, 100, 50, 10, 120, [ 0xff0000, 0x0000ff ]);
+
+            FillStyleCanvas(ctx, src);
+
+            expect(ctx.fillStyle.type).toBe('radial');
+            expect(ctx.fillStyle.args).toEqual([ 0, 0, 10, 0, 0, 120 ]);
+        });
+
+        it('should move the gradient by the offset it is given, in place of the display origin', function ()
+        {
+            src.fillGradient = CreateGradient(false, 0, 0, 200, 0, [ 0xff0000, 0x0000ff ]);
+
+            FillStyleCanvas(ctx, src, undefined, undefined, 30, 40);
+
+            expect(ctx.fillStyle.args).toEqual([ -30, -40, 170, -40 ]);
+        });
+
+        it('should fill with the alternate color when it is given one', function ()
+        {
+            src.fillGradient = CreateGradient(false, 0, 0, 200, 0, [ 0xff0000, 0x0000ff ]);
+
+            FillStyleCanvas(ctx, src, 0x00ff00, 0.5);
+
+            expect(ctx.fillStyle).toBe('rgba(0,255,0,0.5)');
+        });
+
+        it('should fill with the color of the Shape when the gradient is null', function ()
+        {
+            src.fillGradient = null;
+
+            FillStyleCanvas(ctx, src);
+
+            expect(ctx.fillStyle).toBe('rgba(17,34,51,1)');
+        });
+    });
 });

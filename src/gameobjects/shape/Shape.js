@@ -8,6 +8,7 @@ var DefaultGraphicsNodes = require('../../renderer/webgl/renderNodes/defaults/De
 var DefaultGraphicsSDFNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultGraphicsSDFNodes');
 var Class = require('../../utils/Class');
 var Components = require('../components');
+var CreateGradient = require('../graphics/CreateGradient');
 var GameObject = require('../GameObject');
 var Line = require('../../geom/line/Line');
 
@@ -21,9 +22,13 @@ var Line = require('../../geom/line/Line');
  * class to create your own custom Shape types with their own geometry logic.
  *
  * Shape objects share the same render batch as the Graphics Game Object when rendering in WebGL.
- * They do not support gradients, path smoothing thresholds, or other advanced Graphics features.
+ * They do not support path smoothing thresholds, or other advanced Graphics features.
  * In return, they store precomputed internal geometry data which allows them to render more efficiently
  * than dynamically-constructed Graphics objects.
+ *
+ * A Shape can be filled and stroked with a gradient, as well as with a single color. See the
+ * `setFillLinearGradient`, `setFillRadialGradient`, `setStrokeLinearGradient` and
+ * `setStrokeRadialGradient` methods.
  *
  * @class Shape
  * @extends Phaser.GameObjects.GameObject
@@ -144,6 +149,36 @@ var Shape = new Class({
          * @since 3.13.0
          */
         this.strokeAlpha = 1;
+
+        /**
+         * The gradient this Shape is filled with, in place of `fillColor`
+         * and `fillAlpha`, or `null` if it is filled with a single color.
+         * Only used when `isFilled` is `true`.
+         *
+         * Set it with `setFillLinearGradient` or `setFillRadialGradient`,
+         * and clear it with `setFillStyle`, or by setting it to `null`.
+         *
+         * @name Phaser.GameObjects.Shape#fillGradient
+         * @type {?Phaser.Types.GameObjects.Graphics.Gradient}
+         * @default null
+         * @since 4.3.0
+         */
+        this.fillGradient = null;
+
+        /**
+         * The gradient this Shape is stroked with, in place of `strokeColor`
+         * and `strokeAlpha`, or `null` if it is stroked with a single color.
+         * Only used when `isStroked` is `true`.
+         *
+         * Set it with `setStrokeLinearGradient` or `setStrokeRadialGradient`,
+         * and clear it with `setStrokeStyle`, or by setting it to `null`.
+         *
+         * @name Phaser.GameObjects.Shape#strokeGradient
+         * @type {?Phaser.Types.GameObjects.Graphics.Gradient}
+         * @default null
+         * @since 4.3.0
+         */
+        this.strokeGradient = null;
 
         /**
          * The width of the stroke line for this Shape, in pixels.
@@ -326,6 +361,8 @@ var Shape = new Class({
      *
      * Note that some Shapes do not support fill colors, such as the Line shape.
      *
+     * If the Shape was filled with a gradient, this removes it.
+     *
      * This call can be chained.
      *
      * @method Phaser.GameObjects.Shape#setFillStyle
@@ -339,6 +376,8 @@ var Shape = new Class({
     setFillStyle: function (color, alpha)
     {
         if (alpha === undefined) { alpha = 1; }
+
+        this.fillGradient = null;
 
         if (color === undefined)
         {
@@ -361,6 +400,8 @@ var Shape = new Class({
      *
      * Note that some Shapes do not support being stroked, such as the Iso Box shape.
      *
+     * If the Shape was stroked with a gradient, this removes it.
+     *
      * This call can be chained.
      *
      * @method Phaser.GameObjects.Shape#setStrokeStyle
@@ -376,6 +417,8 @@ var Shape = new Class({
     {
         if (alpha === undefined) { alpha = 1; }
 
+        this.strokeGradient = null;
+
         if (lineWidth === undefined)
         {
             this.isStroked = false;
@@ -387,6 +430,205 @@ var Shape = new Class({
             this.strokeAlpha = alpha;
             this.isStroked = true;
         }
+
+        return this;
+    },
+
+    /**
+     * Fills this Shape with a linear gradient, in place of a single color.
+     *
+     * The gradient runs along the straight line from `x0`, `y0` to `x1`,
+     * `y1`, with its first color at the start of the line and its last at
+     * the end. The colors run in bands, square on to the line. Before the
+     * start of the line everything is the first color, and after the end
+     * of it everything is the last.
+     *
+     * The line is in the coordinates of this Shape, which are the ones its
+     * own points are in. For a Rectangle, an Ellipse, an Arc, a Star or a
+     * Grid, `0, 0` is the top-left of the Shape and `width, height` is the
+     * bottom-right, wherever its origin is. A Polygon, a Triangle, a Line
+     * and a Curve are given points of their own, and the gradient is in the
+     * same coordinates as those points. The gradient moves, turns and scales
+     * with the Shape. It doesn't change when the size of the Shape does, so
+     * call this method again after you change it.
+     *
+     * `stops` is the list of colors, in order. With nothing but colors in
+     * it, they are spaced evenly along the gradient:
+     *
+     * ```javascript
+     * const panel = this.add.rectangle(400, 300, 300, 200);
+     *
+     * // From the top of the Rectangle to the bottom of it
+     * panel.setFillLinearGradient(0, 0, 0, 200, [ 0x4cc9f0, 0x4361ee, 0x3a0ca3 ]);
+     * ```
+     *
+     * A stop can also be an object, with a `color`, an `alpha` and an
+     * `offset`, which is where it is along the gradient, from 0 to 1.
+     * All three are optional, and the two forms can be mixed. Two stops
+     * with the same offset make a hard edge. See the `fillLinearGradient`
+     * method of the Graphics Game Object for more about stops.
+     *
+     * The colors of the gradient have their own alpha, so `fillColor` and
+     * `fillAlpha` aren't used while the Shape has a gradient. The alpha of
+     * the Shape itself still applies.
+     *
+     * This works in both renderers. If the line has no length, the fill
+     * isn't drawn, as with the Canvas API. An Iso Box and an Iso Triangle
+     * are filled with the colors of their faces, and don't use a gradient.
+     * A Grid fills its cells with the gradient, which lies across the whole
+     * Grid, but not its alternate cells.
+     *
+     * To go back to a single color, call `setFillStyle`.
+     *
+     * @method Phaser.GameObjects.Shape#setFillLinearGradient
+     * @since 4.3.0
+     *
+     * @param {number} x0 - The x coordinate of the start of the gradient.
+     * @param {number} y0 - The y coordinate of the start of the gradient.
+     * @param {number} x1 - The x coordinate of the end of the gradient.
+     * @param {number} y1 - The y coordinate of the end of the gradient.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setFillLinearGradient: function (x0, y0, x1, y1, stops)
+    {
+        this.fillGradient = CreateGradient(false, x0, y0, x1, y1, stops);
+        this.isFilled = true;
+
+        return this;
+    },
+
+    /**
+     * Fills this Shape with a radial gradient, in place of a single color.
+     *
+     * The gradient runs outwards from a circle of `innerRadius` to a
+     * circle of `outerRadius`, both centered on `x`, `y`. Its first color
+     * is on the inner circle, and everything inside that is the first
+     * color. Its last color is on the outer circle, and everything outside
+     * that is the last color. An `innerRadius` of 0 starts the gradient at
+     * the center.
+     *
+     * ```javascript
+     * const ball = this.add.circle(400, 300, 80);
+     *
+     * // The center of the gradient is up and to the left of the middle
+     * // of the circle, which gives it the highlight of a ball
+     * ball.setFillRadialGradient(55, 50, 0, 110, [ 0xffffff, 0xff595e, 0x6a040f ]);
+     * ```
+     *
+     * The center and the radii are in the coordinates of this Shape.
+     * See `setFillLinearGradient` for what those are, for what `stops`
+     * can be, and for everything else about a gradient.
+     *
+     * If the two radii are the same, the fill isn't drawn, as with the
+     * Canvas API. If `innerRadius` is the larger, the two are swapped and
+     * the colors run the other way, so the first color is still on the
+     * circle of `innerRadius`.
+     *
+     * To go back to a single color, call `setFillStyle`.
+     *
+     * @method Phaser.GameObjects.Shape#setFillRadialGradient
+     * @since 4.3.0
+     *
+     * @param {number} x - The x coordinate of the center of the gradient.
+     * @param {number} y - The y coordinate of the center of the gradient.
+     * @param {number} innerRadius - The radius of the circle the gradient starts on.
+     * @param {number} outerRadius - The radius of the circle the gradient ends on.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order, from the inner circle to the outer one. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setFillRadialGradient: function (x, y, innerRadius, outerRadius, stops)
+    {
+        this.fillGradient = CreateGradient(true, x, y, innerRadius, outerRadius, stops);
+        this.isFilled = true;
+
+        return this;
+    },
+
+    /**
+     * Strokes this Shape with a linear gradient, in place of a single color.
+     *
+     * The gradient runs along the straight line from `x0`, `y0` to `x1`,
+     * `y1`, in the coordinates of this Shape, exactly as the one which
+     * `setFillLinearGradient` sets does. See that method for what the
+     * coordinates are, for what `stops` can be, and for everything else
+     * about a gradient.
+     *
+     * ```javascript
+     * const star = this.add.star(400, 300, 5, 60, 120);
+     *
+     * // From the left of the Star to the right of it
+     * star.setStrokeLinearGradient(8, 0, 0, 240, 0, [ 0x00ffff, 0xff00ff, 0xffff00 ]);
+     * ```
+     *
+     * The gradient doesn't follow the line. The line takes the color of
+     * the gradient at each place it passes through. `strokeColor` and
+     * `strokeAlpha` aren't used while the Shape has a gradient.
+     *
+     * This works in both renderers. If the line of the gradient has no
+     * length, the stroke isn't drawn, as with the Canvas API.
+     *
+     * To go back to a single color, call `setStrokeStyle`.
+     *
+     * @method Phaser.GameObjects.Shape#setStrokeLinearGradient
+     * @since 4.3.0
+     *
+     * @param {number} lineWidth - The width of line to stroke with.
+     * @param {number} x0 - The x coordinate of the start of the gradient.
+     * @param {number} y0 - The y coordinate of the start of the gradient.
+     * @param {number} x1 - The x coordinate of the end of the gradient.
+     * @param {number} y1 - The y coordinate of the end of the gradient.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setStrokeLinearGradient: function (lineWidth, x0, y0, x1, y1, stops)
+    {
+        this.lineWidth = lineWidth;
+        this.strokeGradient = CreateGradient(false, x0, y0, x1, y1, stops);
+        this.isStroked = true;
+
+        return this;
+    },
+
+    /**
+     * Strokes this Shape with a radial gradient, in place of a single color.
+     *
+     * The gradient runs outwards from a circle of `innerRadius` to a
+     * circle of `outerRadius`, both centered on `x`, `y`, in the
+     * coordinates of this Shape, exactly as the one which
+     * `setFillRadialGradient` sets does. See that method for the details,
+     * and `setFillLinearGradient` for what the coordinates are and what
+     * `stops` can be.
+     *
+     * The gradient doesn't follow the line. The line takes the color of
+     * the gradient at each place it passes through. `strokeColor` and
+     * `strokeAlpha` aren't used while the Shape has a gradient.
+     *
+     * This works in both renderers. If the two radii are the same, the
+     * stroke isn't drawn, as with the Canvas API.
+     *
+     * To go back to a single color, call `setStrokeStyle`.
+     *
+     * @method Phaser.GameObjects.Shape#setStrokeRadialGradient
+     * @since 4.3.0
+     *
+     * @param {number} lineWidth - The width of line to stroke with.
+     * @param {number} x - The x coordinate of the center of the gradient.
+     * @param {number} y - The y coordinate of the center of the gradient.
+     * @param {number} innerRadius - The radius of the circle the gradient starts on.
+     * @param {number} outerRadius - The radius of the circle the gradient ends on.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order, from the inner circle to the outer one. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object instance.
+     */
+    setStrokeRadialGradient: function (lineWidth, x, y, innerRadius, outerRadius, stops)
+    {
+        this.lineWidth = lineWidth;
+        this.strokeGradient = CreateGradient(true, x, y, innerRadius, outerRadius, stops);
+        this.isStroked = true;
 
         return this;
     },

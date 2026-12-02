@@ -584,7 +584,7 @@ var Graphics = new Class({
      * it, they are spaced evenly along the gradient:
      *
      * ```javascript
-     * graphics.fillLinearGradientStyle(100, 0, 500, 0, [ 0xff0000, 0xffff00, 0x00ff00 ]);
+     * graphics.fillLinearGradient(100, 0, 500, 0, [ 0xff0000, 0xffff00, 0x00ff00 ]);
      * graphics.fillRoundedRect(100, 100, 400, 200, 32);
      * ```
      *
@@ -594,7 +594,7 @@ var Graphics = new Class({
      * with the same offset make a hard edge:
      *
      * ```javascript
-     * graphics.fillLinearGradientStyle(0, 0, 0, 300, [
+     * graphics.fillLinearGradient(0, 0, 0, 300, [
      *     { color: 0x87ceeb },
      *     { color: 0xffffff, offset: 0.6 },
      *     { color: 0x2e8b57, offset: 0.6 },
@@ -612,7 +612,9 @@ var Graphics = new Class({
      * the length of the gradient. The colors are blended without being
      * multiplied by their alpha first, as the Canvas API does.
      *
-     * @method Phaser.GameObjects.Graphics#fillLinearGradientStyle
+     * To stroke with a gradient, see `lineLinearGradient`.
+     *
+     * @method Phaser.GameObjects.Graphics#fillLinearGradient
      * @since 4.3.0
      *
      * @param {number} x0 - The x coordinate of the start of the gradient.
@@ -623,7 +625,7 @@ var Graphics = new Class({
      *
      * @return {this} This Game Object.
      */
-    fillLinearGradientStyle: function (x0, y0, x1, y1, stops)
+    fillLinearGradient: function (x0, y0, x1, y1, stops)
     {
         this.commandBuffer.push(
             Commands.LINEAR_GRADIENT_FILL_STYLE,
@@ -647,13 +649,13 @@ var Graphics = new Class({
      * the center.
      *
      * ```javascript
-     * graphics.fillRadialGradientStyle(400, 300, 0, 120, [ 0xffffff, 0xffcc00, { color: 0xff6600, alpha: 0 } ]);
+     * graphics.fillRadialGradient(400, 300, 0, 120, [ 0xffffff, 0xffcc00, { color: 0xff6600, alpha: 0 } ]);
      * graphics.fillCircle(400, 300, 120);
      * ```
      *
      * The center and the radii are in the coordinates of this Graphics
      * object, and the gradient lies over the whole of it, as a linear one
-     * does. See `fillLinearGradientStyle` for that, and for what `stops`
+     * does. See `fillLinearGradient` for that, and for what `stops`
      * can be. The center doesn't have to be the middle of the shape which
      * is filled. Moved up and to the left of the middle of a circle, it
      * gives the circle the highlight of a ball.
@@ -664,7 +666,9 @@ var Graphics = new Class({
      * and the colors run the other way, so the first color is still on the
      * circle of `innerRadius`.
      *
-     * @method Phaser.GameObjects.Graphics#fillRadialGradientStyle
+     * To stroke with a gradient, see `lineRadialGradient`.
+     *
+     * @method Phaser.GameObjects.Graphics#fillRadialGradient
      * @since 4.3.0
      *
      * @param {number} x - The x coordinate of the center of the gradient.
@@ -675,7 +679,7 @@ var Graphics = new Class({
      *
      * @return {this} This Game Object.
      */
-    fillRadialGradientStyle: function (x, y, innerRadius, outerRadius, stops)
+    fillRadialGradient: function (x, y, innerRadius, outerRadius, stops)
     {
         innerRadius = Math.max(innerRadius, 0);
         outerRadius = Math.max(outerRadius, 0);
@@ -726,6 +730,119 @@ var Graphics = new Class({
         this.commandBuffer.push(
             Commands.GRADIENT_LINE_STYLE,
             lineWidth, alpha, topLeft, topRight, bottomLeft, bottomRight
+        );
+
+        this._lineWidth = lineWidth;
+
+        return this;
+    },
+
+    /**
+     * Sets a linear gradient as the line style. It is used to stroke all
+     * of the shapes and paths drawn after calling this method. To go back
+     * to a single color, call `lineStyle`.
+     *
+     * The gradient runs along the straight line from `x0`, `y0` to `x1`,
+     * `y1`, in the coordinates of this Graphics object, exactly as the one
+     * which `fillLinearGradient` sets does. See that method for how the
+     * gradient lies over the Graphics object, and for what `stops` can be.
+     *
+     * ```javascript
+     * graphics.lineLinearGradient(8, 100, 0, 500, 0, [ 0x00ffff, 0xff00ff, 0xffff00 ]);
+     * graphics.strokeRoundedRect(100, 100, 400, 200, 32);
+     * ```
+     *
+     * The gradient doesn't follow the path. A path which is stroked takes
+     * the color of the gradient at each place it passes through, so a line
+     * which runs along the gradient changes color from one end to the
+     * other, and a line which runs across it is one color.
+     *
+     * This works in both renderers, and with every shape and path which can
+     * be stroked. If the line of the gradient has no length, nothing is
+     * drawn, as with the Canvas API.
+     *
+     * @method Phaser.GameObjects.Graphics#lineLinearGradient
+     * @since 4.3.0
+     *
+     * @param {number} lineWidth - The stroke width.
+     * @param {number} x0 - The x coordinate of the start of the gradient.
+     * @param {number} y0 - The y coordinate of the start of the gradient.
+     * @param {number} x1 - The x coordinate of the end of the gradient.
+     * @param {number} y1 - The y coordinate of the end of the gradient.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object.
+     */
+    lineLinearGradient: function (lineWidth, x0, y0, x1, y1, stops)
+    {
+        this.commandBuffer.push(
+            Commands.LINEAR_GRADIENT_LINE_STYLE,
+            lineWidth,
+            x0, y0, x1, y1,
+            GetGradientStops(stops)
+        );
+
+        this._lineWidth = lineWidth;
+
+        return this;
+    },
+
+    /**
+     * Sets a radial gradient as the line style. It is used to stroke all
+     * of the shapes and paths drawn after calling this method. To go back
+     * to a single color, call `lineStyle`.
+     *
+     * The gradient runs outwards from a circle of `innerRadius` to a
+     * circle of `outerRadius`, both centered on `x`, `y`, in the
+     * coordinates of this Graphics object, exactly as the one which
+     * `fillRadialGradient` sets does. See that method for the details, and
+     * `fillLinearGradient` for what `stops` can be.
+     *
+     * ```javascript
+     * graphics.lineRadialGradient(4, 400, 300, 0, 250, [ 0xffffff, 0x00ffff, { color: 0x0000ff, alpha: 0 } ]);
+     *
+     * for (let i = 0; i < 24; i++)
+     * {
+     *     const angle = i / 24 * Math.PI * 2;
+     *
+     *     graphics.lineBetween(400, 300, 400 + Math.cos(angle) * 250, 300 + Math.sin(angle) * 250);
+     * }
+     * ```
+     *
+     * The gradient doesn't follow the path. A path which is stroked takes
+     * the color of the gradient at each place it passes through.
+     *
+     * This works in both renderers, and with every shape and path which can
+     * be stroked. If the two radii are the same, nothing is drawn, as with
+     * the Canvas API. If `innerRadius` is the larger, the two are swapped
+     * and the colors run the other way.
+     *
+     * @method Phaser.GameObjects.Graphics#lineRadialGradient
+     * @since 4.3.0
+     *
+     * @param {number} lineWidth - The stroke width.
+     * @param {number} x - The x coordinate of the center of the gradient.
+     * @param {number} y - The y coordinate of the center of the gradient.
+     * @param {number} innerRadius - The radius of the circle the gradient starts on.
+     * @param {number} outerRadius - The radius of the circle the gradient ends on.
+     * @param {Array.<(number|Phaser.Types.GameObjects.Graphics.GradientStop)>} stops - The colors of the gradient, in order, from the inner circle to the outer one. Each is either a color, or an object with a color, an alpha and an offset.
+     *
+     * @return {this} This Game Object.
+     */
+    lineRadialGradient: function (lineWidth, x, y, innerRadius, outerRadius, stops)
+    {
+        innerRadius = Math.max(innerRadius, 0);
+        outerRadius = Math.max(outerRadius, 0);
+
+        var reverse = (innerRadius > outerRadius);
+
+        this.commandBuffer.push(
+            Commands.RADIAL_GRADIENT_LINE_STYLE,
+            lineWidth,
+            x, y,
+            (reverse) ? outerRadius : innerRadius,
+            (reverse) ? innerRadius : outerRadius,
+            GetGradientStops(stops, reverse)
         );
 
         this._lineWidth = lineWidth;

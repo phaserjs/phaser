@@ -4,6 +4,7 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
+var GradientWebGL = require('./GradientWebGL');
 var Utils = require('../../renderer/webgl/Utils');
 
 //  The vertices and colors of the path being drawn.
@@ -13,8 +14,12 @@ var Utils = require('../../renderer/webgl/Utils');
 var vertices = [];
 var colors = [];
 
+//  Where each vertex is in the gradient the path is filled with.
+var coords = [];
+
 /**
  * Renders a filled path for the given Shape.
+ * If the Shape has a gradient to fill with, the path is filled with that.
  *
  * @method Phaser.GameObjects.Shape#FillPathWebGL
  * @since 3.13.0
@@ -33,8 +38,6 @@ var FillPathWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
     // This is very similar to the FillPath RenderNode, but it already
     // has access to the Earcut indexes, so it doesn't need to calculate them.
 
-    var fillTintColor = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
-
     var path = src.pathData;
     var pathIndexes = src.pathIndexes;
 
@@ -43,6 +46,45 @@ var FillPathWebGL = function (drawingContext, submitter, calcMatrix, src, alpha,
 
     var verticesIndex = 0;
     var colorsIndex = 0;
+
+    if (src.fillGradient)
+    {
+        var gradient = GradientWebGL(drawingContext, submitter, src.fillGradient, alpha, dx, dy);
+
+        if (!gradient)
+        {
+            return;
+        }
+
+        var values = gradient.values;
+
+        for (pathIndex = 0; pathIndex < length; pathIndex += 2)
+        {
+            pointX = path[pathIndex] - dx;
+            pointY = path[pathIndex + 1] - dy;
+
+            coords[verticesIndex] = values[0] * pointX + values[2] * pointY + values[4];
+            coords[verticesIndex + 1] = values[1] * pointX + values[3] * pointY + values[5];
+
+            vertices[verticesIndex++] = calcMatrix.getX(pointX, pointY);
+            vertices[verticesIndex++] = calcMatrix.getY(pointX, pointY);
+        }
+
+        gradient.node.batchGradient(
+            drawingContext,
+            pathIndexes,
+            vertices,
+            coords,
+            values[6],
+            values[7],
+            gradient.tint,
+            src.lighting
+        );
+
+        return;
+    }
+
+    var fillTintColor = Utils.getTintAppendFloatAlpha(src.fillColor, src.fillAlpha * alpha);
 
     for (pathIndex = 0; pathIndex < length; pathIndex += 2)
     {
