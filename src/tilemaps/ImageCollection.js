@@ -154,12 +154,14 @@ var ImageCollection = new Class({
      * @param {string} image - The key of the image in the Image Collection and in the cache.
      * @param {number} width - The width of the image in the Image Collection.
      * @param {number} height - The height of the image in the Image Collection.
+     * @param {?object} [properties] - The tile properties of the image, as defined in Tiled.
+     * @param {?object} [data] - The tile data of the image, such as its collision group, as defined in Tiled.
      *
      * @return {Phaser.Tilemaps.ImageCollection} This ImageCollection object.
      */
-    addImage: function (gid, image, width, height)
+    addImage: function (gid, image, width, height, properties, data)
     {
-        this.images.push({ gid: gid, image: image, width: width, height: height });
+        this.images.push({ gid: gid, image: image, width: width, height: height, properties: properties, data: data });
         this.total++;
 
         return this;

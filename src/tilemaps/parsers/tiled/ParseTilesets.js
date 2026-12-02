@@ -189,7 +189,41 @@ var ParseTilesets = function (json)
                 var gid = set.firstgid + tileId;
                 var width = tile.imagewidth;
                 var height = tile.imageheight;
-                newCollection.addImage(gid, image, width, height);
+
+                //  Convert the tile properties and collision group, as for a Tileset, so they can be
+                //  given to the Tileset that is created for this image
+                var imageProps = null;
+                var imageData = null;
+
+                if (tile.properties)
+                {
+                    imageProps = {};
+
+                    tile.properties.forEach(function (propData)
+                    {
+                        imageProps[propData['name']] = propData['value'];
+                    });
+                }
+
+                if (tile.objectgroup)
+                {
+                    imageData = { objectgroup: tile.objectgroup };
+
+                    if (tile.objectgroup.objects)
+                    {
+                        imageData.objectgroup.objects = tile.objectgroup.objects.map(function (obj)
+                        {
+                            return ParseObject(obj);
+                        });
+                    }
+                }
+
+                if (tile.type)
+                {
+                    (imageData || (imageData = {})).type = tile.type;
+                }
+
+                newCollection.addImage(gid, image, width, height, imageProps, imageData);
 
                 maxId = Math.max(tileId, maxId);
             }

@@ -645,4 +645,40 @@ describe('Phaser.Tilemaps.Parsers.Tiled.ParseTilesets', function ()
 
         expect(sheet.lastgid).toBe(49);
     });
+
+    it('should keep the properties, collision group and type of image collection tiles', function ()
+    {
+        var json = {
+            version: 1.10,
+            tilesets: [
+                makeCollectionTilesetJSON({
+                    firstgid: 1,
+                    tiles: [
+                        {
+                            id: 0,
+                            image: 'block.png',
+                            imagewidth: 95,
+                            imageheight: 95,
+                            type: 'wall',
+                            properties: [ { name: 'collides', type: 'bool', value: true } ],
+                            objectgroup: {
+                                type: 'objectgroup',
+                                objects: [ { id: 1, x: 0, y: 0, width: 95, height: 95, rotation: 0, visible: true } ]
+                            }
+                        },
+                        { id: 1, image: 'plain.png', imagewidth: 32, imageheight: 32 }
+                    ]
+                })
+            ]
+        };
+
+        var images = ParseTilesets(json).imageCollections[0].images;
+
+        expect(images[0].properties).toEqual({ collides: true });
+        expect(images[0].data.type).toBe('wall');
+        expect(images[0].data.objectgroup.objects).toHaveLength(1);
+        expect(images[0].data.objectgroup.objects[0].width).toBe(95);
+        expect(images[1].properties).toBeNull();
+        expect(images[1].data).toBeNull();
+    });
 });

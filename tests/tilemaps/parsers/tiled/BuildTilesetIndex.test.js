@@ -309,4 +309,28 @@ describe('Phaser.Tilemaps.Parsers.Tiled.BuildTilesetIndex', function ()
         expect(result[10]).toBeDefined();
         expect(result[10][2]).toBe(0);
     });
+
+    it('should give the tile properties and data of an image collection image to its Tileset', function ()
+    {
+        var objectgroup = { objects: [ { x: 0, y: 0, width: 95, height: 95 } ] };
+
+        var collection = {
+            images: [
+                { image: 'block.png', gid: 5, width: 95, height: 95, properties: { collides: true }, data: { objectgroup: objectgroup } },
+                { image: 'plain.png', gid: 6, width: 32, height: 32 }
+            ]
+        };
+
+        var mapData = makeMapData([], [ collection ]);
+
+        BuildTilesetIndex(mapData);
+
+        var block = mapData.tilesets[0];
+        var plain = mapData.tilesets[1];
+
+        expect(block.getTileProperties(5)).toEqual({ collides: true });
+        expect(block.getTileCollisionGroup(5)).toBe(objectgroup);
+        expect(plain.getTileProperties(6)).toBeUndefined();
+        expect(plain.getTileCollisionGroup(6)).toBeNull();
+    });
 });

@@ -40,7 +40,11 @@ var BuildTilesetIndex = function (mapData)
                 y: image.height - mapData.tileHeight
             };
             
-            set = new Tileset(image.image, image.gid, image.width, image.height, 0, 0, undefined, undefined, offset);
+            //  The tile properties and data of the image belong to the first, and only, tile of its Tileset
+            var tileProperties = (image.properties) ? { 0: image.properties } : undefined;
+            var tileData = (image.data) ? { 0: image.data } : undefined;
+
+            set = new Tileset(image.image, image.gid, image.width, image.height, 0, 0, tileProperties, tileData, offset);
 
             set.updateTileData(image.width, image.height);
 
