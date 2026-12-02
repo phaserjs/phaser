@@ -521,25 +521,102 @@ describe('CameraManager', function ()
         it('should remove a single camera and return 1', function ()
         {
             var cam = createMockCamera();
+            var keep = createMockCamera();
             manager.cameras.push(cam);
+            manager.cameras.push(keep);
 
             var total = manager.remove(cam);
 
             expect(total).toBe(1);
-            expect(manager.cameras.length).toBe(0);
+            expect(manager.cameras).toEqual([ keep ]);
         });
 
         it('should remove an array of cameras and return the count', function ()
         {
             var cam1 = createMockCamera();
             var cam2 = createMockCamera();
+            var keep = createMockCamera();
             manager.cameras.push(cam1);
             manager.cameras.push(cam2);
+            manager.cameras.push(keep);
 
             var total = manager.remove([ cam1, cam2 ]);
 
             expect(total).toBe(2);
-            expect(manager.cameras.length).toBe(0);
+            expect(manager.cameras).toEqual([ keep ]);
+        });
+
+        it('should throw an error when removing the last camera', function ()
+        {
+            var cam = createMockCamera();
+            manager.cameras.push(cam);
+            manager.main = cam;
+
+            expect(function () { manager.remove(cam); }).toThrow('Cannot remove the last Camera');
+            expect(manager.cameras).toEqual([ cam ]);
+            expect(manager.main).toBe(cam);
+            expect(cam.destroy).not.toHaveBeenCalled();
+        });
+
+        it('should throw an error, and remove no cameras, when removing every camera in an array', function ()
+        {
+            var cam1 = createMockCamera();
+            var cam2 = createMockCamera();
+            manager.cameras.push(cam1);
+            manager.cameras.push(cam2);
+
+            expect(function () { manager.remove([ cam1, cam2 ]); }).toThrow('Cannot remove the last Camera');
+            expect(manager.cameras).toEqual([ cam1, cam2 ]);
+            expect(cam1.destroy).not.toHaveBeenCalled();
+            expect(cam2.destroy).not.toHaveBeenCalled();
+        });
+
+        it('should not throw when the same camera is given twice and another camera remains', function ()
+        {
+            var cam = createMockCamera();
+            var keep = createMockCamera();
+            manager.cameras.push(cam);
+            manager.cameras.push(keep);
+
+            var total = manager.remove([ cam, cam ]);
+
+            expect(total).toBe(1);
+            expect(manager.cameras).toEqual([ keep ]);
+        });
+
+        it('should not throw when the camera manager has no cameras', function ()
+        {
+            var cam = createMockCamera();
+
+            expect(manager.remove(cam)).toBe(0);
+        });
+
+        it('should make the first remaining camera the main camera when the main camera is removed', function ()
+        {
+            var cam1 = createMockCamera();
+            var cam2 = createMockCamera();
+            var cam3 = createMockCamera();
+            manager.cameras.push(cam1);
+            manager.cameras.push(cam2);
+            manager.cameras.push(cam3);
+            manager.main = cam2;
+
+            manager.remove(cam2);
+
+            expect(manager.main).toBe(cam1);
+        });
+
+        it('should not change main when another camera is removed', function ()
+        {
+            var cam1 = createMockCamera();
+            var cam2 = createMockCamera();
+            manager.cameras.push(cam1);
+            manager.cameras.push(cam2);
+            manager.main = cam2;
+
+            manager.remove(cam1);
+
+            expect(manager.main).toBe(cam2);
         });
 
         it('should return 0 when camera is not in the manager', function ()
@@ -558,6 +635,7 @@ describe('CameraManager', function ()
         {
             var cam = createMockCamera();
             manager.cameras.push(cam);
+            manager.cameras.push(createMockCamera());
 
             manager.remove(cam);
 
@@ -568,6 +646,7 @@ describe('CameraManager', function ()
         {
             var cam = createMockCamera();
             manager.cameras.push(cam);
+            manager.cameras.push(createMockCamera());
 
             manager.remove(cam, false);
 
@@ -579,6 +658,7 @@ describe('CameraManager', function ()
             var cam = createMockCamera();
             cam.renderList = [ {}, {}, {} ];
             manager.cameras.push(cam);
+            manager.cameras.push(createMockCamera());
 
             manager.remove(cam, false);
 

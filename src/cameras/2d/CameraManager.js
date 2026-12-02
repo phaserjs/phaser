@@ -523,6 +523,10 @@ var CameraManager = new Class({
      * If found in the Camera Manager it will be immediately removed from the local cameras array.
      * If also currently the 'main' camera, 'main' will be reset to be camera 0.
      *
+     * A Scene must always have at least one Camera, so an Error is thrown if removing the given
+     * Cameras would leave this Camera Manager with none, and no Cameras are removed. To replace
+     * the last Camera, add the new Camera first, then remove the old one.
+     *
      * The removed Cameras are automatically destroyed if the `runDestroy` argument is `true`, which is the default.
      * If you wish to re-use the cameras then set this to `false`, but know that they will retain their references
      * and internal data until destroyed or re-added to a Camera Manager.
@@ -534,6 +538,8 @@ var CameraManager = new Class({
      * @param {boolean} [runDestroy=true] - Automatically call `Camera.destroy` on each Camera removed from this Camera Manager.
      *
      * @return {number} The total number of Cameras removed.
+     *
+     * @throws {Error} If removing the given Cameras would leave this Camera Manager with no Cameras.
      */
     remove: function (camera, runDestroy)
     {
@@ -544,10 +550,27 @@ var CameraManager = new Class({
             camera = [ camera ];
         }
 
+        var i;
         var total = 0;
         var cameras = this.cameras;
 
-        for (var i = 0; i < camera.length; i++)
+        //  A Scene must always have at least one Camera, so count the Cameras that would remain
+        var remaining = 0;
+
+        for (i = 0; i < cameras.length; i++)
+        {
+            if (camera.indexOf(cameras[i]) === -1)
+            {
+                remaining++;
+            }
+        }
+
+        if (cameras.length > 0 && remaining === 0)
+        {
+            throw new Error('CameraManager.remove: Cannot remove the last Camera from a Scene.');
+        }
+
+        for (i = 0; i < camera.length; i++)
         {
             var index = cameras.indexOf(camera[i]);
 
@@ -568,7 +591,8 @@ var CameraManager = new Class({
             }
         }
 
-        if (!this.main && cameras[0])
+        //  If the main camera was removed, the first remaining camera becomes the main camera
+        if (cameras.length > 0 && cameras.indexOf(this.main) === -1)
         {
             this.main = cameras[0];
         }
