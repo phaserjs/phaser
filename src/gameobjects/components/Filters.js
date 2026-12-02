@@ -347,6 +347,24 @@ if (typeof WEBGL_RENDERER)
             }
 
             var filterCamera = gameObject.filterCamera;
+            var filterScrollX = filterCamera.scrollX;
+            var filterScrollY = filterCamera.scrollY;
+
+            if (filtersFocusContext && gameObject.scrollFactorX !== undefined)
+            {
+                // The filter camera scrolls as the camera does, but the object
+                // is drawn with a scrollFactor of 1, below. So take away the
+                // part of the scroll the object doesn't follow.
+                // This comes before the parent transform, as it does when
+                // the object is drawn without filters.
+                // It is the scroll of the filter camera which changes, and not
+                // just its matrix, because whatever is drawn inside this object
+                // reads the scroll: a child with a scroll factor of its own,
+                // or one with filters, which focuses on this filter camera.
+                filterCamera.scrollX -= camera.scrollX * (1 - gameObject.scrollFactorX);
+                filterCamera.scrollY -= camera.scrollY * (1 - gameObject.scrollFactorY);
+            }
+
             filterCamera.preRender();
 
             // Set the camera roundPixels property to reflect desired rounding.
@@ -358,21 +376,6 @@ if (typeof WEBGL_RENDERER)
                 (gameObject.rotation % (Math.PI * 2) === 0) &&
                 (gameObject.scaleX === 1, gameObject.scaleY === 1)
             );
-
-            if (filtersFocusContext && gameObject.scrollFactorX !== undefined)
-            {
-                // The filter camera scrolls as the camera does, but the object
-                // is drawn with a scrollFactor of 1, below. So move the filter
-                // camera by the part of the scroll the object doesn't follow.
-                // This comes before the parent transform, as it does when
-                // the object is drawn without filters.
-                var filterMatrix = filterCamera.matrix.matrix;
-                var factorX = camera.scrollX * (1 - gameObject.scrollFactorX);
-                var factorY = camera.scrollY * (1 - gameObject.scrollFactorY);
-
-                filterMatrix[4] += filterMatrix[0] * factorX + filterMatrix[2] * factorY;
-                filterMatrix[5] += filterMatrix[1] * factorX + filterMatrix[3] * factorY;
-            }
 
             if (filtersAutoFocus && filtersFocusContext)
             {
@@ -472,6 +475,10 @@ if (typeof WEBGL_RENDERER)
 
             // Restore camera roundPixels.
             filterCamera.roundPixels = filterCameraRoundPixels;
+
+            // Restore the scroll of the filter camera.
+            filterCamera.scrollX = filterScrollX;
+            filterCamera.scrollY = filterScrollY;
 
             // Add the game object's filter camera's render list
             // to the drawingContext's render list.
