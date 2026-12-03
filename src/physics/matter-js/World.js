@@ -2036,36 +2036,21 @@ var World = new Class({
                 }
             }
 
+            var vertices = part.vertices;
+            var vertLength = vertices.length;
+            var j;
+
             if (circleRadius)
             {
                 graphics.arc(part.position.x, part.position.y, circleRadius, 0, 2 * Math.PI);
             }
             else
             {
-                var vertices = part.vertices;
-                var vertLength = vertices.length;
-
                 graphics.moveTo(vertices[0].x, vertices[0].y);
 
-                for (var j = 1; j < vertLength; j++)
+                for (j = 1; j < vertLength; j++)
                 {
-                    var vert = vertices[j];
-
-                    if (!vertices[j - 1].isInternal || showInternalEdges)
-                    {
-                        graphics.lineTo(vert.x, vert.y);
-                    }
-                    else
-                    {
-                        graphics.moveTo(vert.x, vert.y);
-                    }
-
-                    if (j < vertLength && vert.isInternal && !showInternalEdges)
-                    {
-                        var nextIndex = (j + 1) % vertLength;
-
-                        graphics.moveTo(vertices[nextIndex].x, vertices[nextIndex].y);
-                    }
+                    graphics.lineTo(vertices[j].x, vertices[j].y);
                 }
 
                 graphics.closePath();
@@ -2078,6 +2063,55 @@ var World = new Class({
 
             if (lineColor !== null)
             {
+                //  An edge shared with another part of a compound body is internal, and is
+                //  flagged on the vertex it starts from. Find the first one, if there is any.
+                var firstInternal = -1;
+
+                if (!circleRadius && !showInternalEdges)
+                {
+                    for (j = 0; j < vertLength; j++)
+                    {
+                        if (vertices[j].isInternal)
+                        {
+                            firstInternal = j;
+                            break;
+                        }
+                    }
+                }
+
+                if (firstInternal !== -1)
+                {
+                    //  Stroke only the external edges. Starting after an internal edge means
+                    //  that each run of external edges is drawn as one line.
+                    graphics.beginPath();
+
+                    var inRun = false;
+
+                    for (j = 1; j <= vertLength; j++)
+                    {
+                        var index = (firstInternal + j) % vertLength;
+                        var vertex = vertices[index];
+
+                        if (vertex.isInternal)
+                        {
+                            inRun = false;
+
+                            continue;
+                        }
+
+                        var next = vertices[(index + 1) % vertLength];
+
+                        if (!inRun)
+                        {
+                            graphics.moveTo(vertex.x, vertex.y);
+
+                            inRun = true;
+                        }
+
+                        graphics.lineTo(next.x, next.y);
+                    }
+                }
+
                 graphics.strokePath();
             }
         }
