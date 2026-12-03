@@ -7,22 +7,18 @@
 var MathSmoothStep = require('../math/SmoothStep');
 
 /**
- * Takes an array of Game Objects and distributes values across the specified property using
- * smoothstep interpolation. Each item in the array is assigned a smoothstep-interpolated value
- * based on its position, creating a smooth ease-in/ease-out transition across the items.
+ * Takes an array of Game Objects and sets the given property of each one to a value from the
+ * smoothstep function, `Phaser.Math.SmoothStep`, based on its position in the array.
  *
- * Smoothstep is a sigmoid-like interpolation and clamping function.
+ * The values are between 0 and 1, not between `min` and `max`. `min` and `max` are the left
+ * and right edges of the smoothstep, which returns 0 for an input at or below `min`, 1 for an
+ * input at or above `max`, and eases between 0 and 1 in between.
  *
- * The function depends on three parameters, the input x, the "left edge"
- * and the "right edge", with the left edge being assumed smaller than the right edge.
- *
- * The function receives a real number x as an argument and returns 0 if x is less than
- * or equal to the left edge, 1 if x is greater than or equal to the right edge, and smoothly
- * interpolates, using a Hermite polynomial, between 0 and 1 otherwise. The slope of the
- * smoothstep function is zero at both edges.
- *
- * This is convenient for creating a sequence of transitions using smoothstep to interpolate
- * each segment as an alternative to using more sophisticated or expensive interpolation techniques.
+ * The input for each Game Object is `index * step`, where `step` is `Math.abs(max - min) / items.length`.
+ * The inputs start at 0, not at `min`, so every Game Object whose input is at or below `min` is given 0,
+ * and the last Game Object is given less than 1. To give the Game Objects values from 0 to just below 1,
+ * use a `min` of 0. To spread values between two numbers, multiply the results, or use
+ * `Phaser.Actions.Spread`.
  *
  * @function Phaser.Actions.SmoothStep
  * @since 3.0.0
@@ -30,7 +26,7 @@ var MathSmoothStep = require('../math/SmoothStep');
  * @generic {Phaser.GameObjects.GameObject[]} G - [items,$return]
  *
  * @param {(array|Phaser.GameObjects.GameObject[])} items - An array of Game Objects. The contents of this array are updated by this Action.
- * @param {string} property - The property of the Game Object to interpolate.
+ * @param {string} property - The property of the Game Object to set, or to increment if `inc` is `true`.
  * @param {number} min - The left edge of the smoothstep. This value should be smaller than `max`.
  * @param {number} max - The right edge of the smoothstep. This value should be larger than `min`.
  * @param {boolean} [inc=false] - Should the property value be incremented (`true`) or set (`false`)?
