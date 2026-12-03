@@ -8,7 +8,7 @@ var Class = require('../../utils/Class');
 
 /**
  * @typedef {object} BaseShaderConfig
- * @property {string} name - The name of the shader program, used as a key.
+ * @property {string} name - The name of the shader program, used as its key. Shaders with the same name but different source are given keys of their own, so the name doesn't need to be unique.
  * @property {string} vertexShader - The vertex shader source code.
  * @property {string} fragmentShader - The fragment shader source code.
  */
@@ -55,6 +55,30 @@ var ShaderProgramFactory = new Class({
          * @since 4.0.0
          */
         this.programs = {};
+
+        /**
+         * The base shaders seen by `getBaseKey`, in a map of base shader
+         * names. Each name maps to an array of the base shaders with that name,
+         * as objects holding their `vertexShader` and `fragmentShader` source,
+         * and the `key` they are cached under.
+         *
+         * @name Phaser.Renderer.WebGL.ShaderProgramFactory#_baseShaders
+         * @type {Map.<string, object[]>}
+         * @private
+         * @since 4.3.0
+         */
+        this._baseShaders = new Map();
+
+        /**
+         * The keys given to base shaders by `getBaseKey`, so that no two
+         * base shaders are given the same key.
+         *
+         * @name Phaser.Renderer.WebGL.ShaderProgramFactory#_baseKeys
+         * @type {Set.<string>}
+         * @private
+         * @since 4.3.0
+         */
+        this._baseKeys = new Set();
     },
 
     /**
@@ -99,11 +123,76 @@ var ShaderProgramFactory = new Class({
     },
 
     /**
+     * Returns the key of a base shader, which starts the key of every
+     * shader program made from it.
+     *
+     * The first base shader with a given name is keyed by its name.
+     * A base shader with the same name, but a different vertex or fragment
+     * source, is given a key of its own, made by adding a number to the name,
+     * such as `ShaderQuad_1`. This means that each one compiles its own shader
+     * program, rather than drawing with the program of the first one.
+     * For example, every Shader Game Object created without a name has
+     * the name `ShaderQuad`.
+     *
+     * @method Phaser.Renderer.WebGL.ShaderProgramFactory#getBaseKey
+     * @since 4.3.0
+     * @param {BaseShaderConfig} base - The base shader configuration.
+     * @return {string} The key of the base shader.
+     */
+    getBaseKey: function (base)
+    {
+        var name = base.name;
+        var vertexShader = base.vertexShader;
+        var fragmentShader = base.fragmentShader;
+
+        var shaders = this._baseShaders.get(name);
+
+        if (!shaders)
+        {
+            shaders = [];
+
+            this._baseShaders.set(name, shaders);
+        }
+
+        for (var i = 0; i < shaders.length; i++)
+        {
+            var shader = shaders[i];
+
+            if (shader.vertexShader === vertexShader && shader.fragmentShader === fragmentShader)
+            {
+                return shader.key;
+            }
+        }
+
+        //  Find a key that no other base shader has, starting with the name itself
+        var baseKeys = this._baseKeys;
+        var key = name;
+        var count = Math.max(1, shaders.length);
+
+        while (baseKeys.has(key))
+        {
+            key = name + '_' + count;
+
+            count++;
+        }
+
+        baseKeys.add(key);
+
+        shaders.push({
+            vertexShader: vertexShader,
+            fragmentShader: fragmentShader,
+            key: key
+        });
+
+        return key;
+    },
+
+    /**
      * Returns a unique key for a shader program based on the given configuration settings.
      *
      * The key is made up of the following components:
      *
-     * - The key of the base shader program.
+     * - The key of the base shader program, from `getBaseKey`.
      * - The key of each shader addition, in addition order.
      * - The key of each enabled shader feature, sorted alphabetically.
      *
@@ -116,7 +205,7 @@ var ShaderProgramFactory = new Class({
      */
     getKey: function (base, additions, features)
     {
-        var key = base.name;
+        var key = this.getBaseKey(base);
 
         if (additions && additions.length > 0)
         {

@@ -25,7 +25,7 @@ create ()
     const { width, height } = this.scale;
 
     this.add.shader({
-        name: 'Rainbow', // Unique per GLSL source: programs are cached by name
+        name: 'Rainbow',
         fragmentSource: `
             #pragma phaserTemplate(shaderName)
             precision mediump float;
@@ -61,7 +61,7 @@ Each Shader ends the current batch and is a draw call of its own. Each active fi
 
 ## Shader Game Object
 
-`this.add.shader(config, x, y, width, height, textures)`. The defaults are 0, 0, 128, 128, origin 0.5. `config` can be a shader cache key, which becomes `{ fragmentKey: key }` with no `name`, so prefer `{ name: key, fragmentKey: key }` (see Gotchas).
+`this.add.shader(config, x, y, width, height, textures)`. The defaults are 0, 0, 128, 128, origin 0.5. `config` can be a shader cache key, which becomes `{ fragmentKey: key }`.
 
 | Config key (`ShaderQuadConfig`) | Meaning |
 | --- | --- |
@@ -340,7 +340,6 @@ The full tables are in [v3-to-v4-migration](../v3-to-v4-migration/SKILL.md).
 
 ## Gotchas
 
-- **Programs are cached game-wide by name.** Shaders with different GLSL and the same `name` all draw with whichever compiled first. `this.add.shader('key')` and configs without a `name` are all `'ShaderQuad'`.
 - **Unknown uniforms are ignored silently**: typos, and uniforms the compiler removed because they're unused. For a uniform array, set `'uName[0]'` to a flat array.
 - **Colors are premultiplied.** Textures sample premultiplied and the NORMAL blend is `ONE, ONE_MINUS_SRC_ALPHA`. Output `vec4(rgb * a, a)`.
 - **`gl_FragCoord` is flipped** in framebuffers (filters, render to texture) compared with the canvas. Use `outTexCoord`.

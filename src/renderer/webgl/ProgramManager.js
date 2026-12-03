@@ -120,6 +120,8 @@ var ProgramManager = new Class({
             suite: null,
             key: '',
             baseName: '',
+            vertexShader: '',
+            fragmentShader: '',
             additions: [],
             names: [],
             disabled: [],
@@ -162,6 +164,8 @@ var ProgramManager = new Class({
         if (
             lastSuite &&
             last.baseName === config.base.name &&
+            last.vertexShader === config.base.vertexShader &&
+            last.fragmentShader === config.base.fragmentShader &&
             last.additions.length === additions.length &&
             last.features.length === features.length &&
             this.programs[last.key] === lastSuite
@@ -236,6 +240,8 @@ var ProgramManager = new Class({
         {
             last.key = key;
             last.baseName = config.base.name;
+            last.vertexShader = config.base.vertexShader;
+            last.fragmentShader = config.base.fragmentShader;
             last.additions.length = additions.length;
             last.names.length = additions.length;
             last.disabled.length = additions.length;

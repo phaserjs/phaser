@@ -647,18 +647,27 @@ describe('ProgramManager', function ()
             {
                 created = [];
 
+                var factory = new ShaderProgramFactory({});
+
+                factory.getShaderProgram = function (base, additions, features)
+                {
+                    var key = factory.getKey(base, additions, features);
+                    var program = factory.programs[key];
+
+                    if (!program)
+                    {
+                        program = { compiling: false, key: key };
+
+                        factory.programs[key] = program;
+
+                        created.push(program);
+                    }
+
+                    return program;
+                };
+
                 var r = {
-                    shaderProgramFactory: {
-                        getKey: ShaderProgramFactory.prototype.getKey,
-                        getShaderProgram: function (base, additions, features)
-                        {
-                            var program = { compiling: false, key: ShaderProgramFactory.prototype.getKey(base, additions, features) };
-
-                            created.push(program);
-
-                            return program;
-                        }
-                    },
+                    shaderProgramFactory: factory,
                     createVAO: function () { return {}; }
                 };
 
@@ -761,6 +770,37 @@ describe('ProgramManager', function ()
 
                 expect(m.getCurrentProgramSuite()).toBe(first);
                 expect(spy).not.toHaveBeenCalled();
+            });
+
+            it('should return a new suite when the base shader source changes but its name does not', function ()
+            {
+                var first = m.getCurrentProgramSuite();
+
+                m.setBaseShader('Base', 'vs', 'other fs');
+
+                var second = m.getCurrentProgramSuite();
+
+                expect(second).not.toBe(first);
+                expect(first.program.key).toBe('Base');
+                expect(second.program.key).toBe('Base_1');
+
+                m.setBaseShader('Base', 'vs', 'fs');
+
+                expect(m.getCurrentProgramSuite()).toBe(first);
+                expect(created.length).toBe(2);
+            });
+
+            it('should give two managers with the same base name but different source their own programs', function ()
+            {
+                var other = new ProgramManager(m.renderer, [], null);
+
+                other.setBaseShader('Base', 'vs', 'other fs');
+
+                var mine = m.getCurrentProgramSuite();
+                var theirs = other.getCurrentProgramSuite();
+
+                expect(theirs.program).not.toBe(mine.program);
+                expect(theirs.program.key).toBe('Base_1');
             });
         });
     });

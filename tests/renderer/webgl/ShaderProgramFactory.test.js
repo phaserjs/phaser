@@ -128,6 +128,67 @@ describe('ShaderProgramFactory', function ()
             var key = factory.getKey(base, additions);
             expect(key).toBe('base_');
         });
+
+        it('should give a base shader with the same name but different source its own key', function ()
+        {
+            var baseA = { name: 'base', vertexShader: 'vs', fragmentShader: 'fsA' };
+            var baseB = { name: 'base', vertexShader: 'vs', fragmentShader: 'fsB' };
+            var additions = [ { name: 'addA', additions: {} } ];
+
+            expect(factory.getKey(baseA, additions, [ 'featureA' ])).toBe('base__addA__featureA');
+            expect(factory.getKey(baseB, additions, [ 'featureA' ])).toBe('base_1__addA__featureA');
+        });
+    });
+
+    describe('getBaseKey', function ()
+    {
+        it('should return the name for the first base shader with that name', function ()
+        {
+            var base = { name: 'ShaderQuad', vertexShader: 'vs', fragmentShader: 'fs' };
+            expect(factory.getBaseKey(base)).toBe('ShaderQuad');
+        });
+
+        it('should return the same key for the same name and source', function ()
+        {
+            var baseA = { name: 'ShaderQuad', vertexShader: 'vs', fragmentShader: 'fs' };
+            var baseB = { name: 'ShaderQuad', vertexShader: 'vs', fragmentShader: 'fs' };
+            expect(factory.getBaseKey(baseA)).toBe('ShaderQuad');
+            expect(factory.getBaseKey(baseB)).toBe('ShaderQuad');
+            expect(factory.getBaseKey(baseA)).toBe('ShaderQuad');
+        });
+
+        it('should add a number to the name for each different fragment or vertex source', function ()
+        {
+            var base = { name: 'ShaderQuad', vertexShader: 'vs', fragmentShader: 'fs' };
+            var otherFragment = { name: 'ShaderQuad', vertexShader: 'vs', fragmentShader: 'fs2' };
+            var otherVertex = { name: 'ShaderQuad', vertexShader: 'vs2', fragmentShader: 'fs' };
+
+            expect(factory.getBaseKey(base)).toBe('ShaderQuad');
+            expect(factory.getBaseKey(otherFragment)).toBe('ShaderQuad_1');
+            expect(factory.getBaseKey(otherVertex)).toBe('ShaderQuad_2');
+
+            //  Each keeps its key
+            expect(factory.getBaseKey(otherFragment)).toBe('ShaderQuad_1');
+            expect(factory.getBaseKey(base)).toBe('ShaderQuad');
+        });
+
+        it('should not give a base shader a key already given to another', function ()
+        {
+            var base = { name: 'Fire', vertexShader: 'vs', fragmentShader: 'fs' };
+            var variant = { name: 'Fire', vertexShader: 'vs', fragmentShader: 'fs2' };
+            var named = { name: 'Fire_1', vertexShader: 'vs', fragmentShader: 'fs3' };
+
+            factory.getBaseKey(base);
+
+            expect(factory.getBaseKey(variant)).toBe('Fire_1');
+            expect(factory.getBaseKey(named)).toBe('Fire_1_1');
+        });
+
+        it('should not be confused by names that are Object properties', function ()
+        {
+            var base = { name: 'constructor', vertexShader: 'vs', fragmentShader: 'fs' };
+            expect(factory.getBaseKey(base)).toBe('constructor');
+        });
     });
 
     describe('getShaderProgram', function ()
@@ -177,6 +238,35 @@ describe('ShaderProgramFactory', function ()
             var programA = factory.getShaderProgram(baseA);
             var programB = factory.getShaderProgram(baseB);
             expect(programA).not.toBe(programB);
+        });
+
+        it('should compile a program for each source when base shaders share a name', function ()
+        {
+            //  Such as two Shader Game Objects made from different shader cache keys, with no name
+            var baseA = { name: 'ShaderQuad', vertexShader: 'void main(){}', fragmentShader: 'void main(){ red(); }' };
+            var baseB = { name: 'ShaderQuad', vertexShader: 'void main(){}', fragmentShader: 'void main(){ blue(); }' };
+
+            var programA = factory.getShaderProgram(baseA);
+            var programB = factory.getShaderProgram(baseB);
+
+            expect(programA).not.toBe(programB);
+            expect(programA.fragmentSource).toContain('red()');
+            expect(programB.fragmentSource).toContain('blue()');
+
+            expect(factory.getShaderProgram(baseA)).toBe(programA);
+            expect(factory.getShaderProgram(baseB)).toBe(programB);
+        });
+
+        it('should name each program after its own key', function ()
+        {
+            var baseA = { name: 'ShaderQuad', vertexShader: '#pragma phaserTemplate(shaderName)\nvoid main(){}', fragmentShader: '#pragma phaserTemplate(shaderName)\nA' };
+            var baseB = { name: 'ShaderQuad', vertexShader: '#pragma phaserTemplate(shaderName)\nvoid main(){}', fragmentShader: '#pragma phaserTemplate(shaderName)\nB' };
+
+            factory.getShaderProgram(baseA);
+
+            var programB = factory.getShaderProgram(baseB);
+
+            expect(programB.fragmentSource).toContain('#define SHADER_NAME ShaderQuad_1__FRAGMENT');
         });
     });
 
