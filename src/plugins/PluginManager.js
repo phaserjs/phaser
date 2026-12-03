@@ -113,6 +113,21 @@ var PluginManager = new Class({
          */
         this._pendingScene = [];
 
+        /**
+         * The entries this Plugin Manager added to the Plugin Cache, by plugin key, when it installed
+         * a global plugin.
+         *
+         * The Plugin Cache is shared by every game on the page, so a new game can install a plugin
+         * under a key that another game used, such as when a page is hot-reloaded. This lets each
+         * Plugin Manager remove only the entries it added, and only if no other game has replaced them.
+         *
+         * @name Phaser.Plugins.PluginManager#_customEntries
+         * @private
+         * @type {Object.<string, object>}
+         * @since 4.3.0
+         */
+        this._customEntries = {};
+
         if (game.isBooted)
         {
             this.boot();
@@ -417,6 +432,10 @@ var PluginManager = new Class({
      * The same plugin can be installed multiple times into the Plugin Manager by simply giving each
      * instance its own unique key.
      *
+     * The Plugin Cache is shared by every game on the page. If another game installed a plugin under
+     * the same key, such as a game that is being destroyed as the page is hot-reloaded, this plugin
+     * replaces it in the cache. The plugins that game is already running are not changed.
+     *
      * @method Phaser.Plugins.PluginManager#install
      * @since 3.8.0
      *
@@ -440,7 +459,7 @@ var PluginManager = new Class({
             return null;
         }
 
-        if (PluginCache.hasCustom(key))
+        if (this.ownsCustomPlugin(key))
         {
             console.warn('Plugin key in use: ' + key);
             return null;
@@ -460,6 +479,8 @@ var PluginManager = new Class({
             //  Add it to the plugin store
             PluginCache.registerCustom(key, plugin, mapping, data);
 
+            this._customEntries[key] = PluginCache.getCustom(key);
+
             if (start)
             {
                 return this.start(key);
@@ -467,6 +488,28 @@ var PluginManager = new Class({
         }
 
         return null;
+    },
+
+    /**
+     * Checks if the entry in the Plugin Cache for the given global plugin key was added by
+     * this Plugin Manager, and hasn't been replaced by another game since.
+     *
+     * @method Phaser.Plugins.PluginManager#ownsCustomPlugin
+     * @private
+     * @since 4.3.0
+     *
+     * @param {string} key - The unique plugin key.
+     *
+     * @return {boolean} `true` if this Plugin Manager added the entry for the key, otherwise `false`.
+     */
+    ownsCustomPlugin: function (key)
+    {
+        if (!this._customEntries.hasOwnProperty(key))
+        {
+            return false;
+        }
+
+        return (PluginCache.getCustom(key) === this._customEntries[key]);
     },
 
     /**
@@ -702,6 +745,9 @@ var PluginManager = new Class({
     /**
      * Removes a global plugin from the Plugin Manager and Plugin Cache.
      *
+     * The plugin is only removed from the Plugin Cache if this Plugin Manager installed it,
+     * and another game hasn't since installed a plugin under the same key.
+     *
      * It is up to you to remove all references to this plugin that you may hold within your game code.
      *
      * @method Phaser.Plugins.PluginManager#removeGlobalPlugin
@@ -718,7 +764,12 @@ var PluginManager = new Class({
             Remove(this.plugins, entry);
         }
 
-        PluginCache.removeCustom(key);
+        if (this.ownsCustomPlugin(key))
+        {
+            PluginCache.removeCustom(key);
+        }
+
+        delete this._customEntries[key];
     },
 
     /**
@@ -866,7 +917,9 @@ var PluginManager = new Class({
      * Destroys this Plugin Manager and all associated plugins.
      * It will iterate all plugins found and call their `destroy` methods.
      *
-     * The PluginCache will remove all custom plugins.
+     * The global plugins this Plugin Manager installed are removed from the Plugin Cache,
+     * unless another game has since installed a plugin under the same key, such as a new game
+     * made as the page is hot-reloaded.
      *
      * @method Phaser.Plugins.PluginManager#destroy
      * @since 3.8.0
@@ -878,7 +931,15 @@ var PluginManager = new Class({
             this.plugins[i].plugin.destroy();
         }
 
-        PluginCache.destroyCustomPlugins();
+        for (var key in this._customEntries)
+        {
+            if (this.ownsCustomPlugin(key))
+            {
+                PluginCache.removeCustom(key);
+            }
+        }
+
+        this._customEntries = {};
 
         if (this.game.noReturn)
         {

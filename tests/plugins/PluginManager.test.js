@@ -374,15 +374,22 @@ describe('PluginManager', function ()
             expect(manager._pendingGlobal[0].data).toBe(data);
         });
 
-        it('should warn and return null when plugin key is already in use', function ()
+        it('should warn and return null when this Plugin Manager already installed the plugin key', function ()
         {
             var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
-            vi.spyOn(PluginCache, 'hasCustom').mockReturnValue(true);
 
-            var result = manager.install('existingKey', createMockPluginClass());
+            mockGame.isBooted = true;
+            manager = new PluginManager(mockGame);
 
-            expect(warnSpy).toHaveBeenCalled();
+            manager.install('existingKey', createMockPluginClass(), true);
+
+            var result = manager.install('existingKey', createMockPluginClass(), true);
+
+            expect(warnSpy).toHaveBeenCalledWith('Plugin key in use: existingKey');
             expect(result).toBeNull();
+            expect(manager.plugins.length).toBe(1);
+
+            manager.destroy();
         });
 
         it('should return null when game is not booted even if start is true', function ()
@@ -466,13 +473,27 @@ describe('PluginManager', function ()
             expect(manager.plugins.length).toBe(0);
         });
 
-        it('should call PluginCache.removeCustom with the key', function ()
+        it('should remove the key from the PluginCache if this Plugin Manager installed it', function ()
+        {
+            mockGame.isBooted = true;
+            manager = new PluginManager(mockGame);
+
+            manager.install('someKey', createMockPluginClass());
+
+            expect(PluginCache.hasCustom('someKey')).toBe(true);
+
+            manager.removeGlobalPlugin('someKey');
+
+            expect(PluginCache.hasCustom('someKey')).toBe(false);
+        });
+
+        it('should not remove the key from the PluginCache if another game installed it', function ()
         {
             var removeCustomSpy = vi.spyOn(PluginCache, 'removeCustom').mockImplementation(function () {});
 
             manager.removeGlobalPlugin('someKey');
 
-            expect(removeCustomSpy).toHaveBeenCalledWith('someKey');
+            expect(removeCustomSpy).not.toHaveBeenCalled();
         });
 
         it('should not throw when the key does not exist', function ()
@@ -1065,13 +1086,33 @@ describe('PluginManager', function ()
             expect(manager.scenePlugins).toEqual([]);
         });
 
-        it('should call PluginCache.destroyCustomPlugins', function ()
+        it('should remove the global plugins it installed from the PluginCache', function ()
         {
-            var destroySpy = vi.spyOn(PluginCache, 'destroyCustomPlugins').mockImplementation(function () {});
+            mockGame.isBooted = true;
+            manager = new PluginManager(mockGame);
+
+            manager.install('pluginA', createMockPluginClass(), true);
+            manager.install('pluginB', createMockPluginClass());
 
             manager.destroy();
 
-            expect(destroySpy).toHaveBeenCalled();
+            expect(PluginCache.hasCustom('pluginA')).toBe(false);
+            expect(PluginCache.hasCustom('pluginB')).toBe(false);
+            expect(manager._customEntries).toEqual({});
+        });
+
+        it('should not remove the custom plugins of other games from the PluginCache', function ()
+        {
+            var destroySpy = vi.spyOn(PluginCache, 'destroyCustomPlugins');
+
+            PluginCache.registerCustom('otherGamePlugin', createMockPluginClass(), null, null);
+
+            manager.destroy();
+
+            expect(destroySpy).not.toHaveBeenCalled();
+            expect(PluginCache.hasCustom('otherGamePlugin')).toBe(true);
+
+            PluginCache.removeCustom('otherGamePlugin');
         });
 
         it('should call PluginCache.destroyCorePlugins when game.noReturn is true', function ()
@@ -1096,6 +1137,97 @@ describe('PluginManager', function ()
             manager.destroy();
 
             expect(coreDestroySpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('with more than one game on the page', function ()
+    {
+        var managerA;
+        var managerB;
+
+        function createBootedManager ()
+        {
+            var game = createMockGame();
+
+            game.isBooted = true;
+
+            return new PluginManager(game);
+        }
+
+        beforeEach(function ()
+        {
+            managerA = createBootedManager();
+            managerB = createBootedManager();
+        });
+
+        afterEach(function ()
+        {
+            PluginCache.removeCustom('CounterPlugin');
+        });
+
+        it('should install a global plugin in a new game made before the old game is destroyed', function ()
+        {
+            //  As happens when a page is hot-reloaded.
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            var OldPlugin = createMockPluginClass();
+            var NewPlugin = createMockPluginClass();
+
+            managerA.install('CounterPlugin', OldPlugin, true, 'counter');
+
+            var plugin = managerB.install('CounterPlugin', NewPlugin, true, 'counter');
+
+            expect(warnSpy).not.toHaveBeenCalled();
+            expect(plugin).toBeInstanceOf(NewPlugin);
+            expect(managerB.get('CounterPlugin')).toBe(plugin);
+            expect(managerB.plugins[0].mapping).toBe('counter');
+            expect(managerA.get('CounterPlugin')).toBeInstanceOf(OldPlugin);
+        });
+
+        it('should keep the plugin of the new game in the PluginCache when the old game is destroyed', function ()
+        {
+            var NewPlugin = createMockPluginClass();
+
+            managerA.install('CounterPlugin', createMockPluginClass(), true, 'counter');
+            managerB.install('CounterPlugin', NewPlugin, true, 'counter');
+
+            managerA.destroy();
+
+            expect(PluginCache.getCustomClass('CounterPlugin')).toBe(NewPlugin);
+            expect(managerB.get('CounterPlugin')).toBeInstanceOf(NewPlugin);
+
+            //  It can still be started under another key, which reads the PluginCache.
+            expect(managerB.start('CounterPlugin', 'SecondCounter')).toBeInstanceOf(NewPlugin);
+        });
+
+        it('should remove the plugin from the PluginCache when the last game using it is destroyed', function ()
+        {
+            managerA.install('CounterPlugin', createMockPluginClass(), true);
+            managerB.install('CounterPlugin', createMockPluginClass(), true);
+
+            managerA.destroy();
+
+            expect(PluginCache.hasCustom('CounterPlugin')).toBe(true);
+
+            managerB.destroy();
+
+            expect(PluginCache.hasCustom('CounterPlugin')).toBe(false);
+        });
+
+        it('should let two running games each start their own instance of a shared plugin', function ()
+        {
+            var Plugin = createMockPluginClass();
+
+            managerA.install('CounterPlugin', Plugin);
+            managerB.install('CounterPlugin', Plugin);
+
+            var pluginA = managerA.get('CounterPlugin');
+            var pluginB = managerB.get('CounterPlugin');
+
+            expect(pluginA).toBeInstanceOf(Plugin);
+            expect(pluginB).toBeInstanceOf(Plugin);
+            expect(pluginA).not.toBe(pluginB);
+            expect(pluginA.pluginManager).toBe(managerA);
+            expect(pluginB.pluginManager).toBe(managerB);
         });
     });
 });
