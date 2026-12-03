@@ -124,6 +124,21 @@ var AnimationManager = new Class({
          */
         this.name = 'AnimationManager';
 
+        /**
+         * The Animation States of the Game Objects in this game, so that they can be stopped
+         * when an Animation they are playing is removed from this Animation Manager.
+         *
+         * Each Animation State adds itself when it is created and removes itself when it is destroyed.
+         * This is a Set, rather than a listener per Animation State, so that destroying a large
+         * number of Game Objects stays fast.
+         *
+         * @name Phaser.Animations.AnimationManager#_animationStates
+         * @type {Set.<Phaser.Animations.AnimationState>}
+         * @private
+         * @since 4.3.0
+         */
+        this._animationStates = new Set();
+
         game.events.once(GameEvents.BOOT, this.boot, this);
     },
 
@@ -972,7 +987,8 @@ var AnimationManager = new Class({
      * Removes an Animation from this Animation Manager, based on the given key.
      *
      * This is a global action. Once an Animation has been removed, no Game Objects
-     * can carry on using it.
+     * can carry on using it. Any Game Object playing it is stopped and set to its first frame,
+     * then the `REMOVE_ANIMATION` event is emitted.
      *
      * @method Phaser.Animations.AnimationManager#remove
      * @fires Phaser.Animations.Events#REMOVE_ANIMATION
@@ -988,6 +1004,11 @@ var AnimationManager = new Class({
 
         if (anim)
         {
+            this._animationStates.forEach(function (state)
+            {
+                state.globalRemove(key, anim);
+            });
+
             this.emit(Events.REMOVE_ANIMATION, key, anim);
 
             this.anims.delete(key);
@@ -1070,6 +1091,7 @@ var AnimationManager = new Class({
     {
         this.anims.clear();
         this.mixes.clear();
+        this._animationStates.clear();
 
         this.textureManager = null;
 

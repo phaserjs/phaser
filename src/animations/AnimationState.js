@@ -65,7 +65,7 @@ var AnimationState = new Class({
          */
         this.animationManager = parent.scene.sys.anims;
 
-        this.animationManager.on(Events.REMOVE_ANIMATION, this.globalRemove, this);
+        this.animationManager._animationStates.add(this);
 
         /**
          * A reference to the Texture Manager.
@@ -1232,6 +1232,10 @@ var AnimationState = new Class({
     /**
      * Handle the removal of an animation from the Animation Manager.
      *
+     * This is called by the Animation Manager when an Animation is removed from it.
+     * If this Animation State is playing that Animation, it is stopped and set to
+     * the first frame of the Animation.
+     *
      * @method Phaser.Animations.AnimationState#globalRemove
      * @since 3.50.0
      *
@@ -1968,7 +1972,10 @@ var AnimationState = new Class({
      */
     destroy: function ()
     {
-        this.animationManager.off(Events.REMOVE_ANIMATION, this.globalRemove, this);
+        if (this.animationManager)
+        {
+            this.animationManager._animationStates.delete(this);
+        }
 
         if (this.anims)
         {

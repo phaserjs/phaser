@@ -396,6 +396,119 @@ describe('AnimationManager', function ()
             manager.remove('idle');
             expect(manager.getMix('idle', 'run')).toBe(0);
         });
+
+        it('should call globalRemove on every animation state, before emitting REMOVE_ANIMATION', function ()
+        {
+            var anim = createMockAnim('run');
+            var calls = [];
+            var stateA = { globalRemove: function (key, a) { calls.push([ 'A', key, a ]); } };
+            var stateB = { globalRemove: function (key, a) { calls.push([ 'B', key, a ]); } };
+
+            manager._animationStates.add(stateA);
+            manager._animationStates.add(stateB);
+            manager.anims.set('run', anim);
+
+            manager.on('remove', function () { calls.push([ 'event' ]); });
+            manager.remove('run');
+
+            expect(calls).toEqual([ [ 'A', 'run', anim ], [ 'B', 'run', anim ], [ 'event' ] ]);
+        });
+
+        it('should not call globalRemove when the key does not exist', function ()
+        {
+            var called = false;
+
+            manager._animationStates.add({ globalRemove: function () { called = true; } });
+            manager.remove('ghost');
+
+            expect(called).toBe(false);
+        });
+
+        it('should skip an animation state destroyed by another one as the animation is removed', function ()
+        {
+            var called = false;
+            var stateB = { globalRemove: function () { called = true; } };
+            var stateA = { globalRemove: function () { manager._animationStates.delete(stateB); } };
+
+            manager._animationStates.add(stateA);
+            manager._animationStates.add(stateB);
+            manager.anims.set('run', createMockAnim('run'));
+            manager.remove('run');
+
+            expect(called).toBe(false);
+        });
+    });
+
+    describe('animation states', function ()
+    {
+        var AnimationState = require('../../src/animations/AnimationState');
+
+        function createState ()
+        {
+            return new AnimationState({ scene: { sys: { anims: manager } } });
+        }
+
+        it('should start with an empty set of animation states', function ()
+        {
+            expect(manager._animationStates.size).toBe(0);
+        });
+
+        it('should hold each animation state until it is destroyed, without adding listeners', function ()
+        {
+            var states = [];
+
+            for (var i = 0; i < 100; i++)
+            {
+                states.push(createState());
+            }
+
+            expect(manager._animationStates.size).toBe(100);
+            expect(manager.listenerCount('remove')).toBe(0);
+
+            for (i = 0; i < 100; i++)
+            {
+                states[i].destroy();
+            }
+
+            expect(manager._animationStates.size).toBe(0);
+        });
+
+        it('should stop an animation state playing an animation when it is removed', function ()
+        {
+            var anim = createMockAnim('run');
+            var firstFrame = { index: 1 };
+
+            anim.frames.push(firstFrame);
+            manager.anims.set('run', anim);
+
+            var playing = createState();
+            var other = createState();
+
+            playing.isPlaying = true;
+            playing.currentAnim = anim;
+            playing.stop = vi.fn();
+            playing.setCurrentFrame = vi.fn();
+
+            other.isPlaying = true;
+            other.currentAnim = createMockAnim('walk');
+            other.stop = vi.fn();
+
+            manager.remove('run');
+
+            expect(playing.stop).toHaveBeenCalledTimes(1);
+            expect(playing.setCurrentFrame).toHaveBeenCalledWith(firstFrame);
+            expect(other.stop).not.toHaveBeenCalled();
+        });
+
+        it('should clear the animation states when destroyed', function ()
+        {
+            createState();
+            createState();
+
+            manager.destroy();
+
+            expect(manager._animationStates.size).toBe(0);
+        });
     });
 
     // -------------------------------------------------------------------------

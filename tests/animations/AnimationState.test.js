@@ -61,6 +61,7 @@ function createMockAnimationManager ()
     return {
         textureManager: {},
         globalTimeScale: 1,
+        _animationStates: new Set(),
         on: function () {},
         off: function () {},
         get: function () { return null; },
@@ -170,22 +171,30 @@ describe('AnimationState', function ()
             expect(state.animationManager).toBe(manager);
         });
 
-        it('should register globalRemove listener on the animation manager', function ()
+        it('should add itself to the animation states of the animation manager', function ()
         {
             var manager = createMockAnimationManager();
-            var calledWith = null;
-
-            manager.on = function (event, cb, ctx)
-            {
-                calledWith = { event: event, cb: cb, ctx: ctx };
-            };
-
             var parent = createMockParent(manager);
             var state = new AnimationState(parent);
 
-            expect(calledWith).not.toBeNull();
-            expect(calledWith.cb).toBe(state.globalRemove);
-            expect(calledWith.ctx).toBe(state);
+            expect(manager._animationStates.has(state)).toBe(true);
+        });
+
+        it('should not add a listener to the animation manager', function ()
+        {
+            var manager = createMockAnimationManager();
+            var called = false;
+
+            manager.on = function ()
+            {
+                called = true;
+            };
+
+            var parent = createMockParent(manager);
+
+            new AnimationState(parent);
+
+            expect(called).toBe(false);
         });
     });
 
@@ -2107,6 +2116,27 @@ describe('AnimationState', function ()
 
     describe('destroy', function ()
     {
+        it('should remove itself from the animation states of the animation manager', function ()
+        {
+            var manager = createMockAnimationManager();
+            var state = new AnimationState(createMockParent(manager));
+            var other = new AnimationState(createMockParent(manager));
+
+            state.destroy();
+
+            expect(manager._animationStates.has(state)).toBe(false);
+            expect(manager._animationStates.has(other)).toBe(true);
+        });
+
+        it('should not throw if called twice', function ()
+        {
+            var state = createAnimationState();
+
+            state.destroy();
+
+            expect(function () { state.destroy(); }).not.toThrow();
+        });
+
         it('should null out animationManager', function ()
         {
             var state = createAnimationState();
@@ -2177,24 +2207,6 @@ describe('AnimationState', function ()
             state.destroy();
 
             expect(clearCalled).toBe(true);
-        });
-
-        it('should unregister the globalRemove listener', function ()
-        {
-            var manager = createMockAnimationManager();
-            var parent = createMockParent(manager);
-            var offCalledWith = null;
-
-            manager.off = function (event, cb, ctx)
-            {
-                offCalledWith = { event: event, cb: cb, ctx: ctx };
-            };
-
-            var state = new AnimationState(parent);
-
-            state.destroy();
-
-            expect(offCalledWith).not.toBeNull();
         });
     });
 
