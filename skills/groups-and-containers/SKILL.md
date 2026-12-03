@@ -1,420 +1,219 @@
 ---
 name: groups-and-containers
-description: "Use this skill when using Groups or Containers in Phaser 4. Covers organizing game objects, object pooling, batch operations, and nested transforms with Containers. Triggers on: Group, Container, object pool, getFirstDead, children."
+description: "Phaser 4 Groups, Containers and Layers: this.add.group (object pools with get, classType, maxSize, runChildUpdate, createMultiple, batch setters), this.add.container (children that move, rotate, scale and fade together, setSize for input, list order) and this.add.layer (render order buckets sorted by depth, with alpha, blend mode and filters). Use when pooling bullets or enemies, spawning many of the same object, building a HUD, a button, a health bar or other composite UI, moving a group of objects as one, or controlling what draws on top. Corrects v3 habits: Group has no setScale (use Phaser.Actions.SetScale), get() reuses a member without activating it, a Container ignores child depth, a Layer can't go in a Container, Layer is a real Game Object. Triggers on: Group, Container, Layer, object pool, bullet pool, get, getFirstDead, killAndHide, runChildUpdate, children, render order, draw order, HUD container."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Groups and Containers
-> Logical grouping (Group), visual grouping with transform inheritance (Container), render-layer grouping (Layer), object pooling, and when to use each in Phaser 4.
+# Groups, Containers and Layers
 
-**Key source paths:** `src/gameobjects/group/`, `src/gameobjects/container/`, `src/gameobjects/layer/`
-**Related skills:** ../sprites-and-images/SKILL.md, ../physics-arcade/SKILL.md
+Three ways to collect Game Objects. A Group is a list with pooling. A Container is a parent with a transform. A Layer is a bucket that sets draw order.
 
-## Quick Start
+Source: `src/gameobjects/group/Group.js`, `src/gameobjects/group/typedefs/`, `src/gameobjects/container/Container.js`, `src/gameobjects/layer/Layer.js`, `src/actions/`. Related: [physics-arcade](../physics-arcade/SKILL.md) (physics groups), [actions-and-utilities](../actions-and-utilities/SKILL.md), [cameras](../cameras/SKILL.md) (HUD cameras), [input-keyboard-mouse-touch](../input-keyboard-mouse-touch/SKILL.md).
+
+## Quick start
 
 ```js
-// In a Scene's create() method:
+// Group: a pool of up to 30 bullets
+const bullets = this.add.group({ defaultKey: 'bullet', maxSize: 30 });
 
-// --- Group: logical collection, no transform, great for pooling ---
-const enemies = this.add.group();
-enemies.create(100, 200, 'enemy');       // creates Sprite at (100,200)
-enemies.create(300, 200, 'enemy');
+// Container: a heart and a label which move together
+const lives = this.add.container(20, 20, [
+    this.add.image(0, 0, 'heart'),
+    this.add.text(24, -10, 'x3')
+]);
 
-// --- Container: visual parent with inherited transform ---
-const hud = this.add.container(10, 10);
-const icon = this.add.image(0, 0, 'heart');
-const label = this.add.text(20, 0, 'x3');
-hud.add([icon, label]);                  // children move/scale/rotate with hud
-
-// --- Layer: render-ordering bucket, no position/scale ---
-const bgLayer = this.add.layer();
-const fgLayer = this.add.layer();
-bgLayer.add(this.add.image(400, 300, 'sky'));
-fgLayer.add(this.add.sprite(400, 300, 'player'));
+// Layers: everything in `ui` draws above everything in `world`
+const world = this.add.layer();
+const ui = this.add.layer();
+world.add(this.add.image(0, 0, 'sky').setOrigin(0));
+ui.add(lives);
 ```
 
-## Core Concepts
+| | Group | Container | Layer |
+| --- | --- | --- | --- |
+| Drawn | No: its members are drawn by the Scene, one by one | Yes, it draws its children | Yes, it draws its children |
+| Position, rotation, scale | No | Yes, children inherit them | No |
+| Alpha, visible, blend mode | Batch setters on the members | Yes, for all children | Yes, for all children |
+| Child draw order | Not a draw order | List order. Child depth is ignored | Sorted by depth |
+| Object in more than one | Yes | No, by default | No |
+| Pooling and `runChildUpdate` | Yes | No | No |
+| Input | On members | Yes, after `setSize` | No |
 
-### Group vs Container vs Layer
-
-| Feature | Group | Container | Layer |
-|---|---|---|---|
-| **Purpose** | Logical collection / pool | Visual parent with transform | Render-order bucket |
-| **On display list** | No (children are) | Yes (renders children) | Yes (renders children) |
-| **Position/rotation/scale** | No | Yes (children inherit) | No |
-| **Children storage** | `children` (Set) | `list` (Array) | List (Structs.List) |
-| **Physics** | Via physics.add.group() | Limited (offsets if not at 0,0) | No |
-| **Input** | No (children can) | Yes (needs hit area shape) | No |
-| **Object pooling** | Yes (getFirstDead, kill) | No | No |
-| **Masks** | No | Yes (not per-child in Canvas) | Yes |
-| **Alpha/blend/visible** | No (batch via setVisible) | Yes | Yes |
-| **Nesting** | N/A | Container in Container | Cannot go in Container |
-| **Extends** | EventEmitter | GameObject | List |
-| **Factory** | `this.add.group()` | `this.add.container(x, y)` | `this.add.layer()` |
-
-### When to Use Each
-
-**Group:** Managing collections of similar objects (enemies, bullets, coins), object pooling with active/inactive lifecycle, physics group collisions. No shared visual transform. Members can belong to multiple Groups simultaneously.
-
-**Container:** Children inherit position, rotation, scale, alpha. Composite UI elements (health bars, inventory slots), moving/rotating clusters as one unit, nested transforms. By default exclusive -- a child can only belong to one Container (use `setExclusive(false)` to override).
-
-**Layer:** Controlling render order of object batches, applying shared alpha/blend/mask. No position/scale/rotation. Lightweight render bucketing.
-
-### Container vs Group at a Glance
-
-- **Container has position, rotation, scale, alpha** -- Group does not. If you need children to move/rotate as a unit, use Container.
-- **Container is exclusive by default** -- adding a child removes it from its previous Container. Group is non-exclusive; a game object can be in many Groups.
-- **Container is on the display list** -- it renders its children. Group is not on the display list; its children render individually on the Scene.
-- **Group supports object pooling** -- getFirstDead, kill, killAndHide. Container does not.
-- **Container has performance cost** -- each child requires matrix math per frame. Deeper nesting = more cost. Prefer Group or Layer when transforms are not needed.
-
-## Common Patterns
-
-### Creating and Populating Groups
+## Groups and pools
 
 ```js
-// Empty group, add existing objects
-const gems = this.add.group();
-gems.add(existingSprite);
-gems.addMultiple([sprite1, sprite2, sprite3]);
+class Bullet extends Phaser.GameObjects.Image
+{
+    constructor (scene, x, y)
+    {
+        super(scene, x, y, 'bullet');    // the Group adds it to the Scene
+    }
 
-// Group with config -- creates children automatically
+    fire (x, y)
+    {
+        this.setPosition(x, y).setActive(true).setVisible(true);
+    }
+
+    update (time, delta)
+    {
+        this.y -= 0.6 * delta;
+
+        if (this.y < -20)
+        {
+            this.setActive(false).setVisible(false);    // back in the pool
+        }
+    }
+}
+
+// In create:
+this.bullets = this.add.group({ classType: Bullet, maxSize: 30, runChildUpdate: true });
+
+// To fire:
+const bullet = this.bullets.get();
+
+if (bullet)    // null when all 30 are in use
+{
+    bullet.fire(this.scale.width / 2, this.scale.height - 50);
+}
+```
+
+- `get(x, y, key, frame, visible)` returns the first inactive member, or makes a new one if the Group isn't full, or returns `null`. A reused member only has its `x` and `y` set: it's still inactive and maybe hidden, so always call `setActive(true)` and `setVisible(true)`.
+- `runChildUpdate: true` calls `update(time, delta)` on every active member, each frame.
+- `classType` defaults to `Phaser.GameObjects.Sprite`, and is made with `new classType(scene, x, y, key, frame)`. `defaultKey` and `defaultFrame` are used when `get` or `create` aren't given a key.
+- `getFirstDead(createIfNull, x, y)`, `getFirstAlive()`, `getFirst(active, createIfNull, ...)`, `getLast(...)`, `countActive(true)`, `getTotalUsed()`, `getTotalFree()`, `isFull()`.
+- `kill(obj)` sets it inactive. `killAndHide(obj)` also hides it. Neither removes it from the Group.
+- For a pool with Arcade bodies use `this.physics.add.group({ classType, maxSize })` and `enableBody` / `disableBody`, because `killAndHide` leaves the body colliding. See [physics-arcade](../physics-arcade/SKILL.md).
+
+### Making members
+
+```js
 const coins = this.add.group({
-    classType: Phaser.GameObjects.Sprite,
     key: 'coin',
-    quantity: 10,           // overrides frameQuantity
-    setXY: { x: 50, y: 300, stepX: 60 },
+    quantity: 12,
+    setXY: { x: 100, y: 200, stepX: 64 },
     setScale: { x: 0.5, y: 0.5 }
 });
-
-// Custom class type with pool limit
-const bullets = this.add.group({
-    classType: Bullet,       // must accept (scene, x, y, key, frame)
-    maxSize: 30,
-    defaultKey: 'bullet',
-    runChildUpdate: true     // calls child.update() each frame
-});
 ```
 
-### Object Pooling with getFirstDead
+- With no `key`, nothing is made. `key` alone makes one. `repeat: 4` makes 5, and `quantity` sets the number directly.
+- The same keys work in `group.createMultiple(config)`, which also takes an array of configs. Others: `frame`, `setRotation`, `setOrigin`, `setAlpha`, `setDepth`, `setScrollFactor`, `gridAlign`. `gridAlign` is applied after `setXY` and replaces its positions. All are in `src/gameobjects/group/typedefs/GroupCreateConfig.js`.
+- `create(x, y, key, frame, visible, active)` makes one member and adds it to the Scene. `add(obj, addToScene = false)` adds an existing one. `this.add.group([ a, b, c ])` makes a Group of existing objects.
+- `remove(obj, removeFromScene = false, destroyChild = false)`, `clear(removeFromScene, destroyChild)`, `destroy(destroyChildren = false)`. A destroyed member leaves the Group by itself.
 
-The core pooling pattern: deactivate objects instead of destroying them, then reuse inactive ones.
+### Changing every member
 
 ```js
-// Setup pool
-const bullets = this.add.group({
-    classType: Phaser.GameObjects.Sprite,
-    defaultKey: 'bullet',
-    maxSize: 30
-});
+const coins = this.add.group({ key: 'coin', quantity: 12 });
 
-// Fire a bullet -- get() finds first inactive member or creates one
-function fireBullet(x, y) {
-    const bullet = bullets.get(x, y);
-
-    if (bullet) {
-        bullet.setActive(true);
-        bullet.setVisible(true);
-        bullet.body.velocity.y = -300;   // if physics enabled
-    }
-}
-
-// Deactivate when off-screen or on hit
-function killBullet(bullet) {
-    bullets.killAndHide(bullet);         // sets active=false, visible=false
-    // If using physics, also reset the body:
-    // bullet.body.stop();
-}
-
-// Alternative: manual getFirst
-const inactive = bullets.getFirst(false);     // first where active===false
-const active = bullets.getFirstAlive();       // first where active===true
-const dead = bullets.getFirstDead(true, x, y); // first inactive, create if null
+coins.setXY(100, 200, 64, 0);           // sets: 100, 164, 228, ... the last two are steps
+coins.incX(10);                         // adds 10 to each x
+coins.angle(15);                        // adds 15 degrees to each
+coins.setAlpha(0.5);
+coins.setVisible(false);
+coins.setDepth(10);
+coins.playAnimation('spin');
+Phaser.Actions.SetScale(coins.getChildren(), 2);    // Groups have no setScale
 ```
 
-**Pool helper methods on Group:**
+- `setX`, `setY`, `setXY`, `setAlpha`, `setDepth`, `setOrigin`, `setTint`, `setBlendMode`, `setVisible` set values. `incX`, `incY`, `incXY`, `angle`, `rotate`, `scaleX`, `scaleY`, `scaleXY` add to them.
+- `group.setActive()` and `group.setName()` set the Group's own properties, not the members'. An inactive Group doesn't run `runChildUpdate`.
+- `getChildren()` returns the members as an array. They are stored in a Set, so there's no index. `getMatching('active', true)` filters them.
+- `shuffle()` changes the members' order. It did nothing before 4.3.
+- For anything else, use `Phaser.Actions` on `group.getChildren()`. See [actions-and-utilities](../actions-and-utilities/SKILL.md).
 
-| Method | Description |
-|---|---|
-| `get(x, y, key, frame)` | Shortcut: `getFirst(false, true, ...)` -- finds inactive or creates |
-| `getFirst(state, createIfNull, x, y, key, frame)` | First member matching active `state` |
-| `getFirstAlive(createIfNull, x, y, key, frame)` | First member where `active===true` |
-| `getFirstDead(createIfNull, x, y, key, frame)` | First member where `active===false` |
-| `getLast(state, createIfNull, x, y, key, frame)` | Like getFirst but searches back-to-front |
-| `kill(gameObject)` | Sets `active=false` on a member |
-| `killAndHide(gameObject)` | Sets `active=false` and `visible=false` |
-| `countActive(value)` | Count members where `active===value` (default true) |
-| `getTotalUsed()` | Count of active members |
-| `getTotalFree()` | `maxSize - active count` (remaining pool capacity) |
-| `isFull()` | True if `children.size >= maxSize` |
-
-### Physics Groups
-
-Physics groups extend Group with automatic body assignment. See ../physics-arcade/SKILL.md for full details.
+## Containers
 
 ```js
-// Arcade Physics group -- every member gets a dynamic body
-const enemies = this.physics.add.group({
-    key: 'enemy',
-    quantity: 5,
-    setXY: { x: 100, y: 100, stepX: 80 }
-});
+const { width, height } = this.scale;
 
-// Static physics group -- immovable bodies
-const platforms = this.physics.add.staticGroup();
-platforms.create(400, 568, 'ground');
+const button = this.add.container(width / 2, height / 2);
+const bg = this.add.rectangle(0, 0, 220, 64, 0x3355ff);
+const label = this.add.text(0, 0, 'Play', { fontSize: '28px' }).setOrigin(0.5);
 
-// Collide physics groups with each other
-this.physics.add.collider(player, platforms);
-this.physics.add.overlap(bullets, enemies, onHit);
+button.add([ bg, label ]);
+button.setSize(220, 64);    // the hit area, centred on the Container's position
+button.setInteractive({ useHandCursor: true });
+
+button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => bg.setFillStyle(0x5577ff));
+button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => bg.setFillStyle(0x3355ff));
+button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.scene.start('Game'));
 ```
 
-### Containers with Nested Transforms
+- Children are placed relative to the Container's position, and take its rotation, scale, alpha and visibility. Containers nest.
+- `add` takes the child off the Scene's display list. `remove(child, destroyChild = false)` puts it back. Destroying a Container destroys its children.
+- A Container has no size until `setSize(w, h)`, which it needs for `setInteractive()`. The hit area is centred on the Container's `x` and `y`.
+- `getAt(i)`, `getByName(name)`, `getAll(prop, value)`, `count(prop, value)`, `getIndex(child)`, `exists(child)`, `length`, `each(fn)`, `iterate(fn)`. `each` and `iterate` pass only the child, not its index.
+- `pointToContainer(worldPoint)` converts a world point into the Container's local space.
+- A child can be in one Container at a time. Adding it to another moves it, unless `setExclusive(false)`.
+- A Layer can't go in a Container: `add` throws. A Container can go in a Layer.
+
+### Draw order in a Container
+
+Children draw in list order, first to last. A child's depth does nothing until you sort:
 
 ```js
-// HUD that follows camera
-const hud = this.add.container(10, 10);
-hud.setScrollFactor(0);     // pinned to camera
+const container = this.add.container(400, 300);
+const enemy = this.add.sprite(0, 0, 'enemy');
 
-const healthBar = this.add.rectangle(0, 0, 200, 20, 0x00ff00);
-const healthText = this.add.text(210, -5, '100 HP');
-hud.add([healthBar, healthText]);
-
-// Move everything at once
-hud.setPosition(50, 50);
-
-// Scale and rotate propagate to children
-hud.setScale(1.5);
-hud.setRotation(0.1);
-
-// Alpha affects all children
-hud.setAlpha(0.8);
-
-// Nested containers
-const inventory = this.add.container(300, 500);
-for (let i = 0; i < 5; i++) {
-    const slot = this.add.container(i * 55, 0);
-    slot.add([
-        this.add.rectangle(0, 0, 48, 48, 0x333333),
-        this.add.image(0, 0, `item-${i}`)
-    ]);
-    inventory.add(slot);    // Container inside Container
-}
+container.add([ enemy, this.add.sprite(20, 0, 'shield') ]);
+enemy.setDepth(5);
+container.sort('depth');    // now the enemy draws above the shield
 ```
 
-**Key Container methods:**
+Or move children directly: `bringToTop(child)`, `sendToBack(child)`, `moveUp(child)`, `moveDown(child)`, `moveAbove(child, other)`, `moveBelow(child, other)`, `moveTo(child, index)`, or `child.setToTop()`.
 
-| Method | Description |
-|---|---|
-| `add(child)` / `addAt(child, index)` | Add Game Object(s); removes from display list |
-| `remove(child, destroyChild)` | Remove; optionally destroy |
-| `getAt(index)` / `getIndex(child)` | Access by index |
-| `getByName(name)` / `getFirst(prop, val)` | Query children |
-| `getAll(prop, val)` / `count(prop, val)` | Filtered access and counting |
-| `sort(property)` / `swap(a, b)` / `moveTo(child, idx)` | Ordering |
-| `each(cb, ctx)` / `iterate(cb, ctx)` | Iteration (iterate passes index) |
-| `setScrollFactor(x, y, updateChildren)` | Pass true to also apply to children |
-| `getBounds(output)` | Bounding rect of all children |
-| `pointToContainer(source, output)` | World point to local space |
-| `setExclusive(value)` | When false, children can exist in multiple places |
-| `replace(oldChild, newChild)` | Swap one child for another |
-| `setSize(width, height)` | Set hit area size (required for input) |
-| `length` | Read-only child count |
+### HUD in a Container
 
-### Layers for Render Ordering
+`hud.setScrollFactor(0)` keeps a Container still on screen. Children which take input need their own scroll factor too, as hit tests use it:
 
 ```js
-const bgLayer = this.add.layer();
-const entityLayer = this.add.layer();
-const uiLayer = this.add.layer();
+const hud = this.add.container(16, 16, [ this.add.text(0, 0, 'Score: 0') ]);
 
-// Add objects -- they render in layer order, then by depth within layer
-bgLayer.add(this.add.image(400, 300, 'sky'));
-entityLayer.add(player);
-entityLayer.add(enemy);
-uiLayer.add(scoreText);
-
-// Control depth of layers themselves
-bgLayer.setDepth(0);
-entityLayer.setDepth(1);
-uiLayer.setDepth(2);
-
-// Children set depth within their layer
-enemy.setDepth(5);   // relative to entityLayer, not the Scene
-
-// Apply shared effects to entire layer
-entityLayer.setAlpha(0.5);
-entityLayer.setVisible(false);
-entityLayer.setBlendMode(Phaser.BlendModes.ADD);
+hud.setScrollFactor(0);
+hud.each((child) => child.setScrollFactor(0));
 ```
 
-### Bulk Creation with createMultiple
+`hud.setScrollFactor(0, 0, true)` is meant to do both, but in 4.3 it misses children whose scroll factor was never set. A HUD on a zooming camera also needs its own camera: see [cameras](../cameras/SKILL.md).
+
+### Physics in a Container
+
+An Arcade body on a child of a Container works while the Container isn't rotated or scaled. Otherwise put the body on the Container itself: `container.setSize(w, h)`, then `this.physics.add.existing(container)`.
+
+### Fixed in 4.3
+
+- A Container with filters and a scroll factor other than 1, such as a HUD, drew its filtered children in the wrong place when the camera scrolled.
+- A DOMElement in a rotated Container rotated around the wrong point, and a DOMElement with an origin drifted when the camera was zoomed.
+- A Container nested in another Container could take the blend mode of a sibling.
+
+## Layers
+
+A Layer sorts its children by depth, like the Scene, and draws them as one unit. Use it to keep groups of objects above or below each other, whatever order they're made in.
 
 ```js
-// createMultiple accepts a GroupCreateConfig or array of them
-const coins = this.add.group();
+const background = this.add.layer();
+const actors = this.add.layer();
+const ui = this.add.layer();
 
-coins.createMultiple({
-    key: 'coin',
-    quantity: 20,
-    setXY: { x: 50, y: 100, stepX: 40, stepY: 0 },
-    setScale: { x: 0.5, y: 0.5 },
-    setRotation: { value: 0, step: 0.1 },   // each rotated 0.1 more than previous
-    setAlpha: { value: 1 },
-    setOrigin: { x: 0.5, y: 0.5 },
-    setDepth: { value: 5 },
-    gridAlign: {
-        width: 5,
-        height: 4,
-        cellWidth: 48,
-        cellHeight: 48,
-        x: 100,
-        y: 200
-    }
-});
+ui.add(this.add.text(16, 16, 'Score: 0'));
+actors.add(this.add.sprite(200, 300, 'player'));
+background.add(this.add.image(0, 0, 'sky').setOrigin(0));    // still drawn under the player
 
-// Multiple configs at once (creates two different sets)
-coins.createMultiple([
-    { key: 'gold-coin', quantity: 10, setXY: { x: 50, y: 100, stepX: 30 } },
-    { key: 'silver-coin', quantity: 10, setXY: { x: 50, y: 200, stepX: 30 } }
-]);
+actors.setAlpha(0.8);
+ui.setVisible(false);
 ```
 
-### Iterating and Batch Operations on Groups
-
-```js
-const enemies = this.add.group();
-
-// Get all children as array
-const all = enemies.getChildren();
-const active = enemies.getMatching('active', true);
-
-// Batch property operations
-enemies.setXY(200, 300);
-enemies.incX(5);                    // add 5 to each member's x
-enemies.setVisible(false);
-enemies.propertyValueSet('tintTopLeft', 0xff0000);
-enemies.playAnimation('walk');
-
-// Stepping: apply incremental values across members
-enemies.setX(100, 50);             // first at x=100, next at 150, then 200...
-enemies.setY(200, 30);             // first at y=200, next at 230, then 260...
-enemies.setXY(100, 200, 50, 30);   // combined X and Y stepping
-enemies.incXY(10, 5);              // add 10 to each x, 5 to each y
-enemies.angle(0, 15);              // first at 0 deg, next at 15, then 30...
-enemies.setAlpha(1, -0.1);         // first at 1.0, next at 0.9, then 0.8...
-enemies.setScale(1, 0, 0.1, 0);   // scaleX: 1.0, 1.1, 1.2... (stepX=0.1)
-enemies.setDepth(0, 1);            // depth 0, 1, 2, 3...
-enemies.setOrigin(0.5);
-enemies.setBlendMode(Phaser.BlendModes.ADD);
-enemies.setTint(0xff0000);
-enemies.shuffle();                  // randomize order in the group
-```
-
-## API Quick Reference
-
-### Group (Phaser.GameObjects.Group)
-
-```
-Factory:  this.add.group(children?, config?)
-
-Config types:
-  GroupConfig       -- classType, name, active, maxSize, defaultKey, defaultFrame,
-                       runChildUpdate, createCallback, removeCallback
-  GroupCreateConfig -- key (required), classType, frame, quantity, visible, active,
-                       repeat, yoyo, frameQuantity, max, setXY, setRotation,
-                       setScale, setOrigin, setAlpha, setDepth, setScrollFactor,
-                       hitArea, gridAlign
-
-Key members:  children (Set), classType, maxSize, defaultKey, defaultFrame,
-              active, runChildUpdate
-Lifecycle:    create, createMultiple, add, addMultiple, remove, clear, destroy
-Queries:      getFirst, getFirstAlive, getFirstDead, getLast, get, getChildren,
-              getLength, getMatching, contains, countActive, getTotalUsed,
-              getTotalFree, isFull
-Pool:         get, getFirstDead, kill, killAndHide
-Bulk ops:     setX/Y/XY, incX/Y/XY, setAlpha, setVisible, toggleVisible,
-              playAnimation, propertyValueSet, propertyValueInc, setOrigin,
-              setDepth, shuffle, setBlendMode, setTint
-```
-
-### Container (Phaser.GameObjects.Container)
-
-```
-Factory:  this.add.container(x?, y?, children?)
-
-Extends:  GameObject
-Mixins:   AlphaSingle, BlendMode, ComputedSize, Depth, Mask, Transform, Visible
-
-Key members:  list (Array), exclusive, maxSize, scrollFactorX/Y
-Children:     add, addAt, remove, removeAt, removeBetween, removeAll
-Queries:      getAt, getIndex, getByName, getFirst, getAll, getRandom, count
-Ordering:     sort, swap, moveTo, moveUp, moveDown, sendToBack, bringToTop,
-              moveAbove, moveBelow, reverse
-Transform:    pointToContainer, getBounds, getBoundsTransformMatrix
-Iteration:    each(cb, ctx), iterate(cb, ctx, ...args)
-Config:       setExclusive, setScrollFactor(x, y, updateChildren)
-Property:     length (read-only child count)
-```
-
-### Layer (Phaser.GameObjects.Layer)
-
-```
-Factory:  this.add.layer(children?)
-
-Extends:  Phaser.Structs.List
-Mixins:   EventEmitter, GameObject (since 4.1; brings Filters, RenderSteps),
-          AlphaSingle, BlendMode, Depth, Mask, Visible
-Note:     layer instanceof Phaser.GameObjects.GameObject is false at runtime.
-
-Key members:  scene, displayList, sortChildrenFlag
-Children:     add, remove (inherited from List)
-Settings:     setAlpha, setBlendMode, setDepth, setVisible, setMask, setName,
-              setActive, setState, setData, getData
-
-No position, rotation, scale, scroll factor, input, or physics.
-Cannot be added to a Container. Containers can be added to Layers.
-```
+- Layers draw in the Scene's order: by depth, then by the order they were added. A child's depth only orders it within its Layer.
+- A Layer has alpha, blend mode, depth, visibility and a Canvas mask. It has no position, scale, rotation, scroll factor, input or physics.
+- `layer.enableFilters()` (WebGL only) applies filters to the whole Layer. See [filters-and-postfx](../filters-and-postfx/SKILL.md).
+- Layers nest, and can hold Containers.
+- `camera.ignore(layer)` hides the Layer and everything added to it later. That makes Layers the easy way to split a HUD from the world across two cameras.
+- Since 4.3, a Layer extends `GameObject`: `layer instanceof Phaser.GameObjects.GameObject` is `true`, and `layer instanceof Phaser.Structs.List` is `false`, though it still has the List methods.
+- Destroying a Layer destroys its children.
 
 ## Gotchas
 
-1. **Group is NOT on the display list.** Its children appear on the Scene display list individually. Moving a Group does nothing visually -- use Container for that.
-
-2. **Container has performance overhead.** Every child requires extra matrix math per frame. Deep nesting multiplies this. Avoid Containers when a Group or Layer suffices.
-
-3. **Container origin is always 0,0.** The transform point cannot be changed. Position children relative to (0,0).
-
-4. **Container children lose Scene-level depth control.** Children render in list order, and a child's `depth` has no effect on its own: call `container.sort('depth')` after changing depths, or reorder with `bringToTop`, `moveUp`, `moveTo` and similar. (A Layer, by contrast, sorts its children by depth.) The Container's own depth positions it in the Scene.
-
-5. **Physics + Container is problematic.** If a Container is not at (0,0), physics bodies on children will be offset. Avoid physics bodies on Container children.
-
-6. **Container children cannot be individually masked in Canvas rendering.** Only the Container itself can have a mask. Masks do not stack for nested Containers. Masks do stack in WebGL rendering.
-
-7. **Group.get() vs Group.getFirst() differ.** `get(x, y)` is shorthand for `getFirst(false, true, x, y)` -- finds first *inactive* member and creates if none found. `getFirst(state)` defaults to `active===false` without auto-creating.
-
-8. **Layer cannot go inside a Container.** Containers can be added to Layers, but not the reverse.
-
-9. **Group children Set is unordered.** No index-based access. Use `getChildren()` to get an array snapshot.
-
-10. **killAndHide does not remove from the group.** It only sets `active=false` and `visible=false`. The object stays in the group for reuse.
-
-11. **Container.setScrollFactor does not auto-propagate.** Pass `true` as the third argument to also update children: `container.setScrollFactor(0, 0, true)`.
-
-12. **Group.create() adds to the Scene display list.** But `group.add()` does NOT unless you pass `true` as the second argument.
-
-13. **Container needs setSize() for input.** Containers have no implicit size. You must call `container.setSize(width, height)` before `setInteractive()` will work with a hit area.
-
-## Source File Map
-
-| File | Description |
-|---|---|
-| `src/gameobjects/group/Group.js` | Group class -- pooling, create, getFirst*, kill, batch ops |
-| `src/gameobjects/group/GroupFactory.js` | `this.add.group()` factory registration |
-| `src/gameobjects/group/typedefs/GroupConfig.js` | GroupConfig typedef (classType, maxSize, callbacks) |
-| `src/gameobjects/group/typedefs/GroupCreateConfig.js` | GroupCreateConfig typedef (key, quantity, setXY, etc.) |
-| `src/gameobjects/container/Container.js` | Container class -- list management, nested transforms |
-| `src/gameobjects/container/ContainerFactory.js` | `this.add.container()` factory registration |
-| `src/gameobjects/container/ContainerRender.js` | Container WebGL/Canvas render functions |
-| `src/gameobjects/layer/Layer.js` | Layer class -- display list bucket with alpha/blend/mask |
-| `src/gameobjects/layer/LayerFactory.js` | `this.add.layer()` factory registration |
-| `src/gameobjects/layer/LayerRender.js` | Layer WebGL/Canvas render functions |
-| `src/physics/arcade/ArcadePhysics.js` | `this.physics.add.group()` / `staticGroup()` |
+- **A Group isn't drawn and has no position.** Changing a Group's `x` moves nothing. Use a Container, or the batch setters.
+- **Reused pool members aren't active.** `get()` only sets `x` and `y` on a member it reuses.
+- **Members of a Container or Layer aren't on the Scene's display list.** `this.children.getChildren()` doesn't list them.
+- **Containers cost more than Layers.** Each child's transform is combined with the Container's every frame. Use a Layer when you only need draw order, alpha or visibility.
