@@ -140,6 +140,10 @@ if (typeof WEBGL_RENDERER)
     GameObjects.NoiseSimplex2D = require('./noise/noisesimplex2d/NoiseSimplex2D');
     GameObjects.NoiseSimplex3D = require('./noise/noisesimplex3d/NoiseSimplex3D');
     GameObjects.Shader = require('./shader/Shader');
+    GameObjects.Sky = require('./sky/Sky');
+    GameObjects.SkyStars = require('./sky/SkyStars');
+    GameObjects.GetSkyStops = require('./sky/GetSkyStops');
+    GameObjects.BakeSkyRamp = require('./sky/BakeSkyRamp');
     GameObjects.NineSlice = require('./nineslice/NineSlice');
     GameObjects.PointLight = require('./pointlight/PointLight');
     GameObjects.SpriteGPULayer = require('./spritegpulayer/SpriteGPULayer');
@@ -157,6 +161,7 @@ if (typeof WEBGL_RENDERER)
     GameObjects.Factories.NoiseSimplex2D = require('./noise/noisesimplex2d/NoiseSimplex2DFactory');
     GameObjects.Factories.NoiseSimplex3D = require('./noise/noisesimplex3d/NoiseSimplex3DFactory');
     GameObjects.Factories.Shader = require('./shader/ShaderFactory');
+    GameObjects.Factories.Sky = require('./sky/SkyFactory');
     GameObjects.Factories.NineSlice = require('./nineslice/NineSliceFactory');
     GameObjects.Factories.PointLight = require('./pointlight/PointLightFactory');
     GameObjects.Factories.SpriteGPULayer = require('./spritegpulayer/SpriteGPULayerFactory');
@@ -174,6 +179,7 @@ if (typeof WEBGL_RENDERER)
     GameObjects.Creators.NoiseSimplex2D = require('./noise/noisesimplex2d/NoiseSimplex2DCreator');
     GameObjects.Creators.NoiseSimplex3D = require('./noise/noisesimplex3d/NoiseSimplex3DCreator');
     GameObjects.Creators.Shader = require('./shader/ShaderCreator');
+    GameObjects.Creators.Sky = require('./sky/SkyCreator');
     GameObjects.Creators.NineSlice = require('./nineslice/NineSliceCreator');
     GameObjects.Creators.PointLight = require('./pointlight/PointLightCreator');
     GameObjects.Creators.SpriteGPULayer = require('./spritegpulayer/SpriteGPULayerCreator');
