@@ -212,6 +212,12 @@ var GameObject = new Class({
          * not be aligned to the pixel grid.
          * Full rounding gives a janky look like PS1 games.
          *
+         * If you place Game Objects edge to edge, such as a row of images that make up a background,
+         * give them all the same mode. With the default `safeAuto`, and a camera with `roundPixels`
+         * enabled, an object which is scaled isn't rounded, but one which isn't scaled is. Their edges
+         * can then be up to half a pixel apart, which can show a thin gap between them as the camera moves.
+         * Set `fullAuto` on all of them, or `off`, so their edges are rounded in the same way.
+         *
          * You can use other values if you want to create your own custom rounding modes.
          *
          * @name Phaser.GameObjects.GameObject#vertexRoundMode
