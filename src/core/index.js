@@ -14,7 +14,6 @@ module.exports = {
     CreateRenderer: require('./CreateRenderer'),
     DebugHeader: require('./DebugHeader'),
     Events: require('./events'),
-    TimeStep: require('./TimeStep'),
-    VisibilityHandler: require('./VisibilityHandler')
+    TimeStep: require('./TimeStep')
 
 };
