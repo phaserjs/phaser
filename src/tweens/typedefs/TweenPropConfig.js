@@ -6,8 +6,8 @@
  * @property {Phaser.Types.Tweens.GetActiveCallback} [getActive] - What the property will be set to immediately when this tween becomes active.
  * @property {Phaser.Types.Tweens.GetEndCallback} [getEnd] - What the property will be at the END of the Tween.
  * @property {Phaser.Types.Tweens.GetStartCallback} [getStart] - What the property will be at the START of the Tween.
- * @property {(string|function)} [ease] - The ease function this tween uses.
- * @property {number} [delay] - Time in milliseconds before tween will start.
+ * @property {(string|Phaser.Types.Tweens.EaseFunction|function)} [ease] - The ease this property uses. Either the name of an ease, such as 'Sine.easeInOut' or 'sine.inout', or an ease function.
+ * @property {(number|Phaser.Types.Tweens.GetDelayCallback|function)} [delay] - Time in milliseconds before tween will start, or a function which returns it for each target.
  * @property {number} [duration] - Duration of the tween in milliseconds.
  * @property {boolean} [yoyo] - Determines whether the tween should return back to its start value after hold has expired.
  * @property {number} [hold] - Time in milliseconds the tween will pause before repeating or returning to its starting value if yoyo is set to true.
@@ -15,5 +15,5 @@
  * @property {number} [repeatDelay] - Time in milliseconds before the repeat will start.
  * @property {boolean} [flipX] - Should toggleFlipX be called when yoyo or repeat happens?
  * @property {boolean} [flipY] - Should toggleFlipY be called when yoyo or repeat happens?
- * @property {(string|function)} [interpolation] - The interpolation function to use if the `value` given is an array of numbers.
+ * @property {(string|Phaser.Types.Tweens.InterpolationFunction|function)} [interpolation] - The interpolation function to use if the `value` given is an array of numbers. Either 'linear', 'bezier', 'catmull' or 'catmullrom', or an interpolation function.
  */

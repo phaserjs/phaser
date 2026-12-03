@@ -409,6 +409,49 @@ class BootScene extends Phaser.Scene {
         this.tweens.chain(chain);
         chain.add([ tween ]);
 
+        // Tween eases, delays and interpolation functions have typed arguments
+        let tweenConfig: Phaser.Types.Tweens.TweenBuilderConfig = {
+            targets: [ sprite ],
+            props: {
+                x: { value: 500, ease: Phaser.Math.Easing.Back.Out, delay: (target, key, value, index) => index * 50 },
+                y: { value: [ 100, 300, 200 ], interpolation: (v, k) => v[0] + (v[v.length - 1] - v[0]) * k }
+            },
+            ease: (v, power: number) => Math.pow(v, power),
+            easeParams: [ 1.5 ],
+            delay: this.tweens.stagger(100, { ease: Phaser.Math.Easing.Sine.InOut }),
+            interpolation: Phaser.Math.Interpolation.CatmullRom,
+            loop: { randInt: [ 1, 3 ] },
+            loopDelay: [ 100, 200 ],
+            completeDelay: 500
+        };
+
+        this.tweens.add(tweenConfig);
+
+        this.tweens.addCounter({
+            from: 0,
+            to: 100,
+            ease: 'sine.inout',
+            delay: (target, key) => key.length,
+            loop: { randFloat: [ 1, 2 ] }
+        });
+
+        this.tweens.addCounter({
+            from: 0,
+            to: 100,
+            // @ts-expect-error The first argument of an ease function is a number
+            ease: (v) => v.length
+        });
+
+        // @ts-expect-error An ease is the name of an ease or a function
+        let badEase: Phaser.Types.Tweens.TweenBuilderConfig = { targets: sprite, x: 100, ease: 5 };
+
+        // Values the earlier, looser types allowed still compile
+        let looseFunction: Function = Phaser.Math.Easing.Linear;
+        let looseObject: object = { randInt: [ 1, 3 ] };
+
+        this.tweens.addCounter({ from: 0, to: 1, ease: looseFunction, loop: '2', loopDelay: looseObject, completeDelay: { custom: 1 } });
+        this.tweens.chain({ tweens: [ tweenConfig ], delay: looseFunction, loop: '2', repeat: looseObject });
+
         // @ts-expect-error Tween chains require a configuration object or chain instance
         this.tweens.chain(1);
 

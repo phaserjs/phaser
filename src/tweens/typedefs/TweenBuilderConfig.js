@@ -4,19 +4,19 @@
  * @since 3.18.0
  *
  * @property {any} targets - The object, or an array of objects, to run the tween on.
- * @property {(number|function)} [delay=0] - The number of milliseconds to delay before the tween will start.
+ * @property {(number|Phaser.Types.Tweens.GetDelayCallback|function)} [delay=0] - The number of milliseconds to delay before the tween will start, or a function which returns it for each property of each target, such as `TweenManager.stagger` creates.
  * @property {number} [duration=1000] - The duration of the tween in milliseconds.
- * @property {(string|function)} [ease='Power0'] - The easing equation to use for the tween.
- * @property {array} [easeParams] - Optional easing parameters.
+ * @property {(string|Phaser.Types.Tweens.EaseFunction|function)} [ease='Power0'] - The easing equation to use for the tween. Either the name of an ease, such as 'Sine.easeInOut' or 'sine.inout', or an ease function.
+ * @property {any[]} [easeParams] - Optional easing parameters, passed to the ease function after the progress of the tween.
  * @property {number} [hold=0] - The number of milliseconds to hold the tween for before yoyo'ing.
  * @property {number} [repeat=0] - The number of times each property tween repeats.
  * @property {number} [repeatDelay=0] - The number of milliseconds to pause before a repeat.
  * @property {boolean} [yoyo=false] - Should the tween complete, then reverse the values incrementally to get back to the starting tween values? The reverse tweening will also take `duration` milliseconds to complete.
  * @property {boolean} [flipX=false] - Horizontally flip the target of the Tween when it completes (before it yoyos, if set to do so). Only works for targets that support the `flipX` property.
  * @property {boolean} [flipY=false] - Vertically flip the target of the Tween when it completes (before it yoyos, if set to do so). Only works for targets that support the `flipY` property.
- * @property {string|number|function|object|array} [completeDelay=0] - The time the tween will wait before the onComplete event is dispatched once it has completed, in ms.
- * @property {string|number|function|object|array} [loop=0] - The number of times the tween will repeat. (A value of 1 means the tween will play twice, as it repeated once.) The first loop starts after every property in the tween has completed once.
- * @property {string|number|function|object|array} [loopDelay=0] - The time the tween will pause before starting either a yoyo or returning to the start for a repeat.
+ * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [completeDelay=0] - The time the tween will wait before the onComplete event is dispatched once it has completed, in ms.
+ * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [loop=0] - The number of times the tween will repeat. (A value of 1 means the tween will play twice, as it repeated once.) The first loop starts after every property in the tween has completed once.
+ * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [loopDelay=0] - The time the tween will pause before starting either a yoyo or returning to the start for a repeat.
  * @property {boolean} [paused=false] - Does the tween start in a paused state (true) or playing (false)?
  * @property {Object.<string,(number|string|Phaser.Types.Tweens.GetEndCallback|Phaser.Types.Tweens.TweenPropConfig)>} [props] - The properties to tween.
  * @property {any} [callbackScope] - The scope (or context) for all of the callbacks. The default scope is the tween.
@@ -41,7 +41,7 @@
  * @property {Phaser.Types.Tweens.TweenOnResumeCallback} [onResume] - A function to call when the tween is resumed after being paused.
  * @property {array} [onResumeParams] - Additional parameters to pass to `onResume`.
  * @property {boolean} [persist] - Will the Tween be automatically destroyed on completion, or retained for future playback?
- * @property {(string|function)} [interpolation] - The interpolation function to use if the `value` given is an array of numbers.
+ * @property {(string|Phaser.Types.Tweens.InterpolationFunction|function)} [interpolation] - The interpolation function to use if the `value` given is an array of numbers. Either 'linear', 'bezier', 'catmull' or 'catmullrom', or an interpolation function.
  *
  * @example
  * {

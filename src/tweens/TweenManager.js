@@ -569,7 +569,7 @@ var TweenManager = new Class({
      * @param {(number|number[])} value - The amount to stagger by, or an array containing two elements representing the min and max values to stagger between.
      * @param {Phaser.Types.Tweens.StaggerConfig} [config] - The configuration object for the Stagger function.
      *
-     * @return {function} The stagger function.
+     * @return {Phaser.Types.Tweens.GetDelayCallback} The stagger function. Use it as the `delay` of a tween, or as the value of a property.
      */
     stagger: function (value, config)
     {
