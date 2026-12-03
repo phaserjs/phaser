@@ -1,481 +1,230 @@
 ---
 name: animations
-description: "Use this skill when creating or controlling sprite animations in Phaser 4. Covers spritesheets, atlases, AnimationManager, AnimationState, play/stop/chain, frame callbacks, and animation events. Triggers on: sprite animation, spritesheet, play animation, animation frames."
+description: "Frame animation in Phaser 4: the global Animation Manager (this.anims.create, generateFrameNumbers, generateFrameNames, createFromAseprite, addMix, staggerPlay) and each Sprite's Animation State (sprite.play, playReverse, chain, stop, timeScale), animation events, Aseprite and animation JSON. Use when animating a walk, run, jump or idle cycle, an explosion or a coin from a spritesheet or atlas, switching animations from input, or running code when an animation ends. Corrects old habits: the Animation Manager events are 'add' and 'remove' (not 'addanimation'), animation events fire on the Sprite, frameRate beats duration, play() over a running animation fires animationstop. Triggers on: animation, anims, sprite.play, spritesheet, atlas animation, chain, animationcomplete, frameRate, generateFrameNumbers, Aseprite, walk cycle."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 -- Sprite Animations
+# Sprite animations
 
-> AnimationManager (global), AnimationState (per-sprite), creating animations from spritesheets and atlases, playing/pausing/chaining, animation events, frame callbacks.
+Frame animations: made once in the global Animation Manager, `this.anims`, and played on a Sprite through its Animation State, `sprite.anims`.
 
-**Related skills:** ../sprites-and-images/SKILL.md, ../loading-assets/SKILL.md
+Source: `src/animations/AnimationManager.js`, `src/animations/AnimationState.js`, `src/animations/Animation.js`, `src/animations/events/`, `src/animations/typedefs/`. Related: [loading-assets](../loading-assets/SKILL.md), [sprites-and-images](../sprites-and-images/SKILL.md), [particles](../particles/SKILL.md).
 
----
-
-## Quick Start
+## Quick start
 
 ```js
-// In preload -- load a spritesheet
-this.load.spritesheet('explosion', 'explosion.png', {
-    frameWidth: 64,
-    frameHeight: 64
-});
+preload ()
+{
+    this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
+}
 
-// In create -- define a global animation
-this.anims.create({
-    key: 'explode',
-    frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 11 }),
-    frameRate: 24,
-    repeat: 0
-});
+create ()
+{
+    //  Global: made once, and playable by any Sprite in any Scene
+    if (!this.anims.exists('walk'))
+    {
+        this.anims.create({
+            key: 'walk',
+            frames: this.anims.generateFrameNumbers('dude', { start: 0, end: 7 }),
+            frameRate: 10,
+            repeat: -1
+        });
+    }
 
-// Play it on a sprite
-const sprite = this.add.sprite(400, 300, 'explosion');
-sprite.play('explode');
+    const player = this.add.sprite(this.scale.width / 2, this.scale.height / 2, 'dude');
+
+    player.play('walk');
+}
 ```
 
----
+- `this.anims` is the game's one Animation Manager, the same in every Scene. Creating a key which exists logs a warning and returns the existing animation unchanged, so guard with `exists` in a Scene that can restart.
+- Create animations in `create()`, after the textures have loaded. A frame that isn't in the texture is skipped with a console warning.
+- `sprite.play(key)` returns the Sprite. A missing key logs `Missing animation` and does nothing.
+- A Sprite animates in its `preUpdate`, so it must be in the Scene: `this.add.sprite`, or `scene.add.existing(this)` in a custom class.
 
-## Core Concepts
+## Frames
 
-### AnimationManager vs AnimationState
-
-Phaser has two distinct animation objects:
-
-| Aspect | AnimationManager | AnimationState |
-|---|---|---|
-| Access | `this.anims` (in a Scene) or `this.game.anims` | `sprite.anims` |
-| Scope | Global -- shared across all scenes | Per-sprite instance |
-| Purpose | Create/store animation definitions | Control playback on one Game Object |
-| Class | `Phaser.Animations.AnimationManager` | `Phaser.Animations.AnimationState` |
-
-The AnimationManager is a singleton owned by the Game. Animations registered there are available in every Scene. The AnimationState lives on each Sprite and handles playback for that specific object.
-
-An `Animation` is a sequence of `AnimationFrame` objects plus timing data. Created via `this.anims.create(config)` (global) or `sprite.anims.create(config)` (local to one sprite).
-
-### Local vs Global Animations
-
-When `sprite.anims.play(key)` is called, it first checks for a local animation with that key, then falls back to the global AnimationManager. Use local for sprite-specific animations; use global when shared across sprites.
+| Helper | For | Config and defaults |
+| --- | --- | --- |
+| `generateFrameNumbers(key, config)` | Spritesheets: frame indexes | `start: 0`, `end: -1` (the last frame), `first`, `frames: [ ... ]` |
+| `generateFrameNames(key, config)` | Atlases: built frame names | `prefix: ''`, `start: 0`, `end: 0`, `suffix: ''`, `zeroPad: 0`, `frames: [ ... ]` |
 
 ```js
-// Global animation -- available to all sprites
-this.anims.create({ key: 'walk', frames: 'player_walk', frameRate: 12, repeat: -1 });
+//  'ruby_0001' to 'ruby_0006'
+this.anims.generateFrameNames('gems', { prefix: 'ruby_', start: 1, end: 6, zeroPad: 4 });
 
-// Local animation -- only on this sprite
-sprite.anims.create({ key: 'walk', frames: 'npc_walk', frameRate: 10, repeat: -1 });
+//  A custom order
+this.anims.generateFrameNumbers('dude', { frames: [ 0, 1, 2, 1 ] });
 
-// This plays the LOCAL version because local takes priority
-sprite.play('walk');
+//  start above end gives the frames backwards
+this.anims.generateFrameNumbers('dude', { start: 7, end: 0 });
 ```
 
----
+- `generateFrameNames(key)` with no config returns every frame in the atlas, in atlas order. With a config, `end` defaults to 0, so set it.
+- `frames: 'textureKey'` in the animation config uses every frame of that texture, sorted numerically (`sortFrames: false` keeps the texture's order).
+- Or list the frames: `[ { key: 'fighter', frame: 'punch', duration: 50 }, ... ]`. `defaultTextureKey` saves repeating `key`.
 
-## Common Patterns
+## Animation config
 
-### Spritesheet Animation
+For `this.anims.create(config)`. The typedef is `src/animations/typedefs/Animation.js`.
 
-Use `generateFrameNumbers` for spritesheets (numeric frame indices).
+| Key | Default | Notes |
+| --- | --- | --- |
+| `frameRate` | 24 | Frames per second. Wins over `duration` when both are set |
+| `duration` | | Length of the whole animation in ms. Only used when `frameRate` isn't set |
+| `delay` | `0` | ms before it starts |
+| `repeat` | `0` | Extra plays. `-1` repeats forever |
+| `repeatDelay` | `0` | ms before each repeat |
+| `yoyo` | `false` | Plays back to the start before repeating |
+| `showBeforeDelay` | `false` | Shows the first frame during the delay |
+| `showOnStart` / `hideOnComplete` | `false` | Sets the Sprite's `visible` |
+| `randomFrame` | `false` | Starts on a random frame |
+| `skipMissedFrames` | `true` | Skips frames when it falls behind |
 
-```js
-this.load.spritesheet('dude', 'dude.png', { frameWidth: 32, frameHeight: 48 });
+- A frame's own `duration` (ms) replaces the frame time for that frame, but only while the animation plays at its own frame rate. A `frameRate` given to `play` drops every per-frame duration; change the speed with `timeScale` to keep them.
+- With neither `frameRate` nor `duration` it plays at 24 fps, but the animation's `duration` property is wrong (an engine issue). Set `frameRate` if you read `anim.duration`.
 
-// All frames
-this.anims.create({
-    key: 'run',
-    frames: this.anims.generateFrameNumbers('dude', { start: 0, end: 7 }),
-    frameRate: 10,
-    repeat: -1
-});
-
-// Custom frame sequence
-this.anims.create({
-    key: 'idle',
-    frames: this.anims.generateFrameNumbers('dude', { frames: [0, 1, 2, 1] }),
-    frameRate: 6,
-    repeat: -1
-});
-```
-
-`generateFrameNumbers` config:
-- `start` (default `0`) -- first frame index
-- `end` (default `-1`, meaning last frame) -- final frame index
-- `first` -- a single frame to prepend before the range
-- `frames` -- explicit array of frame indices (overrides start/end)
-
-### Atlas Animation
-
-Use `generateFrameNames` for texture atlases (string-based frame names).
+## Playing and stopping
 
 ```js
-this.load.atlas('gems', 'gems.png', 'gems.json');
+const sprite = this.add.sprite(this.scale.width / 2, 400, 'dude');
 
-this.anims.create({
-    key: 'ruby_sparkle',
-    frames: this.anims.generateFrameNames('gems', {
-        prefix: 'ruby_',
-        start: 1,
-        end: 6,
-        zeroPad: 4   // produces ruby_0001 through ruby_0006
-    }),
-    frameRate: 12,
-    repeat: -1
-});
-```
-
-`generateFrameNames` config:
-- `prefix` -- prepended to each frame number
-- `suffix` -- appended after each frame number
-- `start`, `end` -- numeric range
-- `zeroPad` -- left-pad numbers to this length with zeros
-- `frames` -- explicit array of frame numbers (overrides start/end)
-
-If you call `generateFrameNames(key)` with no config, it returns all frames from the atlas.
-
-### String as Frames
-
-Pass a texture key string as `frames` to use all frames from that texture, sorted numerically by default. Set `sortFrames: false` to disable sorting.
-
-```js
-this.anims.create({ key: 'walk', frames: 'player_walk', frameRate: 12, repeat: -1 });
-```
-
-### Yoyo and Repeat
-
-```js
-this.anims.create({
-    key: 'pulse',
-    frames: this.anims.generateFrameNumbers('orb', { start: 0, end: 5 }),
-    frameRate: 10,
-    yoyo: true,       // plays forward then backward
-    repeat: -1,       // -1 = forever
-    repeatDelay: 500   // ms pause between each repeat cycle
-});
-```
-
-When `yoyo` is true, the animation plays forward then reverses. The full cycle counts as one play.
-
-### Chaining Animations
-
-```js
-sprite.play('attack');
-sprite.chain('idle');                        // play idle after attack completes
-sprite.chain(['fall', 'land', 'idle']);       // chain multiple
-sprite.anims.chain();                        // clear the chain queue
-```
-
-Chaining is per-sprite. Chained animations start after `animationcomplete` or `animationstop`. An animation with `repeat: -1` never completes -- call `stop()` to trigger the chain.
-
-### Playing in Reverse
-
-```js
-// Play an animation from last frame to first
+sprite.play('walk');                  //  restarts 'walk' if it's already playing
+sprite.play('walk', true);            //  ignoreIfPlaying: use this every frame in update()
 sprite.playReverse('walk');
+sprite.play({ key: 'walk', frameRate: 20, repeat: 2, startFrame: 3, timeScale: 1.5 });
+sprite.playAfterDelay('idle', 500);
+sprite.playAfterRepeat('idle', 1);    //  after the current animation repeats once more
 
-// Reverse direction mid-playback
-sprite.anims.reverse();
+sprite.stop();                        //  fires animationstop, not animationcomplete
+sprite.stopAfterDelay(2000);
+sprite.stopAfterRepeat(1);
+sprite.anims.pause();
+sprite.anims.resume();
+sprite.anims.restart();
+sprite.anims.reverse();               //  flips the direction mid-play
+sprite.anims.timeScale = 2;
 ```
 
-`playReverse` sets `forward = false` and `inReverse = true`. The `reverse()` method toggles direction mid-playback.
+- The values in a play config override the animation's for that play only. `timeScale` is the exception: it stays on the Sprite until you change it.
+- To change the speed of one play, use `frameRate` or `timeScale`. A `duration` in a play config currently has no effect (an engine issue).
+- `sprite.anims` has the state: `isPlaying`, `currentAnim` (null before the first play), `currentFrame`, `getName()`, `getFrameName()`, `getProgress()` (0 to 1, negative while in reverse), `nextFrame()`, `previousFrame()`.
+- `currentFrame.index` starts at 1. `currentFrame.textureFrame` is the frame name or number in the texture.
+- `stopOnFrame(frame)` takes an `AnimationFrame`, such as `sprite.anims.currentAnim.getLastFrame()`.
+- `setFrame` on an animating Sprite is replaced at the animation's next frame. Stop it first.
 
-### Play Variants
+## Chains and mixes
 
 ```js
-sprite.play('walk', true);                   // ignoreIfPlaying = true
-sprite.anims.playAfterDelay('walk', 1000);   // play after 1s delay
-sprite.anims.playAfterRepeat('walk', 2);     // play after current anim repeats 2x
+const fighter = this.add.sprite(this.scale.width / 2, 400, 'fighter');
+
+fighter.play('attack');
+fighter.chain([ 'recover', 'idle' ]);   //  queued, played in turn
+fighter.chain();                        //  clears the queue
+
+this.anims.addMix('idle', 'walk', 200);    //  play('walk') during 'idle' waits 200 ms
+this.anims.removeMix('idle', 'walk');
 ```
 
-### Animation Mixing
+- The next chained animation starts when the current one completes or is stopped. A `repeat: -1` animation never completes: end it with `stop()` or `stopAfterRepeat()`.
+- `play()` on a playing Sprite calls `stop()` first. That fires `animationstop`, and starts the next chained animation, which the new `play` then replaces. Clear the chain before switching.
+- Only `play()` applies a mix. `playAfterDelay`, `playAfterRepeat` and chains don't.
 
-Adds a transition delay between two specific animations, set globally on the AnimationManager.
+## Events
 
-```js
-this.anims.addMix('idle', 'walk', 200);
-this.anims.addMix('walk', 'idle', 300);
+Animation events are emitted by the Game Object playing them. Use `Phaser.Animations.Events`:
 
-sprite.play('idle');
-sprite.play('walk');   // 200ms mix delay applied automatically
+| Constant | String | When |
+| --- | --- | --- |
+| `ANIMATION_START` | `'animationstart'` | After any delay |
+| `ANIMATION_UPDATE` | `'animationupdate'` | Each new frame |
+| `ANIMATION_REPEAT` | `'animationrepeat'` | Each repeat |
+| `ANIMATION_COMPLETE` | `'animationcomplete'` | It ends by itself. Never for `repeat: -1` |
+| `ANIMATION_COMPLETE_KEY + key` | `'animationcomplete-explode'` | The same, for one key |
+| `ANIMATION_STOP` | `'animationstop'` | `stop()`, the `stopAfter` and `stopOnFrame` methods, or `play()` over it |
+| `ANIMATION_RESTART` | `'animationrestart'` | `restart()` |
 
-this.anims.removeMix('idle', 'walk');   // remove specific pair
-this.anims.removeMix('idle');           // remove all mixes for 'idle'
-```
-
-Mix delays only apply with `sprite.play()`, not `playAfterDelay` or `playAfterRepeat`.
-
-### Pause, Resume, and Stop
-
-```js
-sprite.anims.pause();                 // pause per-sprite
-sprite.anims.resume();                // resume per-sprite
-this.anims.pauseAll();                // global pause
-this.anims.resumeAll();               // global resume
-
-sprite.anims.stop();                  // stop immediately
-sprite.anims.stopAfterDelay(2000);    // stop after 2 seconds
-sprite.anims.stopAfterRepeat(1);      // stop after 1 more repeat
-sprite.anims.stopOnFrame(frame);      // stop when a specific frame is reached
-```
-
-All stop methods fire `animationstop` (not `animationcomplete`). Chained animations trigger after stop.
-
-### Animation Events
+Every listener gets `(animation, frame, gameObject, frameKey)`.
 
 ```js
-sprite.on('animationcomplete', (anim, frame, gameObject, frameKey) => {
-    console.log('completed:', anim.key);
-});
+const boom = this.add.sprite(this.scale.width / 2, 300, 'explosion').play('explode');
 
-// Key-specific complete -- only fires for the named animation
-sprite.on('animationcomplete-explode', (anim, frame, gameObject, frameKey) => {
-    gameObject.destroy();
-});
-```
+boom.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'explode', () => boom.destroy());
 
-Available events: `animationstart`, `animationcomplete`, `animationcomplete-{key}`, `animationupdate`, `animationstop`, `animationrepeat`, `animationrestart`. All share the same callback signature: `(animation, frame, gameObject, frameKey)`.
-
-### Frame-Level Callbacks via animationupdate
-
-```js
-sprite.on('animationupdate', (anim, frame, gameObject, frameKey) => {
-    if (anim.key === 'attack' && frame.index === 4) {
-        this.checkHit(gameObject);
+boom.on(Phaser.Animations.Events.ANIMATION_UPDATE, (anim, frame) =>
+{
+    if (frame.index === 4)
+    {
+        this.cameras.main.shake(100, 0.01);
     }
 });
 ```
 
-### Per-Frame Duration
-
-Individual frames can have a `duration` (ms) that replaces the base msPerFrame for that frame. It is ignored whenever the playback's frame rate differs from the animation's own, for example when `play()` passes a different `frameRate`.
+A Game Object's listeners go when it is destroyed. The Animation Manager's own events are `ADD_ANIMATION` (`'add'`), `REMOVE_ANIMATION` (`'remove'`), `PAUSE_ALL` and `RESUME_ALL`, with `(key, animation)` for the first two. `this.anims` outlives the Scene, so remove those listeners on shutdown:
 
 ```js
-this.anims.create({
-    key: 'combo',
-    frames: [
-        { key: 'fighter', frame: 'punch1', duration: 50 },
-        { key: 'fighter', frame: 'kick', duration: 200 },   // hold longer
-        { key: 'fighter', frame: 'recover', duration: 100 }
-    ],
-    frameRate: 24
+const onAdd = (key, anim) => console.log('animation added', key, anim.frames.length);
+
+this.anims.on(Phaser.Animations.Events.ADD_ANIMATION, onAdd);
+
+this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+{
+    this.anims.off(Phaser.Animations.Events.ADD_ANIMATION, onAdd);
 });
 ```
 
-### Visibility, Random Start, and TimeScale
+## Manager controls
+
+- `this.anims.get(key)` returns `undefined` when there is no such animation.
+- `this.anims.remove(key)` stops it on every Sprite playing it, then emits `'remove'`.
+- `this.anims.globalTimeScale = 0.5` slows every animation.
+- `this.anims.pauseAll()` and `resumeAll()` pause global animations on every Sprite. They don't reach local animations, or global ones created after `pauseAll` (an engine issue). To pause one animation everywhere: `this.anims.get('walk').pause()`.
+- `this.anims.play(key, children)` plays on many Game Objects at once. `this.anims.staggerPlay(key, children, 100)` starts each one 100 ms after the one before:
 
 ```js
-// Visibility control
-this.anims.create({
-    key: 'appear', frames: 'sparkle', frameRate: 12,
-    showOnStart: true,      // sprite.visible = true when anim starts (after delay)
-    hideOnComplete: true,   // sprite.visible = false when anim completes
-    showBeforeDelay: true   // show first frame immediately even during delay
-});
+const enemies = this.add.group({ key: 'enemy', repeat: 9, setXY: { x: 100, y: 300, stepX: 80 } });
 
-// Random start frame -- each sprite begins on a different frame
-this.anims.create({
-    key: 'ambient', frames: 'fire', frameRate: 10, repeat: -1,
-    randomFrame: true
-});
-
-// TimeScale -- per-sprite or global speed control
-sprite.anims.timeScale = 2;                         // 2x speed
-sprite.play({ key: 'walk', timeScale: 0.5 });       // half speed via config
-this.anims.globalTimeScale = 0.5;                    // affects ALL animations
-```
-
-### Staggered Playback
-
-```js
-const enemies = this.add.group({ key: 'enemy', repeat: 9 });
 this.anims.staggerPlay('walk', enemies.getChildren(), 100);
-// Each sprite starts 100ms after the previous. Pass staggerFirst: false to skip delay on first.
 ```
 
-### JSON Export and Import
+## Local animations
+
+`sprite.anims.create(config)` makes an animation only that Sprite can play. `play(key)` looks for a local key first, then a global one. `sprite.anims.get`, `exists`, `remove`, `generateFrameNumbers`, `generateFrameNames` and `createFromAseprite(key, tags)` work the same way.
+
+## Aseprite
 
 ```js
-// Export all global animations to JSON
-const data = this.anims.toJSON();
+//  preload
+this.load.aseprite('paladin', 'assets/paladin.png', 'assets/paladin.json');
 
-// Import animations from JSON (pass true to clear existing animations first)
-this.anims.fromJSON(data);
-this.anims.fromJSON(data, true);
+//  create: one animation per tag, keyed by the tag name
+this.anims.createFromAseprite('paladin');
+this.anims.createFromAseprite('paladin', [ 'walk', 'War Cry' ]);   //  only these tags, case-sensitive
 
-// Check before creating to avoid duplicate warning
-if (!this.anims.exists('walk')) {
-    this.anims.create({ key: 'walk', frames: 'player_walk', frameRate: 12, repeat: -1 });
-}
+this.add.sprite(this.scale.width / 2, 400, 'paladin').play({ key: 'walk', repeat: -1 });
 ```
 
-### Modifying Animation Frames at Runtime
+- Export from Aseprite with the "Item Filename" set to `{frame}` and "Tags" ticked in the Meta options. Hash or Array JSON both work. The steps are in the JSDoc of `createFromAseprite`.
+- Each frame keeps its Aseprite duration. A `reverse` tag plays backwards, and `pingpong` sets `yoyo`. The tag's repeat count isn't read, so each animation plays once: pass `repeat` to `play`.
+- Change the speed with `timeScale`. A `frameRate` drops the Aseprite frame durations.
+- It returns the animations. If a key already exists, the existing animation is kept, with a warning.
+- The third argument, a Game Object, makes them local to it: `this.anims.createFromAseprite('paladin', null, sprite)`.
 
-```js
-const anim = this.anims.get('walk');
+## Animation JSON
 
-// Add frames to the end
-anim.addFrame(this.anims.generateFrameNumbers('player', { start: 8, end: 10 }));
+- `this.load.animation('baddies', 'assets/baddies.json')` creates the animations in the file, with `fromJSON`, after the rest of the load has finished, so it can be loaded with its textures.
+- `this.anims.toJSON()` and `this.anims.fromJSON(data, clearCurrent)`. Since 4.3, `JSON.stringify` works on an object or array that holds `this.anims`.
 
-// Insert frames at a specific index
-anim.addFrameAt(this.anims.generateFrameNumbers('player', { frames: [5] }), 2);
+## Other Game Objects
 
-// Remove a specific frame object
-const frame = anim.frames[3];
-anim.removeFrame(frame);
-
-// Remove frame at index
-anim.removeFrameAt(0);
-```
-
-### Aseprite Support
-
-```js
-this.load.aseprite('paladin', 'paladin.png', 'paladin.json');
-// In create:
-this.anims.createFromAseprite('paladin');               // all tags
-this.anims.createFromAseprite('paladin', ['walk']);      // specific tags only
-sprite.play('walk');                                     // play by tag name
-```
-
----
-
-## Configuration Reference
-
-### AnimationConfig (used with `this.anims.create()`)
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `key` | string | -- | Unique identifier for the animation |
-| `frames` | string or AnimationFrame[] | `[]` | Texture key string (uses all frames) or array of frame config objects |
-| `sortFrames` | boolean | `true` | Numerically sort frames when using a string key |
-| `defaultTextureKey` | string | `null` | Fallback texture key if not set per-frame |
-| `frameRate` | number | `24` | Playback rate in frames per second (used if `duration` is null) |
-| `duration` | number | `null` | Total animation length in ms (derives frameRate if set) |
-| `skipMissedFrames` | boolean | `true` | Skip frames when lagging behind |
-| `delay` | number | `0` | Delay before playback starts (ms) |
-| `repeat` | number | `0` | Times to repeat after first play (-1 = infinite) |
-| `repeatDelay` | number | `0` | Delay before each repeat (ms) |
-| `yoyo` | boolean | `false` | Reverse back to start before repeating |
-| `showBeforeDelay` | boolean | `false` | Show first frame immediately during delay period |
-| `showOnStart` | boolean | `false` | Set visible=true when animation starts |
-| `hideOnComplete` | boolean | `false` | Set visible=false when animation completes |
-| `randomFrame` | boolean | `false` | Start from a random frame |
-
-### PlayAnimationConfig (used with `sprite.play()`)
-
-All AnimationConfig timing properties are available, plus:
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `key` | string or Animation | -- | Animation key or instance to play |
-| `startFrame` | number | `0` | Frame index to begin playback from |
-| `timeScale` | number | `1` | Speed multiplier for this playback |
-
-Values in PlayAnimationConfig override the animation definition for this specific playback instance.
-
-### Duration vs FrameRate Priority
-
-- If both `duration` and `frameRate` are null: defaults to 24 fps.
-- If only `duration` is set: frameRate is calculated as `totalFrames / (duration / 1000)`.
-- If `frameRate` is set (even if duration is also set): frameRate wins, and duration is derived as `(totalFrames / frameRate) * 1000`.
-
----
-
-## Events
-
-### Sprite Event Flow
-
-1. `animationstart` -- after delay expires, before first update
-2. `animationupdate` -- each frame change
-3. `animationrepeat` -- each repeat cycle
-4. `animationcomplete` -- natural end (finite repeat)
-5. `animationcomplete-{key}` -- same, with animation key appended
-
-Stopped manually: `animationstop` fires instead of complete. Restarted mid-play: `animationrestart` fires.
-
-All callbacks: `(animation, frame, gameObject, frameKey)`.
-
-### AnimationManager Events
-
-Fire on `this.anims`: `addanimation`, `removeanimation`, `pauseall`, `resumeall`.
-
----
-
-## API Quick Reference
-
-### AnimationManager (`this.anims`)
-
-| Method | Description |
-|---|---|
-| `create(config)` | Create and register a global animation |
-| `remove(key)` | Remove a global animation by key |
-| `get(key)` | Get an Animation instance by key |
-| `exists(key)` | Check if a key is already registered |
-| `generateFrameNumbers(key, config)` | Generate frame array from a spritesheet |
-| `generateFrameNames(key, config)` | Generate frame array from an atlas |
-| `play(key, children)` | Play an animation on an array of Game Objects |
-| `staggerPlay(key, children, stagger)` | Staggered play across multiple Game Objects |
-| `pauseAll()` / `resumeAll()` | Pause/resume all animations globally |
-| `addMix(animA, animB, delay)` | Set transition delay between two animations |
-| `removeMix(animA, animB?)` | Remove a mix pairing |
-| `getMix(animA, animB)` | Get the mix delay between two animations |
-| `createFromAseprite(key, tags?, target?)` | Create animations from Aseprite JSON |
-| `toJSON()` | Export all animations as JSON data |
-| `fromJSON(data, clear?)` | Load animations from JSON data (pass `true` to clear existing first) |
-
-### AnimationState (`sprite.anims`)
-
-| Method | Description |
-|---|---|
-| `play(key, ignoreIfPlaying?)` | Play an animation |
-| `playReverse(key, ignoreIfPlaying?)` | Play an animation in reverse |
-| `playAfterDelay(key, delay)` | Play after a delay in ms |
-| `playAfterRepeat(key, repeatCount?)` | Play after current anim repeats N times |
-| `chain(key)` | Queue animation(s) to play after current one |
-| `stop()` | Stop immediately |
-| `stopAfterDelay(delay)` | Stop after a delay in ms |
-| `stopAfterRepeat(repeatCount?)` | Stop after N more repeats |
-| `stopOnFrame(frame)` | Stop when a specific frame is reached |
-| `pause(atFrame?)` | Pause playback |
-| `resume(fromFrame?)` | Resume playback |
-| `restart(includeDelay?, resetRepeats?)` | Restart from beginning |
-| `reverse()` | Reverse direction mid-playback |
-| `getName()` | Get the current animation key |
-| `getFrameName()` | Get the current frame key |
-| `getProgress()` | Get progress 0-1 |
-| `setProgress(value)` | Set progress 0-1 |
-| `setRepeat(value)` | Change repeat count during playback |
-| `getTotalFrames()` | Get total frame count |
-| `create(config)` | Create a local animation on this sprite |
-| `exists(key)` | Check if a local animation exists |
-| `get(key)` | Get a local animation by key |
-
-Key properties: `isPlaying`, `hasStarted`, `currentAnim`, `currentFrame`, `forward`, `inReverse`, `timeScale`.
-
----
+- `TileSprite` and `Rope` have `.anims` too. TileSprite has no `play` shortcut: `tileSprite.anims.play('flow')`. Rope has `rope.play(key)`.
+- Particles animate with `anim` in the emitter config. See [particles](../particles/SKILL.md).
+- `SpriteGPULayer.setAnimations` (WebGL only) takes Animations, or `{ name, duration, frames }` objects, and runs them on the GPU, with no events or per-frame durations. Give an Animation passed to it a `frameRate` or `duration`.
 
 ## Gotchas
 
-1. **Animations are global by default.** `this.anims.create()` registers across all Scenes. Do not recreate in every Scene -- it logs a warning and returns the existing one.
-2. **`repeat: -1` never fires `animationcomplete`.** Use `stop()` to end infinite animations. Listen for `animationstop` instead.
-3. **`frameRate` beats `duration`.** If both are set, frameRate wins. Set only `duration` (leave frameRate null) to control total length.
-4. **Per-frame `duration` replaces msPerFrame.** That frame lasts `duration` ms (since 3.80). It is ignored whenever the playback's frame rate differs from the animation's own.
-5. **`play()` stops the current animation** (fires `animationstop`). Use `play(key, true)` to skip if already playing.
-6. **Mix delays only work with `play()`.** `playAfterDelay`/`playAfterRepeat` bypass mixes.
-7. **Local animations override global.** Same key on a sprite's local map takes priority.
-8. **Sprite shorthand methods.** `sprite.play()`, `sprite.playReverse()`, `sprite.chain()`, `sprite.stop()` wrap `sprite.anims.*`.
-9. **Chained anims fire after stop too.** Clear the queue with `sprite.anims.chain()` before stopping if unwanted.
-10. **`generateFrameNumbers` end=-1 means last frame.** The `__BASE` frame is excluded automatically.
-
----
-
-## Source File Map
-
-| File | Purpose |
-|---|---|
-| `src/animations/AnimationManager.js` | Global singleton -- create, remove, get, generateFrame*, mix, staggerPlay |
-| `src/animations/Animation.js` | Animation definition -- frames, timing, yoyo, repeat logic |
-| `src/animations/AnimationState.js` | Per-sprite component -- play, stop, pause, chain, events |
-| `src/animations/AnimationFrame.js` | Single frame data -- textureKey, textureFrame, duration, progress |
-| `src/animations/events/index.js` | All animation event constants |
-| `src/animations/typedefs/Animation.js` | AnimationConfig typedef |
-| `src/animations/typedefs/PlayAnimationConfig.js` | PlayAnimationConfig typedef |
-| `src/animations/typedefs/GenerateFrameNumbers.js` | Config for generateFrameNumbers |
-| `src/animations/typedefs/GenerateFrameNames.js` | Config for generateFrameNames |
+- Listen for `'add'` and `'remove'` on `this.anims`, not `'addanimation'` or `'removeanimation'`, which are never emitted.
+- `delay`, `repeatDelay` and frame `duration` are in ms. `frameRate` is per second.
+- Listening on the Sprite for `ANIMATION_COMPLETE` fires for every animation it plays. Check `anim.key`, or use `ANIMATION_COMPLETE_KEY + key`.
+- A Sprite made with `this.make.sprite(config, false)` or `new Phaser.GameObjects.Sprite()` and never added to the Scene doesn't animate.
