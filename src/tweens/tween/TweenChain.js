@@ -4,7 +4,6 @@
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
  */
 
-var ArrayRemove = require('../../utils/array/Remove');
 var BaseTween = require('./BaseTween');
 var Class = require('../../utils/Class');
 var Events = require('../events');
@@ -142,7 +141,10 @@ var TweenChain = new Class({
      * The removed tween is _not_ destroyed. It is just removed from this Tween Chain.
      *
      * If the given Tween is currently playing then the chain will automatically move
-     * to the next tween in the chain. If there are no more tweens, this chain will complete.
+     * to the next tween in the chain. If it was the last tween in the chain, the chain
+     * will loop or complete on its next update, as if the tween had finished.
+     *
+     * If the given Tween isn't in this Tween Chain, nothing happens.
      *
      * To remove this Tween Chain from the Tween Manager, call its `remove` method instead.
      *
@@ -155,17 +157,40 @@ var TweenChain = new Class({
      */
     removeTween: function (tween)
     {
+        var data = this.data;
+        var index = data.indexOf(tween);
+
+        if (index === -1)
+        {
+            return this;
+        }
+
         //  Remove it immediately
-        ArrayRemove(this.data, tween);
+        data.splice(index, 1);
+
+        this.totalData = data.length;
 
         tween.setRemovedState();
 
-        if (tween === this.currentTween)
+        if (index < this.currentIndex)
         {
-            this.nextTween();
+            //  The current Tween has moved down one place in the chain
+            this.currentIndex--;
         }
-
-        this.totalData = this.data.length;
+        else if (tween === this.currentTween)
+        {
+            if (index < this.totalData)
+            {
+                //  The next Tween in the chain now has the index of the removed one
+                this.setCurrentTween(index);
+            }
+            else
+            {
+                //  It was the last Tween in the chain, so `update` will loop or complete the chain
+                this.currentIndex = index;
+                this.currentTween = null;
+            }
+        }
 
         return this;
     },
@@ -290,7 +315,8 @@ var TweenChain = new Class({
      */
     nextState: function ()
     {
-        if (this.loopCounter > 0)
+        //  A chain with no Tweens left in it can't loop
+        if (this.loopCounter > 0 && this.totalData > 0)
         {
             this.loopCounter--;
 
@@ -440,11 +466,19 @@ var TweenChain = new Class({
 
         var remove = false;
 
-        if (this.isActive() && this.currentTween)
+        if (this.isActive())
         {
-            if (this.currentTween.update(delta))
+            var currentTween = this.currentTween;
+
+            if (!currentTween)
             {
-                //  This tween has finished playback, so move to the next one
+                //  The last Tween was removed from the chain while it played, so the chain has reached its end
+                this.nextState();
+            }
+            else if (currentTween.update(delta) && currentTween === this.currentTween)
+            {
+                //  This tween has finished playback, so move to the next one.
+                //  If it was removed from the chain during its update, `removeTween` has already done this.
                 if (this.nextTween())
                 {
                     this.nextState();
@@ -496,6 +530,9 @@ var TweenChain = new Class({
      * Sets the current active Tween to the given index, based on its
      * entry in the TweenChain data array.
      *
+     * If there is no Tween at the given index, such as when every Tween
+     * has been removed from the chain, `currentTween` is set to `null`.
+     *
      * @method Phaser.Tweens.TweenChain#setCurrentTween
      * @since 3.60.0
      *
@@ -503,11 +540,16 @@ var TweenChain = new Class({
      */
     setCurrentTween: function (index)
     {
+        var tween = this.data[index];
+
         this.currentIndex = index;
 
-        this.currentTween = this.data[index];
+        this.currentTween = (tween) ? tween : null;
 
-        this.currentTween.setActiveState();
+        if (tween)
+        {
+            tween.setActiveState();
+        }
     },
 
     /**

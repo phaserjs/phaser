@@ -507,6 +507,159 @@ describe('TweenChain', function ()
             expect(chain.totalData).toBe(1);
         });
     
+        it('should make the next tween current when the current tween is removed', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var tweenC = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB, tweenC ]);
+            chain.setCurrentTween(0);
+
+            chain.removeTween(tweenA);
+
+            expect(chain.currentTween).toBe(tweenB);
+            expect(chain.currentIndex).toBe(0);
+            expect(tweenB.state).toBe(TWEEN_CONST.ACTIVE);
+            expect(chain.totalData).toBe(2);
+        });
+
+        it('should not throw when the current tween is removed and one tween is left after it', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB ]);
+            chain.setCurrentTween(0);
+
+            expect(function () { chain.removeTween(tweenA); }).not.toThrow();
+            expect(chain.currentTween).toBe(tweenB);
+            expect(chain.currentIndex).toBe(0);
+        });
+
+        it('should keep the current tween when an earlier tween is removed', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var tweenC = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB, tweenC ]);
+            chain.setCurrentTween(1);
+
+            chain.removeTween(tweenA);
+
+            expect(chain.currentTween).toBe(tweenB);
+            expect(chain.currentIndex).toBe(0);
+
+            //  The next tween is still C
+            chain.nextTween();
+
+            expect(chain.currentTween).toBe(tweenC);
+        });
+
+        it('should keep the current tween when a later tween is removed', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var tweenC = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB, tweenC ]);
+            chain.setCurrentTween(1);
+
+            chain.removeTween(tweenC);
+
+            expect(chain.currentTween).toBe(tweenB);
+            expect(chain.currentIndex).toBe(1);
+            expect(chain.nextTween()).toBe(true);
+        });
+
+        it('should clear the current tween when the last tween is removed while it plays', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB ]);
+            chain.setCurrentTween(1);
+
+            chain.removeTween(tweenB);
+
+            expect(chain.currentTween).toBeNull();
+            expect(chain.currentIndex).toBe(1);
+            expect(chain.totalData).toBe(1);
+        });
+
+        it('should complete the chain on its next update when the last tween is removed while it plays', function ()
+        {
+            var tweenA = createMockTween();
+            var tweenB = createMockTween();
+            var chain = createChainWithTweens([ tweenA, tweenB ]);
+            var completed = false;
+
+            chain.setCurrentTween(1);
+            chain.setActiveState();
+            chain.hasStarted = true;
+            chain.onCompleteHandler = function () { completed = true; };
+
+            chain.removeTween(tweenB);
+            chain.update(16);
+
+            expect(completed).toBe(true);
+        });
+
+        it('should complete a looping chain when its only tween is removed while it plays', function ()
+        {
+            var tweenA = createMockTween();
+            var chain = createChainWithTweens([ tweenA ]);
+            var completed = false;
+
+            chain.setCurrentTween(0);
+            chain.setActiveState();
+            chain.hasStarted = true;
+            chain.loopCounter = TWEEN_CONST.MAX;
+            chain.onCompleteHandler = function () { completed = true; };
+
+            chain.removeTween(tweenA);
+
+            expect(function () { chain.update(16); }).not.toThrow();
+            expect(completed).toBe(true);
+            expect(chain.currentTween).toBe(null);
+        });
+
+        it('should do nothing when given a tween that is not in the chain', function ()
+        {
+            var removedStateCalled = false;
+            var other = createMockTween({ setRemovedState: function () { removedStateCalled = true; } });
+            var tweenA = createMockTween();
+            var chain = createChainWithTweens([ tweenA ]);
+            chain.setCurrentTween(0);
+
+            chain.removeTween(other);
+
+            expect(removedStateCalled).toBe(false);
+            expect(chain.currentTween).toBe(tweenA);
+            expect(chain.totalData).toBe(1);
+        });
+
+        it('should not move past the next tween when the current tween is removed during its own update', function ()
+        {
+            var chain;
+            var tweenA = createMockTween({
+                update: function ()
+                {
+                    //  Such as from the tween's own onComplete callback
+                    chain.removeTween(tweenA);
+
+                    return true;
+                }
+            });
+            var tweenB = createMockTween();
+            var tweenC = createMockTween();
+
+            chain = createChainWithTweens([ tweenA, tweenB, tweenC ]);
+            chain.setCurrentTween(0);
+            chain.setActiveState();
+            chain.hasStarted = true;
+
+            chain.update(16);
+
+            expect(chain.currentTween).toBe(tweenB);
+        });
+
         it('should not be called by remove, which removes the TweenChain from its parent', function ()
         {
             var tweenA = createMockTween();
