@@ -22,6 +22,10 @@ var Vertices = require('./lib/geometry/Vertices');
  * collision group (defined in Tiled), those shapes will be used to create the body. If not, the
  * tile's rectangle bounding box will be used.
  *
+ * If the Tile is flipped or rotated, such as by the flip flags of a Tiled map, the body is flipped
+ * and then rotated around the center of the Tile to match, in the same way the Tile is rendered.
+ * This is done to a body you pass in, too.
+ *
  * The corresponding body will be accessible on the Tile itself via Tile.physics.matterBody.
  *
  * Note: not all Tiled collision shapes are supported. See
@@ -121,13 +125,24 @@ var MatterTileBody = new Class({
             this.setBody(body, addToWorld);
         }
 
-        if (tile.flipX || tile.flipY)
+        //  The renderers flip a tile, then rotate it, around its center, so the body does the same.
+        //  Tiled stores a vertical or diagonal flip as a rotation of the tile, with a flip on x.
+        if (tile.flipX || tile.flipY || tile.rotation !== 0)
         {
             var rotationPoint = { x: tile.getCenterX(), y: tile.getCenterY() };
-            var scaleX = (tile.flipX) ? -1 : 1;
-            var scaleY = (tile.flipY) ? -1 : 1;
 
-            Body.scale(body, scaleX, scaleY, rotationPoint);
+            if (tile.flipX || tile.flipY)
+            {
+                var scaleX = (tile.flipX) ? -1 : 1;
+                var scaleY = (tile.flipY) ? -1 : 1;
+
+                Body.scale(body, scaleX, scaleY, rotationPoint);
+            }
+
+            if (tile.rotation !== 0)
+            {
+                Body.rotate(body, tile.rotation, rotationPoint);
+            }
         }
     },
 
