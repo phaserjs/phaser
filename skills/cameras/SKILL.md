@@ -1,499 +1,204 @@
 ---
 name: cameras
-description: "Use this skill when working with cameras in Phaser 4. Covers camera effects (shake, fade, flash, pan, zoom), following sprites, scroll, bounds, viewports, multiple cameras, and minimap. Triggers on: camera, viewport, scroll, zoom, follow, shake, fade."
+description: "Phaser 4 cameras: this.cameras (CameraManager) and this.cameras.main; scroll, zoom, rotation, bounds and worldView; startFollow with lerp, offset and deadzone; effects (fadeIn, fadeOut, flash, shake, pan, zoomTo, rotateTo) and their events; extra cameras for a HUD or minimap with ignore; getWorldPoint; roundPixels; camera filters; keyboard camera controls. Use when following the player, scrolling a level bigger than the screen, screen shake, fading between Scenes, zooming, a HUD that doesn't zoom, a minimap, split screen, or turning a click into a world position. Corrects v3 habits: follow lerp is frame-rate independent since 4.3, startFollow resets roundPixels, removing the last camera throws, cameras use filters not postFX, setMask is Canvas only. Triggers on: camera, cameras.main, startFollow, scroll, zoom, shake, fade, flash, minimap, HUD camera, deadzone, worldView, getWorldPoint, ignore."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
 # Cameras
-> Camera system in Phaser 4 -- CameraManager, main camera, viewport vs scroll, zoom, bounds, following sprites, camera effects (fade, flash, shake, pan, zoomTo, rotateTo), ignore lists, filters, and keyboard controls.
 
-**Key source paths:** `src/cameras/2d/CameraManager.js`, `src/cameras/2d/BaseCamera.js`, `src/cameras/2d/Camera.js`, `src/cameras/2d/effects/`, `src/cameras/controls/`
-**Related skills:** ../game-setup-and-config/SKILL.md, ../sprites-and-images/SKILL.md, ../filters-and-postfx/SKILL.md
+Every Scene has a CameraManager (`this.cameras`) with one camera, `this.cameras.main`. This covers scrolling, following, effects, extra cameras for a HUD or minimap, and turning screen positions into world positions.
 
-## Quick Start
+Source: `src/cameras/2d/CameraManager.js`, `src/cameras/2d/BaseCamera.js` (scroll, zoom, bounds, ignore), `src/cameras/2d/Camera.js` (follow, effects, filters), `src/cameras/2d/effects/`, `src/cameras/2d/events/`, `src/cameras/controls/`. Related: [filters-and-postfx](../filters-and-postfx/SKILL.md), [masks-and-stencils](../masks-and-stencils/SKILL.md), [scale-and-responsive](../scale-and-responsive/SKILL.md), [groups-and-containers](../groups-and-containers/SKILL.md) (Layers for a HUD).
+
+## Quick start
 
 ```js
-// In a Scene's create() method:
+const cam = this.cameras.main;
+const player = this.add.sprite(200, 300, 'player');
 
-// Access the default camera (created automatically)
+cam.setBounds(0, 0, 4096, 2048);            // the level's size: the camera stays inside it
+cam.startFollow(player, false, 0.1, 0.1);   // lerp 0.1 is smooth, 1 is locked on
+cam.setZoom(2);
+cam.fadeIn(500);
+```
+
+A camera has a viewport and a scroll:
+- The viewport (`x`, `y`, `width`, `height`, `setViewport(x, y, w, h)`) is where it draws on the canvas. By default, the whole game.
+- The scroll (`scrollX`, `scrollY`, `setScroll(x, y)`, `centerOn(x, y)`) is which part of the world it shows.
+
+## Scroll, zoom and bounds
+
+```js
 const cam = this.cameras.main;
 
-// Scroll the camera to look at a different part of the world
 cam.setScroll(200, 100);
+cam.centerOn(1000, 500);            // put a world point in the middle of the view
+cam.setZoom(2);                     // or setZoom(2, 1). 0 becomes 0.001
+cam.setAngle(10);                   // or setRotation(radians)
+cam.setBounds(0, 0, 4096, 2048);    // follow and pan stop at the edges too
+cam.setBackgroundColor(0x1d2b53);
+```
 
-// Center camera on a world coordinate
-cam.centerOn(400, 300);
+- A camera zooms and rotates around its origin, the middle of the viewport. So when the zoom isn't 1, `scrollX` and `scrollY` are not the top left of what you see. Use `cam.worldView`, a Rectangle of the world area in view, and `cam.midPoint`, the world point in the middle. Both are updated as the camera renders. Since 4.3, `worldView` is right for an origin other than 0.5 too.
+- `cam.zoom` returns the average of `zoomX` and `zoomY`. Setting it sets both.
+- `cam.useBounds = false` turns the bounds off, and `removeBounds()` removes them.
+- Camera bounds don't stop objects. Arcade Physics has its own: `this.physics.world.setBounds(0, 0, 4096, 2048)`.
 
-// Zoom in (2x) -- values < 1 zoom out, > 1 zoom in
-cam.setZoom(2);
+## Following
 
-// Follow a sprite with smooth lerp
+`startFollow(target, roundPixels = false, lerpX = 1, lerpY = lerpX, offsetX = 0, offsetY = offsetX)`
+
+```js
+const cam = this.cameras.main;
+const player = this.add.sprite(200, 300, 'player');
+
 cam.startFollow(player, false, 0.1, 0.1);
-
-// Constrain the camera to the world bounds
-cam.setBounds(0, 0, 2048, 2048);
-
-// Fade in from black over 1 second
-cam.fadeIn(1000);
-
-// Add a filter to the camera (v4 feature)
-cam.filters.external.addBlur(1, 2);
-```
-
-## Core Concepts
-
-### CameraManager
-
-Every Scene has a `CameraManager` accessible via `this.cameras`. It manages all cameras for that Scene and is registered as a plugin under the key `'CameraManager'`.
-
-```js
-// The manager is at this.cameras (not this.camera)
-this.cameras              // CameraManager instance
-this.cameras.cameras      // Array of Camera objects (render order)
-this.cameras.main         // Reference to the "main" camera (first one by default)
-this.cameras.default      // Un-transformed utility camera (not in the cameras array)
-```
-
-**Key methods on CameraManager:**
-
-| Method | Signature | Description |
-|---|---|---|
-| `add` | `(x?, y?, width?, height?, makeMain?, name?)` | Create a new Camera. Defaults to full game size at 0,0. Returns `Camera`. |
-| `addExisting` | `(camera, makeMain?)` | Add a pre-built Camera instance. Returns the Camera or `null` if it already exists. |
-| `remove` | `(camera, runDestroy?)` | Remove and optionally destroy a Camera or array of Cameras. If main is removed, resets to cameras[0]. |
-| `getCamera` | `(name)` | Find a Camera by its `name` string. Returns Camera or `null`. |
-| `getTotal` | `(isVisible?)` | Count cameras. Pass `true` to count only visible ones. |
-| `fromJSON` | `(config)` | Create cameras from a config object or array. Used for scene-level camera config. |
-| `resetAll` | `()` | Destroy all cameras and create one fresh default camera. |
-| `resize` | `(width, height)` | Resize all cameras to given dimensions. |
-
-**Camera limit:** The manager supports up to 32 cameras that can use `ignore()` for Game Object exclusion (IDs are bitmasks). Cameras beyond 32 get ID 0 and cannot exclude objects.
-
-### Main Camera
-
-The `main` property is a convenience reference to a Camera, typically `cameras[0]`. It is set automatically when:
-- The scene boots (first camera created becomes main)
-- You pass `makeMain: true` to `add()` or `addExisting()`
-- The current main camera is removed (falls back to `cameras[0]`)
-
-### Viewport vs World (Scroll)
-
-A Camera has two independent coordinate concepts:
-
-1. **Viewport** -- The physical rectangle on the canvas where the Camera renders. Controlled by `setPosition(x, y)`, `setSize(w, h)`, or `setViewport(x, y, w, h)`. By default, fills the entire game canvas.
-
-2. **Scroll** -- Where the Camera is "looking" in the game world. Controlled by `scrollX` / `scrollY` properties or `setScroll(x, y)`. Scrolling does not affect the viewport rectangle.
-
-```js
-// Viewport: a 320x200 mini-map in the top-right corner
-const miniCam = this.cameras.add(480, 0, 320, 200);
-
-// Scroll: make the mini-map look at a different world area
-miniCam.setScroll(1000, 500);
-
-// Zoom: the mini-cam shows more of the world
-miniCam.setZoom(0.25);
-```
-
-**worldView** is a read-only `Rectangle` updated each frame that reflects what area of the world the camera can currently see, accounting for scroll, zoom, and bounds. Use it for culling or intersection checks.
-
-```js
-const view = cam.worldView; // { x, y, width, height }
-```
-
-## Common Patterns
-
-### Scrolling the Camera
-
-```js
-// Direct property access
-cam.scrollX = 100;
-cam.scrollY = 200;
-
-// Chainable setter
-cam.setScroll(100, 200);
-
-// Center the camera on a world coordinate
-cam.centerOn(500, 400);
-
-// Get the scroll values needed to center on a point (without moving)
-const point = cam.getScroll(500, 400); // returns Vector2
-```
-
-### Following a Sprite
-
-```js
-// Instant follow (lerp = 1, the default)
-cam.startFollow(player);
-
-// Smooth follow with lerp (0..1, lower = smoother)
-cam.startFollow(player, false, 0.1, 0.1);
-
-// Full signature:
-// startFollow(target, roundPixels?, lerpX?, lerpY?, offsetX?, offsetY?)
-cam.startFollow(player, true, 0.05, 0.05, 0, -50);
-
-// Change lerp or offset after starting follow
-cam.setLerp(0.08, 0.08);
-cam.setFollowOffset(0, -50);
-
-// Dead zone: camera only scrolls when target leaves this rectangle
-cam.setDeadzone(200, 150);
-
-// Stop following
+cam.setLerp(0.2, 0.2);
+cam.setFollowOffset(0, 100);    // looks 100 px above the player, so the player sits lower on screen
+cam.setDeadzone(200, 150);      // the camera doesn't move while the player is inside this box
+cam.setDeadzone();              // remove it
 cam.stopFollow();
 ```
 
-`startFollow` accepts any object with `x` and `y` properties -- it does not have to be a Game Object. Lerp of `1` snaps instantly; `0.1` gives smooth tracking. A lerp of `0` on an axis disables tracking on that axis.
+- The target can be any object with `x` and `y`.
+- `startFollow` jumps straight to the target, then follows with the lerp.
+- Lerp is the part of the distance moved each frame at 60 fps: 1 is locked on, 0.1 is smooth, 0 doesn't follow on that axis. Since 4.3 it's scaled by the frame time, so the camera tracks at the same speed at any frame rate, with or without a deadzone. Values tuned on a 120 Hz screen before 4.3 now track more slowly.
+- `startFollow` sets `cam.roundPixels` to its second argument, which is `false` by default. In a pixel art game (`pixelArt: true` turns `roundPixels` on), use `cam.startFollow(player, true)`.
+- The deadzone is centred on the middle of the view. `cam.deadzone` is the Rectangle, in world coordinates.
+- Following pauses while a `pan` runs.
+- `Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE` is emitted each frame it follows, with `(camera, target)`.
 
-When a deadzone is set, the camera does not scroll while the target remains inside the deadzone rectangle. The deadzone is re-centered on the camera midpoint each frame.
-
-### Zoom
+## Effects
 
 ```js
-// Uniform zoom
-cam.setZoom(2);       // 2x zoom in
-cam.setZoom(0.5);     // zoom out (see twice as much)
+const cam = this.cameras.main;
 
-// Independent horizontal/vertical zoom
-cam.setZoom(2, 1);    // stretch horizontally
-
-// Read current zoom
-cam.zoom;    // shortcut -- reads zoomX (assumes uniform)
-cam.zoomX;
-cam.zoomY;
+cam.fadeOut(800, 0, 0, 0);
+cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Level2'));
 ```
 
-**Never set zoom to 0.** The minimum is clamped to 0.001.
+| Method | Notes |
+| --- | --- |
+| `fadeIn(duration = 1000, r = 0, g = 0, b = 0, callback, context)` | From a color to clear. Always restarts. |
+| `fadeOut(duration = 1000, r = 0, g = 0, b = 0, callback, context)` | From clear to a color. Always restarts. |
+| `fadeFrom(duration, r, g, b, force, callback, context)`, `fade(...)` | The same as `fadeIn` and `fadeOut`, with `force`. |
+| `flash(duration = 250, r = 255, g = 255, b = 255, force, callback, context)` | |
+| `shake(duration = 100, intensity = 0.05, force, callback, context)` | Intensity is a fraction of the camera size. A Vector2 gives x and y. |
+| `pan(x, y, duration = 1000, ease = 'Linear', force, callback, context)` | Moves the view so the world point `x, y` is in the middle. |
+| `zoomTo(zoom, duration = 1000, ease = 'Linear', force, callback, context)` | |
+| `rotateTo(radians, shortestPath = false, duration = 1000, ease = 'Linear', force, callback, context)` | |
+| `resetFX()` | Stops every effect, and clears a fade. |
 
-### Bounds
+- Without `force`, starting an effect while the same effect is running does nothing.
+- `callback` runs every frame of the effect, with `(camera, progress)`. `pan` adds the scroll x and y, `zoomTo` the zoom, and `rotateTo` the angle. `context` defaults to the Scene.
+- After `fadeOut` finishes, the camera stays filled with the color until `fadeIn()` or `resetFX()`.
+- Events, in `Phaser.Cameras.Scene2D.Events`: `FADE_IN_START`, `FADE_IN_COMPLETE`, `FADE_OUT_START`, `FADE_OUT_COMPLETE`, `FLASH_START`, `FLASH_COMPLETE`, `SHAKE_START`, `SHAKE_COMPLETE`, `PAN_START`, `PAN_COMPLETE`, `ZOOM_START`, `ZOOM_COMPLETE`, `ROTATE_START`, `ROTATE_COMPLETE`, `FOLLOW_UPDATE`, `POST_RENDER`, `DESTROY`. `PRE_RENDER` is only emitted by the Canvas renderer.
+
+## HUD and minimap cameras
+
+Extra cameras draw on top of the main one, in the order they were added. Use `ignore` so each camera draws only its own objects.
 
 ```js
-// Constrain scrolling to a world area
-cam.setBounds(0, 0, worldWidth, worldHeight);
+const { width, height } = this.scale;
 
-// Center on the new bounds immediately
-cam.setBounds(0, 0, 2048, 2048, true);
+const world = this.add.layer();
+const hud = this.add.layer();
 
-// Temporarily disable bounds without removing them
-cam.useBounds = false;
+const player = this.add.sprite(200, 300, 'player');
+world.add([ this.add.image(0, 0, 'level').setOrigin(0), player ]);
+hud.add(this.add.text(16, 16, 'Score: 0'));
 
-// Remove bounds entirely
-cam.removeBounds();
+const main = this.cameras.main.setBounds(0, 0, 4096, 2048).setZoom(2);
+main.startFollow(player, false, 0.1, 0.1);
+main.ignore(hud);
 
-// Read the current bounds
-const rect = cam.getBounds(); // returns a new Rectangle copy
+const hudCam = this.cameras.add(0, 0, width, height);
+hudCam.ignore(world);
+
+const minimap = this.cameras.add(width - 210, 10, 200, 100)
+    .setZoom(0.05)
+    .setBounds(0, 0, 4096, 2048)
+    .setBackgroundColor(0x002244);
+minimap.startFollow(player);
+minimap.ignore(hud);
 ```
 
-Bounds only restrict scrolling. They do not prevent Game Objects from being placed outside the bounds, and they do not affect the viewport position.
+- `this.cameras.add(x = 0, y = 0, width, height, makeMain = false, name = '')`. Width and height default to the game size. A new camera takes `roundPixels` from the game config.
+- `ignore` takes a Game Object, an array, a Group, a Layer or a Container. A Layer or Container is ignored with everything added to it later. A Group only hides the children it has now, so ignore new children too.
+- A HUD made with `setScrollFactor(0)` on the main camera doesn't scroll, but still zooms and rotates with it. Use a second camera when the main camera zooms.
+- Only the first 32 cameras can use `ignore`: it's a bitmask.
+- `this.cameras.getCamera(name)` finds a camera by `setName(name)`.
+- `this.cameras.remove(cam)` removes and destroys a camera. Since 4.3, removing the main camera makes the first one left the `main`, and removing the last camera throws. To replace it, add the new camera first.
+- On a game resize, only a camera at 0, 0 which filled the old size is resized. Resize the others yourself, such as in a `Phaser.Scale.Events.RESIZE` handler.
 
-### Multiple Cameras
-
-```js
-// Full-screen main camera
-const main = this.cameras.main;
-
-// Mini-map in top-right corner
-const minimap = this.cameras.add(600, 0, 200, 150).setZoom(0.2).setName('minimap');
-minimap.setScroll(0, 0);
-minimap.setBackgroundColor('rgba(0,0,0,0.5)');
-
-// HUD camera that doesn't scroll (ignores world objects, shows HUD layer only)
-const hudCam = this.cameras.add(0, 0, 800, 600).setName('hud');
-hudCam.setScroll(0, 0);
-
-// Make the main camera ignore HUD objects
-main.ignore(hudGroup);
-// Make the HUD camera ignore world objects
-hudCam.ignore(worldGroup);
-
-// Find a camera by name
-const found = this.cameras.getCamera('minimap');
-
-// Remove a camera
-this.cameras.remove(minimap);
-```
-
-### Camera Effects
-
-All effects are on the `Camera` class (not `BaseCamera`). Each returns `this` for chaining. Effects that are already running will not restart unless you pass `force: true`.
-
-#### Fade
+## Screen and world positions
 
 ```js
-// Fade out to black over 1 second
-cam.fadeOut(1000);
+this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) =>
+{
+    const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
 
-// Fade out to red
-cam.fadeOut(1000, 255, 0, 0);
-
-// Fade in from black over 500ms
-cam.fadeIn(500);
-
-// Lower-level: fade (out direction) and fadeFrom (in direction)
-// with a force parameter
-cam.fade(1000, 0, 0, 0, true);       // force start even if running
-cam.fadeFrom(1000, 0, 0, 0, true);
-
-// With per-frame callback
-cam.fadeOut(1000, 0, 0, 0, (cam, progress) => {
-    // progress goes from 0 to 1
+    this.add.image(p.x, p.y, 'flag');
 });
 ```
 
-Fade direction: `fadeOut` / `fade` goes transparent-to-color. `fadeIn` / `fadeFrom` goes color-to-transparent.
+- `pointer.x` and `pointer.y` are screen positions. `getWorldPoint` takes scroll, zoom and rotation into account. `pointer.positionToCamera(cam)` does the same.
+- `pointer.worldX` and `worldY` come from the last camera the input was checked against. Pointers are shared by every Scene, so with several Scenes they can come from another Scene's camera. Use `getWorldPoint` for a camera you choose.
+- `getWorldPoint` uses the camera's state from its last render.
 
-#### Flash
+## Pixel rounding
 
-```js
-// White flash over 250ms (default)
-cam.flash(250);
+- `cam.roundPixels` defaults to the game config's `roundPixels`, which is `false`, or `true` with `pixelArt: true`. Rounding only happens at a whole-number zoom.
+- Since 4.3, a camera with `roundPixels` at a whole-number zoom floors its origin to a whole pixel, so an odd-sized camera no longer makes the sprite it follows flicker.
+- Remember that `startFollow` sets `roundPixels`. See [phaser4-core](../phaser4-core/SKILL.md) for `vertexRoundMode`.
 
-// Red flash over 500ms
-cam.flash(500, 255, 0, 0);
+## Filters and masks
 
-// Full signature: flash(duration?, r?, g?, b?, force?, callback?, context?)
-cam.flash(300, 255, 255, 255, true, (cam, progress) => {});
-```
-
-#### Shake
+Every camera has `cam.filters.internal` and `cam.filters.external` ready to use, with no `enableFilters()` call. They need WebGL, and do nothing in Canvas.
 
 ```js
-// Default shake: 100ms at intensity 0.05
-cam.shake(100);
-
-// Stronger shake for 500ms
-cam.shake(500, 0.02);
-
-// Independent x/y intensity using a Vector2
-cam.shake(300, new Phaser.Math.Vector2(0.1, 0.02));
-
-// Full signature: shake(duration?, intensity?, force?, callback?, context?)
+if (this.renderer.type === Phaser.WEBGL)
+{
+    this.cameras.main.filters.external.addColorMatrix().colorMatrix.grayscale();
+}
 ```
 
-The `intensity` value is a small float. The default 0.05 means the camera shifts up to 5% of the viewport size.
+The filter list, padding and `getPaddingWrapper` are in [filters-and-postfx](../filters-and-postfx/SKILL.md). `cam.setMask` takes only a GeometryMask and works only in Canvas. In WebGL use a Mask filter: see [masks-and-stencils](../masks-and-stencils/SKILL.md). `cam.setForceComposite(true)` renders the camera through a framebuffer even with no filters.
 
-#### Pan
+## Keyboard camera controls
+
+For a level editor or a debug view:
 
 ```js
-// Pan camera center to world coordinate (400, 300) over 2 seconds
-cam.pan(400, 300, 2000);
+create ()
+{
+    const cursors = this.input.keyboard.createCursorKeys();
 
-// With easing
-cam.pan(400, 300, 2000, 'Power2');
+    this.controls = new Phaser.Cameras.Controls.SmoothedKeyControl({
+        camera: this.cameras.main,
+        left: cursors.left,
+        right: cursors.right,
+        up: cursors.up,
+        down: cursors.down,
+        acceleration: 0.06,
+        drag: 0.0005,
+        maxSpeed: 1
+    });
+}
 
-// Full signature: pan(x, y, duration?, ease?, force?, callback?, context?)
-cam.pan(800, 600, 1500, 'Sine.easeInOut', false, (cam, progress, x, y) => {});
+update (time, delta)
+{
+    this.controls.update(delta);
+}
 ```
 
-Pan scrolls the camera so its viewport center finishes at the given world coordinate.
+`FixedKeyControl` takes the same keys and `speed` (pixels per ms, a number or `{ x, y }`) in place of `acceleration`, `drag` and `maxSpeed`. Its `speed` defaults to 0, so set it.
 
-#### ZoomTo
+## Gotchas
 
-```js
-// Animate zoom to 2x over 1 second
-cam.zoomTo(2, 1000);
-
-// With easing
-cam.zoomTo(0.5, 2000, 'Cubic.easeOut');
-
-// Full signature: zoomTo(zoom, duration?, ease?, force?, callback?, context?)
-```
-
-#### RotateTo
-
-```js
-// Rotate camera to 45 degrees (in radians) over 1 second
-cam.rotateTo(Phaser.Math.DegToRad(45), false, 1000);
-
-// Shortest path rotation
-cam.rotateTo(Math.PI, true, 1500, 'Quad.easeInOut');
-
-// Full signature: rotateTo(angle, shortestPath?, duration?, ease?, force?, callback?, context?)
-```
-
-The angle is in **radians**. Set `shortestPath` to `true` to take the shortest rotation direction.
-
-#### Reset All Effects
-
-```js
-cam.resetFX(); // stops and resets all running effects (rotate, pan, shake, flash, fade)
-```
-
-### Keyboard Controls
-
-Phaser provides two built-in camera control classes. Both require you to call `update(delta)` in your scene's `update` method.
-
-#### FixedKeyControl
-
-Moves at a fixed speed per frame. No smoothing.
-
-```js
-// In create():
-const cursors = this.input.keyboard.createCursorKeys();
-this.camControl = new Phaser.Cameras.Controls.FixedKeyControl({
-    camera: this.cameras.main,
-    left: cursors.left,
-    right: cursors.right,
-    up: cursors.up,
-    down: cursors.down,
-    speed: 0.5          // can also be { x: 0.5, y: 0.3 }
-});
-
-// In update(time, delta):
-this.camControl.update(delta);
-```
-
-#### SmoothedKeyControl
-
-Applies acceleration, drag, and max speed for smooth camera movement.
-
-```js
-this.camControl = new Phaser.Cameras.Controls.SmoothedKeyControl({
-    camera: this.cameras.main,
-    left: cursors.left,
-    right: cursors.right,
-    up: cursors.up,
-    down: cursors.down,
-    zoomIn: this.input.keyboard.addKey('Q'),
-    zoomOut: this.input.keyboard.addKey('E'),
-    zoomSpeed: 0.02,
-    acceleration: 0.06,
-    drag: 0.0005,
-    maxSpeed: 1.0
-});
-
-// In update(time, delta):
-this.camControl.update(delta);
-```
-
-Both controls support `zoomIn` and `zoomOut` keys and a `zoomSpeed` config value.
-
-### Ignore Lists
-
-The `ignore` method updates a Game Object's `cameraFilter` bitmask so the camera skips rendering it.
-
-```js
-// Ignore a single object
-cam.ignore(uiText);
-
-// Ignore an array
-cam.ignore([scoreText, livesIcon, pauseButton]);
-
-// Ignore all children in a Group
-cam.ignore(uiGroup);
-
-// Ignore a Layer and all its children
-cam.ignore(uiLayer);
-```
-
-This is the primary mechanism for HUD-style setups: one camera ignores world objects, another ignores HUD objects.
-
-### Camera Deadzone
-
-The deadzone defines a rectangular area around the follow target where the camera does not scroll. The camera only moves when the target leaves this rectangle.
-
-```js
-// Set a deadzone of 200x150 pixels centered on the camera viewport
-cam.setDeadzone(200, 150);
-
-// Access the deadzone rectangle (read-only, updated internally)
-console.log(cam.deadzone); // Phaser.Geom.Rectangle or null
-
-// Remove the deadzone
-cam.setDeadzone();
-```
-
-### World Point Conversion
-
-Convert screen (pointer) coordinates to world coordinates, accounting for scroll, zoom, and rotation:
-
-```js
-const worldPoint = cam.getWorldPoint(pointer.x, pointer.y);
-// Reuse an output object to avoid allocation
-const output = new Phaser.Math.Vector2();
-cam.getWorldPoint(pointer.x, pointer.y, output);
-```
-
-Essential when working with scrolled/zoomed cameras -- raw pointer coordinates are screen space, not world space.
-
-### Camera Render List
-
-Each frame, `renderList` is populated with Game Objects visible to this camera. Rebuilt every frame.
-
-```js
-const visible = cam.renderList; // array of GameObjects rendered this frame
-```
-
-### Force Composite (Offscreen Framebuffer)
-
-Force the camera to render to an offscreen framebuffer. Required for `CaptureFrame` and similar features.
-
-```js
-cam.setForceComposite(true);  // enable offscreen framebuffer
-cam.setForceComposite(false); // disable
-```
-
-Filters enable framebuffer rendering automatically. Use `setForceComposite(true)` when you need it without filters.
-
-### Filters on Cameras (v4)
-
-In Phaser 4, `Camera` has a `filters` property with two `FilterList` instances:
-
-```js
-cam.filters.internal   // FilterList -- applies to things within the camera
-cam.filters.external   // FilterList -- applies to the camera itself, in its rendering context
-```
-
-Both lists start empty; add your own filters to either.
-
-Add post-processing effects to a camera the same way you add them to Game Objects:
-
-```js
-// Add a blur filter to the camera
-cam.filters.external.addBlur(1, 2);
-
-// Add a glow: (color, outerStrength, innerStrength, scale, knockout, quality, distance)
-cam.filters.external.addGlow(0xff0000, 4, 0, 1, false, 10, 10);
-
-// Add a color matrix filter
-const fx = cam.filters.external.addColorMatrix();
-fx.colorMatrix.grayscale();
-
-// Remove all external filters
-cam.filters.external.clear();
-```
-
-Filters require WebGL. The camera must render via a framebuffer when filters are active. See `setForceComposite(true)` to explicitly enable this even without filters.
-
-## Events
-
-Camera events are emitted on the Camera instance itself (it extends `EventEmitter`). Listen with `cam.on(event, handler)`.
-
-| Event constant | Dispatched when |
-|---|---|
-| `Phaser.Cameras.Scene2D.Events.FADE_IN_START` | `fadeIn` / `fadeFrom` begins |
-| `Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE` | Fade-in finishes |
-| `Phaser.Cameras.Scene2D.Events.FADE_OUT_START` | `fadeOut` / `fade` begins |
-| `Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE` | Fade-out finishes |
-| `Phaser.Cameras.Scene2D.Events.FLASH_START` | Flash begins |
-| `Phaser.Cameras.Scene2D.Events.FLASH_COMPLETE` | Flash finishes |
-| `Phaser.Cameras.Scene2D.Events.SHAKE_START` | Shake begins |
-| `Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE` | Shake finishes |
-| `Phaser.Cameras.Scene2D.Events.PAN_START` | Pan begins |
-| `Phaser.Cameras.Scene2D.Events.PAN_COMPLETE` | Pan finishes |
-| `Phaser.Cameras.Scene2D.Events.ZOOM_START` | Zoom effect begins |
-| `Phaser.Cameras.Scene2D.Events.ZOOM_COMPLETE` | Zoom effect finishes |
-| `Phaser.Cameras.Scene2D.Events.ROTATE_START` | RotateTo begins |
-| `Phaser.Cameras.Scene2D.Events.ROTATE_COMPLETE` | RotateTo finishes |
-| `Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE` | Camera updates its follow position (each frame while following). Args: `(camera, target)` |
-| `Phaser.Cameras.Scene2D.Events.PRE_RENDER` | Before the camera renders |
-| `Phaser.Cameras.Scene2D.Events.POST_RENDER` | After the camera renders |
-| `Phaser.Cameras.Scene2D.Events.DESTROY` | Camera is destroyed |
-
-```js
-cam.on(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-    this.scene.start('GameOver');
-});
-```
-
-For detailed configuration options, API reference tables, and source file maps, see [the reference guide](references/REFERENCE..//SKILL.md).
+- **`this.cameras` is the manager.** The camera is `this.cameras.main`. The array is `this.cameras.cameras`.
+- **Cameras are made again when a Scene restarts.** Set them up in `create`.
+- **An effect belongs to one camera.** `main.fadeOut()` fills the main camera's viewport, and a HUD camera draws after it, so the HUD isn't faded. Fade the HUD camera too.
+- **`setScrollFactor(0)` isn't enough for a HUD with zoom.** See HUD and minimap cameras.
+- **Shake intensity is a fraction.** The default, 0.05, moves up to 5% of the camera's size. 0.01 is gentle.
