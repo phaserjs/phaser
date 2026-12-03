@@ -142,6 +142,8 @@ Phaser has been part of the training data for every major frontier LLM. Models f
 
 This repository includes a comprehensive set of [AI agent skills](skills/) covering every major Phaser subsystem - scenes, physics, input, animations, tilemaps, tweens, particles, cameras, and much more. Point your AI coding agent at the `skills/` folder and it will understand Phaser 4's architecture, APIs, patterns, and gotchas in depth. Tell it to create a game and it will know the right way to structure scenes, load assets, set up physics, and handle input - all using idiomatic Phaser 4 code.
 
+The skills ship in the npm package, so once Phaser is installed they're in `node_modules/phaser/skills/`. Start with the [phaser4-core](skills/phaser4-core/SKILL.md) skill, which routes your agent to the right skill for each task. The [skills index](skills/README.md) lists them all and says how to install them in Claude Code. Each skill is checked against the version of Phaser it ships with.
+
 ---
 
 ## Phaser TypeScript Definitions
