@@ -10,10 +10,14 @@ var Camera3D = require('./Camera3D');
 var Class = require('../../utils/Class');
 var DrawingContext = require('../../renderer/webgl/DrawingContext');
 var FragmentShader = require('./shaders/World3D-frag');
+var FreeControl3D = require('./FreeControl3D');
 var Geometry3D = require('./Geometry3D');
 var Image = require('../image/Image');
 var Light3D = require('./Light3D');
 var Mesh3D = require('./Mesh3D');
+var OrbitControl3D = require('./OrbitControl3D');
+var ParticleEmitter3D = require('./ParticleEmitter3D');
+var ParticleShader = require('./shaders/Particles3D-vert');
 var UUID = require('../../utils/string/UUID');
 var Vector2 = require('../../math/Vector2');
 var VertexShader = require('./shaders/World3D-vert');
@@ -198,6 +202,42 @@ var World3D = new Class({
          * @since 4.3.0
          */
         this.lights = [];
+
+        /**
+         * The camera controls of this world, made with `createOrbitControl`
+         * and `createFreeControl`. The world updates each one which is active, every frame.
+         *
+         * Do not change this array. Destroy a control to remove it.
+         *
+         * @name Phaser.GameObjects.World3D#controls
+         * @type {Array.<(Phaser.GameObjects.OrbitControl3D|Phaser.GameObjects.FreeControl3D)>}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.controls = [];
+
+        /**
+         * The particle emitters in this world, made with `addParticles`.
+         * The world updates each one every frame.
+         *
+         * Do not change this array. Destroy an emitter to remove it.
+         *
+         * @name Phaser.GameObjects.World3D#emitters
+         * @type {Phaser.GameObjects.ParticleEmitter3D[]}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.emitters = [];
+
+        /**
+         * The shader program which draws the particles, which is made when it is first needed.
+         *
+         * @name Phaser.GameObjects.World3D#particleProgram
+         * @type {?Phaser.Renderer.WebGL.Wrappers.WebGLProgramWrapper}
+         * @private
+         * @since 4.3.0
+         */
+        this.particleProgram = null;
 
         /**
          * The most point lights drawn in a frame. If the world has more, those
@@ -420,7 +460,7 @@ var World3D = new Class({
     },
 
     /**
-     * Updates the animations of the billboards of this world.
+     * Updates the camera controls and particle emitters of this world, and the animations of its billboards.
      *
      * @method Phaser.GameObjects.World3D#preUpdate
      * @protected
@@ -436,6 +476,20 @@ var World3D = new Class({
         for (var i = 0; i < animated.length; i++)
         {
             animated[i].anims.update(time, delta);
+        }
+
+        var controls = this.controls;
+
+        for (i = 0; i < controls.length; i++)
+        {
+            controls[i].update(delta);
+        }
+
+        var emitters = this.emitters;
+
+        for (i = 0; i < emitters.length; i++)
+        {
+            emitters[i].update(delta);
         }
     },
 
@@ -1132,6 +1186,107 @@ var World3D = new Class({
     },
 
     /**
+     * Adds a particle emitter to this world, which throws out small flat
+     * sprites which face the camera: sparks, smoke, fire, rain, a trail.
+     *
+     * The particles are moved by the GPU, so they cost no script time while
+     * they are alive, and each emitter is one draw call. See `ParticleEmitter3D`
+     * for what that allows, and what it doesn't.
+     *
+     * The world updates the emitter each frame. Destroy it to remove it.
+     *
+     * @method Phaser.GameObjects.World3D#addParticles
+     * @since 4.3.0
+     *
+     * @param {number} x - The x position of the emitter.
+     * @param {number} y - The y position of the emitter.
+     * @param {number} z - The z position of the emitter.
+     * @param {(string|Phaser.Textures.Texture)} texture - The key of the texture of the particles, or the Texture.
+     * @param {Phaser.Types.GameObjects.World3D.ParticleEmitter3DConfig} [config] - The configuration of the emitter.
+     *
+     * @return {Phaser.GameObjects.ParticleEmitter3D} The emitter.
+     */
+    addParticles: function (x, y, z, texture, config)
+    {
+        var emitter = new ParticleEmitter3D(this, x, y, z, texture, config);
+
+        this.emitters.push(emitter);
+
+        return emitter;
+    },
+
+    /**
+     * Creates an Orbit Control, which moves the camera around a point as you
+     * drag the pointer, zooms with the mouse wheel or a pinch, and moves the
+     * point with the right mouse button, or with the shift key held.
+     *
+     * The world updates it each frame. Destroy it to remove it.
+     *
+     * @method Phaser.GameObjects.World3D#createOrbitControl
+     * @since 4.3.0
+     *
+     * @param {Phaser.Types.GameObjects.World3D.OrbitControl3DConfig} [config] - The configuration of the control. Without one, the camera turns around the middle of the world, from where it is now.
+     *
+     * @return {Phaser.GameObjects.OrbitControl3D} The control.
+     */
+    createOrbitControl: function (config)
+    {
+        var control = new OrbitControl3D(this, config);
+
+        this.controls.push(control);
+
+        return control;
+    },
+
+    /**
+     * Creates a Free Control, which moves the camera with the keyboard, and
+     * turns it with the pointer, to fly around the world or walk through it.
+     *
+     * By default it uses the W, A, S and D keys, and the cursor keys, with E
+     * and Q to go up and down, and you drag to look around.
+     *
+     * The world updates it each frame. Destroy it to remove it.
+     *
+     * @method Phaser.GameObjects.World3D#createFreeControl
+     * @since 4.3.0
+     *
+     * @param {Phaser.Types.GameObjects.World3D.FreeControl3DConfig} [config] - The configuration of the control.
+     *
+     * @return {Phaser.GameObjects.FreeControl3D} The control.
+     */
+    createFreeControl: function (config)
+    {
+        var control = new FreeControl3D(this, config);
+
+        this.controls.push(control);
+
+        return control;
+    },
+
+    /**
+     * Is a Pointer over this World3D?
+     *
+     * It allows for the position, scale and rotation of this Game Object in the Scene.
+     *
+     * @method Phaser.GameObjects.World3D#isPointerOver
+     * @since 4.3.0
+     *
+     * @param {Phaser.Input.Pointer} pointer - The Pointer.
+     * @param {Phaser.Cameras.Scene2D.Camera} [camera] - The Scene Camera the World3D is seen through. The default is the main camera.
+     *
+     * @return {boolean} `true` if the Pointer is over this World3D.
+     */
+    isPointerOver: function (pointer, camera)
+    {
+        if (!camera) { camera = this.scene.sys.cameras.main; }
+
+        var world = pointer.positionToCamera(camera, this._point);
+        var point = this.getLocalPoint(world.x, world.y, this._point, camera);
+
+        return (point.x >= 0 && point.y >= 0 && point.x <= this.width && point.y <= this.height);
+    },
+
+    /**
      * Gets the ray which runs from the camera of this world through the position of a Pointer.
      *
      * It allows for the position, scale and rotation of this Game Object in the Scene.
@@ -1633,10 +1788,100 @@ var World3D = new Class({
             gl.depthMask(true);
         }
 
+        if (this.emitters.length > 0)
+        {
+            this.drawParticles();
+        }
+
         //  Put back what the rest of Phaser expects.
 
         glWrapper.updateDepthTest({ depthTest: false });
         glWrapper.updateCullFace({ cullFace: false });
+    },
+
+    /**
+     * Draws the particle emitters of this world which have particles alive,
+     * from the furthest to the nearest. They are tested against the depth
+     * buffer, but don't write to it.
+     *
+     * @method Phaser.GameObjects.World3D#drawParticles
+     * @private
+     * @since 4.3.0
+     */
+    drawParticles: function ()
+    {
+        var renderer = this.renderer;
+        var gl = renderer.gl;
+        var camera = this.camera;
+        var forward = camera.forward;
+        var emitters = this.emitters;
+        var sorted = this._sorted;
+        var i;
+
+        sorted.length = 0;
+
+        for (i = 0; i < emitters.length; i++)
+        {
+            var emitter = emitters[i];
+
+            if (emitter.visible && emitter.count > 0 && emitter.isAlive())
+            {
+                emitter.sortDepth = (emitter.x - camera.x) * forward.x + (emitter.y - camera.y) * forward.y + (emitter.z - camera.z) * forward.z;
+
+                sorted.push(emitter);
+            }
+        }
+
+        if (sorted.length === 0)
+        {
+            return;
+        }
+
+        var program = this.particleProgram;
+
+        if (!program)
+        {
+            //  The particles use the fragment shader of the world, with no lights.
+            program = renderer.createProgram(ParticleShader, '#define LIGHT_COUNT 0\n' + FragmentShader);
+
+            this.particleProgram = program;
+        }
+
+        if (program.compiling)
+        {
+            program.checkParallelCompile();
+
+            if (program.compiling)
+            {
+                return;
+            }
+        }
+
+        sorted.sort(SortByDepth);
+
+        program.setUniform('uViewProjection', camera.matrix.val);
+        program.setUniform('uCameraPosition', this._cameraPosition);
+        program.setUniform('uFogColor', this._fogColor);
+        program.setUniform('uFogRange', this._fogRange);
+        program.setUniform('uBillboardRight', this._facingRight);
+        program.setUniform('uBillboardUp', this._facingUp);
+        program.setUniform('uAlphaTest', 0.004);
+        program.setUniform('uMainSampler', 0);
+
+        renderer.glWrapper.updateCullFace({ cullFace: false });
+
+        gl.depthMask(false);
+
+        for (i = 0; i < sorted.length; i++)
+        {
+            sorted[i].draw(program);
+
+            this.drawCalls++;
+        }
+
+        gl.depthMask(true);
+
+        sorted.length = 0;
     },
 
     /**
@@ -1697,6 +1942,21 @@ var World3D = new Class({
     {
         var key;
 
+        while (this.controls.length > 0)
+        {
+            this.controls[0].destroy();
+        }
+
+        while (this.emitters.length > 0)
+        {
+            this.emitters[0].destroy();
+        }
+
+        if (this.particleProgram)
+        {
+            this.renderer.deleteProgram(this.particleProgram);
+        }
+
         this.removeAll();
 
         for (key in this.batches)
@@ -1728,6 +1988,9 @@ var World3D = new Class({
         this.geometries = null;
         this.programs = null;
         this.lights = null;
+        this.controls = null;
+        this.emitters = null;
+        this.particleProgram = null;
         this.renderer = null;
     }
 

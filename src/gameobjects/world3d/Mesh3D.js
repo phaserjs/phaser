@@ -918,7 +918,18 @@ var Mesh3D = new Class({
         //  The first byte is 255 if the mesh isn't lit, and the second if its texture repeats.
         var tiles = (this._repeatX !== 1 || this._repeatY !== 1 || this._scrollX !== 0 || this._scrollY !== 0);
 
-        u32[offset + 21] = ((this.lighting) ? 0 : 0xff) | ((tiles) ? 0xff00 : 0);
+        //  The third is 255 if the frame is the whole of a texture which the GPU
+        //  repeats, as it does one with a power of two size. The shader then leaves
+        //  the repeating to the GPU, which is the only way mipmaps stay free of
+        //  a seam where the texture repeats. 10497 is gl.REPEAT.
+        var glTexture = (this._source) ? this._source.glTexture : null;
+
+        var wraps = (
+            glTexture && glTexture.wrapS === 10497 && glTexture.wrapT === 10497 &&
+            this._u === 0 && this._uw === 1 && (this._v === 0 || this._v === 1) && Math.abs(this._vh) === 1
+        );
+
+        u32[offset + 21] = ((this.lighting) ? 0 : 0xff) | ((tiles) ? 0xff00 : 0) | ((wraps) ? 0xff0000 : 0);
     },
 
     /**

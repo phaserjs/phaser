@@ -34,7 +34,7 @@ module.exports = [
     'varying vec2 outTexCoord;',
     'varying vec4 outFrame;',
     'varying vec4 outTint;',
-    'varying vec2 outFlags;',
+    'varying vec3 outFlags;',
     'void main ()',
     '{',
     '    vec3 worldPosition;',
@@ -62,7 +62,7 @@ module.exports = [
     '    outTexCoord = inTexCoord * inRepeatScroll.xy + inRepeatScroll.zw;',
     '    outFrame = inFrame;',
     '    outTint = vec4(inTint.rgb * inTint.a, inTint.a) * vec4(inColor.rgb * inColor.a, inColor.a);',
-    '    outFlags = inFlags.xy;',
+    '    outFlags = inFlags.xyz;',
     '    gl_Position = uViewProjection * vec4(worldPosition, 1.0);',
     '}'
 ].join('\n');

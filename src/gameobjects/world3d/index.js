@@ -16,9 +16,12 @@ module.exports = {
 
     Billboard3D: require('./Billboard3D'),
     Camera3D: require('./Camera3D'),
+    FreeControl3D: require('./FreeControl3D'),
     Geometry3D: require('./Geometry3D'),
     Light3D: require('./Light3D'),
     Mesh3D: require('./Mesh3D'),
+    OrbitControl3D: require('./OrbitControl3D'),
+    ParticleEmitter3D: require('./ParticleEmitter3D'),
     World3D: require('./World3D'),
 
     Factories: {
