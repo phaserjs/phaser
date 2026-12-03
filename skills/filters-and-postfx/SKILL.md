@@ -1,449 +1,252 @@
 ---
 name: filters-and-postfx
-description: "Use this skill when applying visual filters or post-processing effects in Phaser 4. Covers bloom, blur, glow, color matrix, barrel distortion, displacement, custom shaders, and the filter pipeline. Triggers on: filter, post-processing, shader, bloom, blur, glow, color effects."
+description: "Phaser 4 Filters, the WebGL post-processing effects for Game Objects and Cameras: enableFilters, filters.internal and filters.external, FilterList, Controllers, padding (setPaddingOverride), and the list of built-in filters, such as Blur, Glow, Shadow, ColorMatrix, Vignette, Pixelate, Bokeh, Barrel, Displacement, Wipe, Threshold, GradientMap, Blend, ParallelFilters and Mask, plus AddEffectBloom, AddEffectShine and CaptureFrame. Use when adding a glow, outline, blur, drop shadow, bloom, grayscale or sepia, pixelation, a screen wipe, or a blurred background behind a pause menu. Replaces v3 preFX, postFX and FX pipelines, which don't exist in v4. Triggers on: filter, effect, FX, preFX, postFX, post-processing, glow, blur, bloom, shadow, vignette, wipe, transition, grayscale."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 Filters and Post-FX
+# Filters and post-processing
 
-## Quick Start
+Filters are Phaser 4's shader effects. Each one takes the image of a Game Object or Camera and draws a new one. They replace v3's preFX, postFX and post pipelines. This skill owns the list of filters.
 
-Add a glow effect to a sprite:
+Source: `src/filters/`, `src/gameobjects/components/Filters.js`, `src/gameobjects/components/FilterList.js`, `src/actions/AddEffectBloom.js`, `src/actions/AddEffectShine.js`. Related: [masks-and-stencils](../masks-and-stencils/SKILL.md), [custom-rendering](../custom-rendering/SKILL.md), [cameras](../cameras/SKILL.md), [lighting](../lighting/SKILL.md), [phaser4-core](../phaser4-core/SKILL.md).
+
+## Quick start
 
 ```js
-// In your Scene's create() method:
-const sprite = this.add.sprite(400, 300, 'player');
+create ()
+{
+    const { width, height } = this.scale;
+    const hero = this.add.sprite(width / 2, height / 2, 'hero');
 
-// Step 1: Enable the filter system on the game object (WebGL only)
-sprite.enableFilters();
+    //  Filters are WebGL only. In Canvas, enableFilters() does nothing and hero.filters stays null.
+    if (this.renderer.type === Phaser.WEBGL)
+    {
+        hero.enableFilters();
 
-// Step 2: Add filters via .filters.internal or .filters.external
-sprite.filters.internal.addGlow(0xff00ff, 4, 0, 1);
+        //  A glow draws outside the sprite. setPaddingOverride(null) lets it pad the texture,
+        //  or the glow is cut off at the sprite's edges.
+        hero.filters.internal.addGlow(0xffff00, 4).setPaddingOverride(null);
+
+        //  Cameras always have filters. No enableFilters() needed.
+        this.cameras.main.filters.external.addVignette(0.5, 0.5, 0.6, 0.4);
+    }
+}
 ```
 
-Add a blur to the camera:
+- `obj.filters` is `null` until `enableFilters()` is called. `enableFilters()` returns early when there's no WebGL context, so `obj.filters.internal` throws in Canvas.
+- Since 4.3, `Phaser.AUTO` falls back to Canvas when the WebGL context can't be created, so a game set to `AUTO` can run without filters. Guard every filter call.
+- `filters` is `{ internal, external }`: two `FilterList` objects. Each `add*` method returns the new Controller, which you change at any time.
+
+## Internal and external
+
+A Camera with filters renders in five steps:
+
+1. Its objects render to a texture the size of the Camera.
+2. The **internal** filters run on that texture, in Camera (or object) space.
+3. The texture is drawn to a texture the size of the context, applying the Camera's own transform.
+4. The **external** filters run on that, in screen space.
+5. The result is drawn to the context.
+
+A Game Object with filters uses the same steps, through its own `filterCamera`.
+
+- **Internal** filters work on the object as if it were unrotated and unscaled. A horizontal blur turns with the object. The texture is only as big as the object, so they're cheaper. Use them by default.
+- **External** filters work on the screen. A horizontal blur stays horizontal. The texture is as big as the context, usually the game canvas.
+- Each list runs in order. A filter gets the output of the one before.
+- v3's `preFX` maps to `filters.internal`, and `postFX` to `filters.external`.
+
+## Padding: why a glow gets cut off
+
+An internal filter draws into a texture the size of the object. Blur, Glow, Shadow, Displacement and Bokeh/TiltShift draw past those edges.
+
+- Each Controller has a `paddingOverride`, and it defaults to a zero `Rectangle`. So automatic padding is **off**, and these filters are clipped at the object's bounds.
+- `controller.setPaddingOverride(null)` turns automatic padding on. The filter then works out how much room it needs.
+- `setPaddingOverride(left, top, right, bottom)` sets the edges by hand. To add 10 pixels all round, the left and top are negative: `setPaddingOverride(-10, -10, 10, 10)`. `setPaddingOverride(10, 10, 10, 10)` moves the texture and adds nothing.
+- `setPaddingOverride()` with no arguments sets zero padding again.
+- A Camera's internal filters only see what's inside the Camera. For a full-screen Blur, enlarge the Camera with `const cam = this.cameras.main.getPaddingWrapper(16)`, then use `cam` in place of the Camera. Only one wrapper per Camera at a time.
+- In a custom render node, read padding with `getPaddingCeil()` (4.1), not `getPadding()`.
+
+## Objects which focus on the context
+
+Filters focus their camera on the object, using its position, size and origin. Some objects have no usable size, so `filtersFocusContext` is turned on for them, and their internal filters render at the size of the Camera, like external filters:
+
+- Graphics, Layers, and Containers with no size (no `setSize`).
+- Shapes, always, so their stroke isn't cut off. Set `shape.filtersFocusContext = false` to focus on the Shape's own bounds.
+- Any object whose `width` or `height` is 0 when `enableFilters()` is called.
+
+These were fixed in 4.3, so the following work as expected:
+
+- Such objects now follow their scroll factor. A HUD Container with `setScrollFactor(0)` and a filter stays put.
+- They're drawn in the right place on a Camera which isn't at the top left of the game, or is zoomed with an origin other than 0.5.
+- Containers with filters and a scroll factor can be nested, each with children which have filters of their own.
+
+Layer filters have worked since 4.1, and a Layer is a true `GameObject`.
+
+## The Filters component
+
+Every Game Object has the Filters component (WebGL only). See the matrix in [game-object-components](../game-object-components/SKILL.md).
+
+| Member | Default | Use |
+| --- | --- | --- |
+| `enableFilters()` | | Creates `filterCamera` and the lists. Returns `this`. |
+| `filters` | `null` | `{ internal, external }`, read only. |
+| `filterCamera` | `null` | The Camera which renders the object for its filters. |
+| `renderFilters` / `setRenderFilters(bool)` | `true` | `false` skips all filters, without removing them. |
+| `filtersAutoFocus` / `setFiltersAutoFocus(bool)` | `true` | Refocus `filterCamera` on the object every frame. |
+| `filtersFocusContext` / `setFiltersFocusContext(bool)` | `false` | Render internal filters at the size of the Camera. |
+| `filtersForceComposite` / `setFiltersForceComposite(bool)` | `false` | Always draw through a framebuffer, even with no active filters. |
+| `maxFilterSize` | max texture size | A `Vector2` cap on the filter texture size. |
+| `willRenderFilters()` | | `true` if any filter is active. |
+| `focusFiltersOverride(x, y, width, height)` | | Place the filter camera by hand. Turns off `filtersAutoFocus`. |
+| `setFilterSize(width, height)` | | The base texture size, when auto focus is off. |
+
+`FilterList`: `add(controller, index)`, `remove(controller, forceDestroy)` (destroys it), `clear()`, `getActive()`, and `list`, the array of Controllers, which you can reorder.
+
+Every Controller (`Phaser.Filters.Controller`): `active` / `setActive(bool)` to turn it off without removing it, `setPaddingOverride(...)`, `ignoreDestroy` (keep it alive when its list is destroyed, to share it; you then destroy it yourself), and `destroy()`.
+
+## The filters
+
+All are in `Phaser.Filters` and are added through a `FilterList`. Defaults are shown.
+
+| Filter | Add method | Notes |
+| --- | --- | --- |
+| Barrel | `addBarrel(amount = 1)` | Pinch or bulge. 1 is no change. |
+| Blend | `addBlend(texture = '__WHITE', blendMode = NORMAL, amount = 1, color = [1, 1, 1, 1])` | Blends a texture with any of the Canvas blend modes, in WebGL. |
+| Blocky | `addBlocky({ size, offset })` | Pixelation which keeps the original colors. Best for pixel art. |
+| Blur | `addBlur(quality = 0, x = 2, y = 2, strength = 1, color = 0xffffff, steps = 4)` | `quality` 0, 1 or 2. Needs padding. |
+| Bokeh | `addBokeh(radius = 0.5, amount = 1, contrast = 0.2)` | Depth of field blur. Needs padding. |
+| TiltShift | `addTiltShift(radius, amount, contrast, blurX = 1, blurY = 1, strength)` | A Bokeh in tilt-shift mode: the miniature look. |
+| ColorMatrix | `addColorMatrix()` | Color grading. Call presets on its `colorMatrix` property. |
+| CombineColorMatrix | `addCombineColorMatrix(texture = '__WHITE')` | Mixes channels, such as alpha, from two images. |
+| Displacement | `addDisplacement(texture = '__WHITE', x = 0.005, y = 0.005)` | Distorts by a displacement map. Small values. Needs padding. |
+| Glow | `addGlow(color = 0xffffff, outerStrength = 4, innerStrength = 0, scale = 1, knockout = false, quality = 10, distance = 10)` | Outline or halo. `quality` and `distance` can't change later. Needs padding. |
+| GradientMap | `addGradientMap({ ramp, dither, colorFactor, alpha })` | Recolors by brightness through a `ColorRamp`. |
+| ImageLight | `addImageLight(config)` | Image-based lighting from an environment map. See [lighting](../lighting/SKILL.md). |
+| Key | `addKey({ color, threshold = 0.0625, feather = 0, isolate = false })` | Chroma key: removes, or keeps only, one color. |
+| Mask | `addMask(mask = '__WHITE', invert = false, viewCamera, viewTransform = 'world', scaleFactor = 1)` | See [masks-and-stencils](../masks-and-stencils/SKILL.md). |
+| NormalTools | `addNormalTools(config)` | Rotates or reshapes normal maps. |
+| PanoramaBlur | `addPanoramaBlur(config)` | Prepares a panorama for ImageLight. Very slow. |
+| ParallelFilters | `addParallelFilters()` | Runs its `top` and `bottom` FilterLists on the same input, then `blend`s them. |
+| Pixelate | `addPixelate(amount = 1)` | Mosaic. Pixel size is 2 + `amount`. Averages colors. |
+| Quantize | `addQuantize({ steps = [8, 8, 8, 8], gamma, offset, dither = false, mode = 0 })` | Fewer colors. `mode` 1 is HSVA. |
+| Sampler | `addSampler(callback, region = null)` | Reads pixels back to the CPU. Draws nothing. Expensive. |
+| Shadow | `addShadow(x = 0, y = 0, decay = 0.1, power = 1, color = 0x000000, samples = 6, intensity = 1)` | `x`, `y` place the light, from 0 to 1 across the texture. The shadow falls away from it. Needs padding. |
+| Threshold | `addThreshold(edge1 = 0.5, edge2 = 0.5, invert = false)` | Each argument can be an RGBA array. |
+| Vignette | `addVignette(x = 0.5, y = 0.5, radius = 0.5, strength = 0.5, color = 0x000000, blendMode = NORMAL)` | Only NORMAL, ADD, MULTIPLY and SCREEN. |
+| Wipe | `addWipe(wipeWidth = 0.1, direction = 0, axis = 0, reveal = 0, wipeTexture = '__DEFAULT')` | Transition. Tween its `progress` from 0 to 1. |
+
+The Glow defaults for `quality` and `distance` come from the game config: `filters: { glow: { quality: 10, distance: 10 } }`.
+
+## Recipes
+
+Bloom and shine are Actions, which add several filters for you. They return an array, one entry per target:
 
 ```js
-// Cameras have filters enabled by default - no enableFilters() needed
-const camera = this.cameras.main;
-camera.filters.internal.addBlur(0, 2, 2, 1);
+//  Bloom on the whole screen, in the external list. Returns { parallelFilters, threshold, blur } per target.
+const [ bloom ] = Phaser.Actions.AddEffectBloom(this.cameras.main, { threshold: 0.6, blurRadius: 4 });
+
+bloom.parallelFilters.active = false;                              //  turn it off
+this.cameras.main.filters.external.remove(bloom.parallelFilters);  //  or remove it
+
+//  A moving highlight across an image. Returns { gradient, dynamicTexture, tween, parallelFilters, blendFilter }.
+const logo = this.add.image(this.scale.width / 2, 200, 'logo');
+
+Phaser.Actions.AddEffectShine(logo, { duration: 1500, yoyo: true });
 ```
 
----
+Both call `enableFilters()` on a Game Object and then read its `filters`, so they throw on a Game Object in Canvas. Guard them.
 
-## Core Concepts
-
-### How Filters Work in v4
-
-Filters are GPU-based post-processing effects applied after an object or camera renders to a texture. Each filter runs a shader pass over that texture, producing the final visual output. Filters are WebGL only.
-
-The rendering pipeline for a camera with filters:
-
-1. Objects render to a texture the size of the camera.
-2. **Internal filters** process that texture, applying effects in object/camera local space.
-3. The texture is drawn to a context-sized texture, applying camera transformations (position, rotation, zoom).
-4. **External filters** process that context texture, applying effects in screen space.
-5. The final texture is composited into the output.
-
-### Internal vs External Filters
-
-Every `FilterList` exposes two sub-lists: `filters.internal` and `filters.external`. The distinction controls **when** the filter runs relative to the camera/object transform:
-
-- **Internal** -- applied before the camera transform. Effects operate in the object's local coordinate space. A horizontal blur on a rotated object appears rotated with the object. Internal filters only cover the object/camera region, so they are cheaper.
-- **External** -- applied after the camera transform. Effects operate in screen space. A horizontal blur on a rotated object always blurs horizontally on screen. External filters are full-screen and more expensive.
-
-Use internal filters wherever possible for better performance.
-
-### FilterList
-
-`FilterList` (`Phaser.GameObjects.Components.FilterList`) is the container that holds filter controllers. It provides:
-
-- `add(filter, index)` -- add a Controller instance at an optional index
-- `remove(filter, forceDestroy)` -- remove and destroy a filter
-- `clear()` -- remove and destroy all filters
-- `getActive()` -- return all filters where `active === true`
-- `list` -- the raw array of Controllers (safe to reorder)
-- Convenience factory methods: `addBlur()`, `addGlow()`, `addMask()`, etc.
-
-### Filter Controllers
-
-Every filter is a `Phaser.Filters.Controller` subclass. Common Controller properties:
-
-| Property | Type | Description |
-|---|---|---|
-| `active` | boolean | Toggle the filter on/off without removing it |
-| `camera` | Camera | The camera that owns this filter |
-| `renderNode` | string | The render node ID for the shader |
-| `paddingOverride` | Rectangle | Override automatic padding calculation |
-| `ignoreDestroy` | boolean | If true, the filter survives when its FilterList is destroyed (for reuse) |
-
-Key methods: `setActive(bool)`, `setPaddingOverride(left, top, right, bottom)`, `getPadding()`, `destroy()`.
-
-### Enabling Filters on Game Objects
-
-Cameras have filters available by default. Game objects do not -- you must call `enableFilters()` first:
+Build your own bloom, or any split-and-combine effect, with ParallelFilters:
 
 ```js
-const sprite = this.add.sprite(400, 300, 'hero');
-sprite.enableFilters();
+const pf = this.cameras.main.filters.internal.addParallelFilters();
 
-// Now sprite.filters is available
-sprite.filters.internal.addGlow();
-sprite.filters.external.addVignette();
+pf.top.addThreshold(0.5, 1);
+pf.top.addBlur(1);
+pf.blend.blendMode = Phaser.BlendModes.ADD;
+pf.blend.amount = 0.5;
 ```
 
-`enableFilters()` creates an internal `filterCamera` on the game object that handles rendering the object to a texture for filter processing. It returns `this` for chaining.
-
-Related properties on game objects after enabling:
-
-| Property | Default | Description |
-|---|---|---|
-| `filterCamera` | null -> Camera | The internal camera used for filter rendering |
-| `filters` | null -> {internal, external} | Access to the FilterList pair |
-| `renderFilters` | true | Master toggle for all filter rendering |
-| `filtersAutoFocus` | true | Auto-adjust camera to follow the object |
-| `filtersFocusContext` | false | Focus on the rendering context instead of the object bounds |
-| `filtersForceComposite` | false | Always draw to a framebuffer even with no active filters |
-| `maxFilterSize` | null -> Vector2 | Maximum texture size for filter framebuffers |
-
-Use `willRenderFilters()` to check if any active filters will actually render.
-
----
-
-## Common Patterns
-
-### Adding Filters to Game Objects
+Color grading. Each preset replaces the matrix, unless its last argument, `multiply`, is `true`:
 
 ```js
-const sprite = this.add.sprite(400, 300, 'enemy');
-sprite.enableFilters();
+const cm = this.cameras.main.filters.internal.addColorMatrix();
 
-// Add a glow
-const glow = sprite.filters.internal.addGlow(0x00ff00, 4);
-
-// Modify at runtime
-glow.outerStrength = 8;
-glow.color = 0xff0000;
-
-// Temporarily disable
-glow.setActive(false);
-
-// Remove and destroy
-sprite.filters.internal.remove(glow);
+cm.colorMatrix.grayscale(1);
+cm.colorMatrix.brightness(0.8, true);   //  combined with the grayscale
 ```
 
-### Camera Filters
+Presets on `colorMatrix`: `brightness`, `saturate`, `desaturate`, `hue`, `grayscale`, `blackWhite`, `black`, `contrast`, `negative`, `desaturateLuminance`, `sepia`, `night`, `lsd`, `brown`, `vintagePinhole`, `kodachrome`, `technicolor`, `polaroid`, `shiftToBGR`, the alpha and brightness swaps, and `reset()`. See `src/display/ColorMatrix.js`.
+
+A wipe to black, then the next Scene:
 
 ```js
-const camera = this.cameras.main;
+const wipe = this.cameras.main.filters.external.addWipe(0.1);
 
-// Internal: effect in camera-local space
-const blur = camera.filters.internal.addBlur(0, 2, 2, 1);
-
-// External: effect in screen space
-const vignette = camera.filters.external.addVignette(0.5, 0.5, 0.5, 0.5);
-
-// Color grading via ColorMatrix
-const cm = camera.filters.internal.addColorMatrix();
-cm.colorMatrix.sepia();
-```
-
-### Chaining Multiple Filters
-
-Filters execute in list order. Each filter receives the output of the previous one:
-
-```js
-const cam = this.cameras.main;
-
-// First: apply color grading
-const cm = cam.filters.internal.addColorMatrix();
-cm.colorMatrix.brightness(0.2);
-
-// Second: apply blur to the color-graded result
-cam.filters.internal.addBlur(1, 2, 2, 1);
-
-// Third: add a vignette on top
-cam.filters.external.addVignette(0.5, 0.5, 0.5, 0.8);
-```
-
-### Masks via Filters
-
-Masks in v4 are implemented as filters. They use the alpha channel of a texture or game object to control visibility:
-
-```js
-// Mask with a static texture
-sprite.enableFilters();
-sprite.filters.internal.addMask('maskTexture');
-
-// Mask with a game object (renders to DynamicTexture automatically)
-const maskShape = this.add.circle(0, 0, 100, 0xffffff);
-sprite.enableFilters();
-const mask = sprite.filters.internal.addMask(maskShape);
-
-// Invert the mask
-mask.invert = true;
-
-// Control auto-updating for game object masks
-mask.autoUpdate = true;  // default: re-renders each frame
-mask.needsUpdate = true; // force a one-time update
-
-// Use a specific camera for viewing the mask object
-sprite.filters.external.addMask(maskShape, false, this.cameras.main);
-```
-
-Internal masks match the object being filtered. External masks match the camera context. Use a `viewCamera` parameter to control which camera renders the mask game object.
-
-### Wipe / Reveal Transitions
-
-```js
-const camera = this.cameras.main;
-const wipe = camera.filters.external.addWipe(0.1, 0, 0);
-
-// Animate via tween
 this.tweens.add({
     targets: wipe,
     progress: 1,
-    duration: 2000,
-    ease: 'Linear'
+    duration: 1000,
+    onComplete: () => this.scene.start('Level2')
 });
-
-// Direction helpers
-wipe.setLeftToRight();
-wipe.setTopToBottom();
-wipe.setRevealEffect();   // reveal mode
-wipe.setWipeEffect();     // wipe mode
-
-// Wipe to another texture (for scene transitions)
-wipe.setTexture('nextSceneCapture');
 ```
 
-### ParallelFilters (Custom Bloom and Compositing)
+`setLeftToRight()`, `setRightToLeft()`, `setTopToBottom()` and `setBottomToTop()` set the direction. `setWipeEffect()` and `setRevealEffect()` reset `progress` to 0, and `setRevealEffect()` also resets the texture, so call `setTexture(key)` after it.
 
-ParallelFilters splits the input into two paths, processes each independently, then blends the results. This replaces the dedicated Bloom filter from v3:
+Blur what's behind a pause menu: put the game in a Layer and filter that, so the menu stays sharp.
 
 ```js
-const camera = this.cameras.main;
-const pf = camera.filters.internal.addParallelFilters();
+const world = this.add.layer();     //  add the game's objects to this
+const menu = this.add.container();  //  the menu stays outside it
 
-// Top path: threshold bright areas, then blur them
-pf.top.addThreshold(0.5, 1);
-pf.top.addBlur();
-
-// Configure the blend (how top combines onto bottom)
-pf.blend.blendMode = Phaser.BlendModes.ADD;
-pf.blend.amount = 0.5;
-
-// Bottom path: left empty = uses original input
+world.enableFilters();
+world.filters.internal.addBlur(1, 2, 2, 1);
 ```
 
-### CaptureFrame for Scene-Level Effects
-
-`CaptureFrame` captures the current render state at the point it appears in the display list. Objects rendered before it are captured; objects after it are not:
+CaptureFrame (WebGL only) copies everything drawn before it into a texture, so a later object can show it with filters, such as a rippling water surface. It must be inside a framebuffer: a Camera with `forceComposite` or filters, a filtered Container, or a Dynamic Texture.
 
 ```js
-// Requires composite mode on the camera
-this.cameras.main.setForceComposite(true);
+const { width, height } = this.scale;
 
-// Objects rendered before CaptureFrame are captured
-const bg = this.add.image(400, 300, 'background');
+this.cameras.main.setForceComposite(true);   //  CaptureFrame needs a framebuffer
 
-// Create the capture point
-const capture = this.add.captureFrame('myCapture');
+this.add.image(width / 2, height / 2, 'background');   //  drawn before the CaptureFrame, so captured
+this.add.captureFrame('sceneSoFar');
 
-// Display the captured texture with filters applied
-const display = this.add.image(400, 300, 'myCapture');
-display.enableFilters();
-display.filters.internal.addBlur(0, 4, 4, 2);
+//  Drawn after it, showing the captured texture. 'waves' is a loaded displacement map.
+const water = this.add.image(width / 2, height / 2, 'sceneSoFar').setAlpha(0.5).enableFilters();
+
+water.filters.internal.addDisplacement('waves', 0.01, 0.01);
 ```
 
----
+## Masks and custom filters
 
-## All Built-in Filters
+- Masking is done with the Mask filter, `filters.internal.addMask(textureKeyOrGameObject)`, or with a Stencil. See [masks-and-stencils](../masks-and-stencils/SKILL.md).
+- A custom filter is a `Controller` subclass and a render node. See [custom-rendering](../custom-rendering/SKILL.md).
 
-| Filter | Add Method | Description |
-|---|---|---|
-| Barrel | `addBarrel(amount)` | Pinch/expand distortion. `amount=1` is neutral. |
-| Blend | `addBlend(texture, blendMode, amount, color)` | Blend another texture using a blend mode. Supports modes not available in standard WebGL. |
-| Blocky | `addBlocky(config)` | Pixelation that preserves original colors (no blending). Best without anti-aliasing. |
-| Blur | `addBlur(quality, x, y, strength, color, steps)` | Gaussian blur. Quality: 0=low, 1=medium, 2=high. |
-| Bokeh | `addBokeh(radius, amount, contrast)` | Depth-of-field bokeh blur effect. |
-| ColorMatrix | `addColorMatrix()` | Color manipulation via matrix. Access `.colorMatrix` for sepia, grayscale, brightness, hue, etc. |
-| CombineColorMatrix | `addCombineColorMatrix(texture)` | Combine channels from two textures via color matrices. Useful for alpha transfer. |
-| Displacement | `addDisplacement(texture, x, y)` | Pixel displacement using a displacement map texture. Values are very small floats (e.g. 0.005). |
-| Glow | `addGlow(color, outerStrength, innerStrength, scale, knockout, quality, distance)` | Luminous halo around edges. Supports inner/outer glow and knockout mode. |
-| GradientMap | `addGradientMap(config)` | Recolor image using a ColorRamp based on brightness. |
-| ImageLight | `addImageLight(config)` | Image-based lighting using a panorama environment map and normal map. |
-| Key | `addKey(config)` | Chroma key: remove or isolate a specific color. Config: `{ color, threshold, feather, isolate }`. |
-| Mask | `addMask(mask, invert, viewCamera, viewTransform, scaleFactor)` | Alpha masking via texture or game object. |
-| NormalTools | `addNormalTools(config)` | Manipulate normal maps: rotate, adjust facing power, output grayscale facing data. |
-| PanoramaBlur | `addPanoramaBlur(config)` | Spherically-correct blur for panorama images. For use with ImageLight. Very slow. |
-| ParallelFilters | `addParallelFilters()` | Split input into two filter paths, blend results. Use for custom bloom. |
-| Pixelate | `addPixelate(amount)` | Mosaic/pixelation effect. Pixel size = 2 + amount. Blends colors (unlike Blocky). |
-| Quantize | `addQuantize(config)` | Reduce color palette. Supports RGBA/HSVA modes, gamma, offset, dithering. |
-| Sampler | `addSampler(callback, region)` | Extract pixel data from the render. Does not alter the image. Expensive. |
-| Shadow | `addShadow(x, y, decay, power, color, samples, intensity)` | Drop shadow with offset, decay, and color. |
-| Threshold | `addThreshold(edge1, edge2, invert)` | Binary threshold per channel. Edges can be arrays for per-channel control. |
-| TiltShift | `addTiltShift(radius, amount, contrast, blurX, blurY, strength)` | Miniature/tilt-shift effect (uses Bokeh internally). |
-| Vignette | `addVignette(x, y, radius, strength, color, blendMode)` | Edge darkening/coloring. Supports NORMAL, ADD, MULTIPLY, SCREEN blend modes. |
-| Wipe | `addWipe(wipeWidth, direction, axis, reveal, wipeTexture)` | Wipe/reveal transition. Animate `progress` via tween. |
+## Performance
 
----
-
-## API Quick Reference
-
-### Enabling and Accessing Filters
-
-```js
-// Game objects: must enable first
-gameObject.enableFilters();
-gameObject.filters.internal.addBlur();
-gameObject.filters.external.addGlow();
-
-// Cameras: filters available immediately
-camera.filters.internal.addBlur();
-camera.filters.external.addGlow();
-```
-
-### FilterList Methods
-
-```js
-const list = camera.filters.internal;
-
-list.addBlur();                    // Factory method (one per filter type)
-list.add(controllerInstance);      // Add a pre-built controller
-list.add(controller, 2);           // Insert at index 2
-list.remove(controller);           // Remove and destroy
-list.clear();                      // Remove and destroy all
-list.getActive();                  // Get all active controllers
-list.list;                         // Raw array (reorder safely)
-```
-
-### Controller Common API
-
-```js
-controller.active = false;                  // Disable without removing
-controller.setActive(true);                 // Enable (returns this)
-controller.setPaddingOverride(10, 10, 10, 10); // Override padding
-controller.setPaddingOverride(null);        // Clear override
-controller.ignoreDestroy = true;            // Survive FilterList.destroy()
-controller.destroy();                       // Manual cleanup
-```
-
-### Mask Filter API
-
-```js
-const mask = list.addMask('texKey');       // From texture key
-const mask = list.addMask(gameObject);     // From game object
-mask.invert = true;                         // Invert mask
-mask.autoUpdate = false;                    // Stop auto-updating GO masks
-mask.needsUpdate = true;                    // Force one update
-mask.setTexture('newKey');                  // Change texture source
-mask.setGameObject(newGO);                 // Change GO source
-mask.viewCamera = otherCamera;             // Camera for GO rendering
-mask.viewTransform = 'local';              // 'local' or 'world'
-mask.scaleFactor = 0.5;                    // Scale mask texture size
-```
-
-### ColorMatrix Presets
-
-```js
-const cm = list.addColorMatrix();
-cm.colorMatrix.sepia();
-cm.colorMatrix.grayscale(1);
-cm.colorMatrix.brightness(0.3);
-cm.colorMatrix.hue(90);
-cm.colorMatrix.saturate(-0.5);
-cm.colorMatrix.contrast(0.3);
-cm.colorMatrix.blackWhite();
-cm.colorMatrix.negative();
-cm.colorMatrix.desaturate();
-cm.colorMatrix.night(0.5);
-cm.colorMatrix.lsd();
-cm.colorMatrix.brown();
-cm.colorMatrix.vintagePinhole();
-cm.colorMatrix.kodachrome();
-cm.colorMatrix.technicolor();
-cm.colorMatrix.polaroid();
-cm.colorMatrix.shiftToBGR();
-```
-
----
+- Each object with an active filter renders to a framebuffer, plus one pass per filter. Framebuffers are pooled and reused.
+- To filter many objects the same way, put them in a Layer or Container and filter that once.
+- External filters, and objects which focus on the context, use a texture the size of the screen.
+- Set `renderFilters = false`, or `setActive(false)` on a Controller, to pause filters without rebuilding them.
+- Filters never use mipmaps (4.1).
 
 ## Gotchas
 
-1. **WebGL only** -- Filters do not work in Canvas renderer. `enableFilters()` returns early if WebGL is not available.
+- `obj.filters` is `null` until `enableFilters()`, and stays `null` in Canvas.
+- Glow, Blur, Shadow, Displacement and Bokeh are clipped at the object's edges until you call `setPaddingOverride(null)`.
+- The padding edges are left, top, right, bottom: grow with `(-n, -n, n, n)`.
+- Glow `quality` and `distance` are fixed when it's created. Make a new one to change them.
+- A Controller belongs to one Camera. Don't share it between objects unless `ignoreDestroy` is `true`, and then destroy it yourself.
+- `addQuantize` returns the Quantize Controller. Its JSDoc says it returns `this`.
+- Shapes, Graphics, unsized Containers and Layers render internal filters at Camera size. Expect screen-space results and screen-sized cost.
+- Filters cost draw calls and GPU memory. Test early on your target devices.
 
-2. **enableFilters() required for game objects** -- Cameras have filters by default. Sprites, images, containers, and other game objects require `enableFilters()` before accessing `filters`.
+## From v3
 
-3. **Performance cost** -- Each object with active filters creates extra draw calls (one for the base render plus one per active filter). Use sparingly and performance test early.
-
-4. **Internal vs external matters** -- Internal filters are cheaper (object-region sized). External filters are full-screen. A blur that should rotate with the object must be internal; a blur that should stay screen-aligned must be external.
-
-5. **Filter order matters** -- Filters are applied sequentially in list order. The output of one feeds into the next.
-
-6. **Glow quality and distance are immutable** -- `quality` and `distance` on the Glow filter cannot be changed after creation. Destroy and recreate the filter to change them.
-
-7. **CaptureFrame requires forceComposite** -- The camera must have `setForceComposite(true)` or otherwise render into a framebuffer for CaptureFrame to work.
-
-8. **Padding for expanding effects** -- Filters like Blur, Glow, and Shadow can automatically calculate padding to expand the render texture. Override with `setPaddingOverride()` if needed. Pass `null` to clear the override. When used on a camera, use `camera.getPaddingWrapper(x)` to render more world outside the image edge.
-
-9. **Controller reuse** -- By default, controllers are destroyed when their FilterList is destroyed. Set `ignoreDestroy = true` to reuse a controller across multiple objects, but you must manage its lifecycle manually. Works best with external filters.
-
-10. **Mask game object rendering** -- When using a game object as a mask source, it is rendered to a DynamicTexture each frame (if `autoUpdate` is true). Set `autoUpdate = false` and use `needsUpdate = true` for one-shot updates to improve performance for static masks.
-
-11. **No Bloom filter** -- v4 does not have a dedicated Bloom filter. Use ParallelFilters with Threshold + Blur + ADD blend instead (see Common Patterns), or use `Phaser.Actions.AddEffectBloom` to automate the process.
-
----
-
-## v4 Changes from v3
-
-| v3 (FX) | v4 (Filters) | Notes |
-|---|---|---|
-| `gameObject.preFX` / `gameObject.postFX` | `gameObject.filters.internal` / `gameObject.filters.external` | `preFX`/`postFX` replaced by internal/external filter lists |
-| `camera.postFX` | `camera.filters.internal` / `camera.filters.external` | Cameras now have both internal and external lists |
-| `FX.addBloom()` | Use `ParallelFilters` + Threshold + Blur | No dedicated Bloom filter; build it with ParallelFilters or `Phaser.Actions.AddEffectBloom` |
-| `FX.addCircle()` | Use Vignette or Mask | Circle effect removed; use Vignette with radius or a circular Mask, or automate with `Phaser.Actions.AddMaskShape` |
-| `FX.addGradient()` | Use Gradient GameObject + Quantize | New Gradient GameObject renders gradients; Quantize adds steps if wanted |
-| Glow `quality` was 0-1 fraction | Glow `quality` is an integer (default 10) | Stochastic sampling replaces line sampling; higher quality at lower values |
-| `camera.setMask()` | `camera.filters.internal.addMask()` | Masks are now filters, not a separate system |
-| `gameObject.setMask()` | `gameObject.filters.internal.addMask()` | Same unified filter system |
-| FX controllers | `Phaser.Filters.Controller` subclasses | Same pattern: returned controller objects with mutable properties |
-| -- | `enableFilters()` required for game objects | New explicit opt-in step for game objects |
-| -- | Blocky, Quantize, Key, Blend, CombineColorMatrix, ImageLight, NormalTools, PanoramaBlur, ParallelFilters, Sampler | New filters added in v4 |
-
----
-
-## Source File Map
-
-| File | Description |
-|---|---|
-| `src/gameobjects/components/Filters.js` | Mixin that adds `enableFilters()`, `filterCamera`, `filters` to game objects |
-| `src/gameobjects/components/FilterList.js` | FilterList class with all `add*()` factory methods |
-| `src/filters/Controller.js` | Base Controller class for all filters |
-| `src/filters/Barrel.js` | Barrel distortion filter |
-| `src/filters/Blend.js` | Texture blend filter |
-| `src/filters/Blocky.js` | Color-preserving pixelation filter |
-| `src/filters/Blur.js` | Gaussian blur filter |
-| `src/filters/Bokeh.js` | Bokeh / tilt shift filter |
-| `src/filters/ColorMatrix.js` | Color matrix filter (sepia, grayscale, etc.) |
-| `src/filters/CombineColorMatrix.js` | Dual-texture channel combining filter |
-| `src/filters/Displacement.js` | Displacement map filter |
-| `src/filters/Glow.js` | Glow/outline filter |
-| `src/filters/GradientMap.js` | Gradient map recoloring filter |
-| `src/filters/ImageLight.js` | Image-based lighting filter |
-| `src/filters/Key.js` | Chroma key filter |
-| `src/filters/Mask.js` | Alpha mask filter (texture or game object) |
-| `src/filters/NormalTools.js` | Normal map manipulation filter |
-| `src/filters/PanoramaBlur.js` | Spherical panorama blur filter |
-| `src/filters/ParallelFilters.js` | Parallel filter paths with blend |
-| `src/filters/Pixelate.js` | Pixelation filter |
-| `src/filters/Quantize.js` | Color quantization filter |
-| `src/filters/Sampler.js` | Pixel sampling/readback filter |
-| `src/filters/Shadow.js` | Drop shadow filter |
-| `src/filters/Threshold.js` | Threshold filter |
-| `src/filters/Vignette.js` | Vignette filter |
-| `src/filters/Wipe.js` | Wipe/reveal transition filter |
-| `src/gameobjects/captureframe/CaptureFrame.js` | CaptureFrame game object for scene-level capture |
-
----
-
-Related: sprites-and-images.md, cameras.md, v4-new-features.md
+- `obj.preFX.addGlow()` is `obj.enableFilters()` then `obj.filters.internal.addGlow()`. `postFX` is `filters.external`. A Camera's `postFX` is `camera.filters.internal` or `external`.
+- The v3 Bloom, Shine, Circle and Gradient FX are now `Phaser.Actions.AddEffectBloom`, `AddEffectShine`, `AddMaskShape` and the Gradient Game Object.
+- Glow `quality` is an integer, default 10, not a fraction. `scale` is a new argument, before `knockout`.
+- ColorMatrix presets moved to its `colorMatrix` property: `cm.colorMatrix.sepia()`.
+- The full v3 to v4 tables are in [v3-to-v4-migration](../v3-to-v4-migration/SKILL.md).
