@@ -1,497 +1,191 @@
 ---
 name: geometry-and-math
-description: "Use this skill when using Phaser 4 math and geometry utilities. Covers vectors, rectangles, circles, triangles, polygons, random number generation, angles, distance, interpolation, and snapping. Triggers on: Vector2, Rectangle, Circle, math, distance, angle, random, lerp."
+description: "Phaser 4 geometry, math, random number and colour utilities: Phaser.Geom shapes (Rectangle, Circle, Ellipse, Line, Polygon, Triangle) and Geom.Intersects; Phaser.Math (Vector2, Vector3, Matrix4, Angle, Distance, Clamp, Wrap, Snap, RoundTo, Interpolation, Pow2, Hash noise, TAU, PI_OVER_2); seeded random numbers (RandomDataGenerator, Phaser.Math.RND); Phaser.Display.Color; Phaser.Structs. Use when computing positions, angles, distances, line of sight or shape overlaps, aiming at the pointer, lerping, snapping to a grid, rolling dice or loot, a procedural level from a seed, or converting and blending colours. Corrects v3 habits: Geom.Point is gone (use Vector2), Math.PI2 is gone, TAU is now 2 PI, Interpolation.BezierInterpolation is now Interpolation.Bezier. Triggers on: Vector2, Rectangle, Circle, intersects, angle between, distance, lerp, clamp, random, seed, RND, color, hex, HSV."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 — Geometry and Math
+# Geometry and math
 
-> Geom classes (Circle, Ellipse, Line, Polygon, Rectangle, Triangle), intersection tests, and Math utilities (Vector2, Vector3, Matrix4, angles, distances, interpolation, easing, random, snap, clamp).
+The geometry classes in `Phaser.Geom`, the functions and vector classes in `Phaser.Math`, seeded random numbers, `Phaser.Display.Color` and `Phaser.Structs`.
 
-Related skills: graphics-and-shapes.md, physics-arcade.md
+Source: `src/geom/`, `src/math/`, `src/math/random-data-generator/`, `src/display/color/`, `src/structs/`. Related: [graphics-and-shapes](../graphics-and-shapes/SKILL.md) (drawing shapes), [curves-and-paths](../curves-and-paths/SKILL.md), [tweens](../tweens/SKILL.md) (easing), [v3-to-v4-migration](../v3-to-v4-migration/SKILL.md).
 
----
-
-## Quick Start
+## Quick start
 
 ```js
-// Create geometry objects (these are data only, not renderable)
-const rect = new Phaser.Geom.Rectangle(10, 20, 200, 100);
-const circle = new Phaser.Geom.Circle(400, 300, 50);
-const line = new Phaser.Geom.Line(0, 0, 100, 100);
+const { width, height } = this.scale;
+const player = this.add.sprite(width / 2, height / 2, 'player');
+const pointer = this.input.activePointer;
 
-// Point containment
-rect.contains(50, 50);    // true
-circle.contains(410, 310); // true
+// Aim at the pointer, in radians, and move 200 px/s along that angle
+const angle = Phaser.Math.Angle.Between(player.x, player.y, pointer.worldX, pointer.worldY);
+const velocity = new Phaser.Math.Vector2().setToPolar(angle, 200);
 
-// Intersection test
-Phaser.Geom.Intersects.CircleToRectangle(circle, rect); // boolean
+const dist = Phaser.Math.Distance.Between(player.x, player.y, pointer.worldX, pointer.worldY);
+const hp = Phaser.Math.Clamp(150, 0, 100); // 100
 
-// Math utilities
-const v = new Phaser.Math.Vector2(3, 4);
-v.length();      // 5
-v.normalize();   // {x: 0.6, y: 0.8}
+// Shapes are data, not Game Objects
+const zone = new Phaser.Geom.Rectangle(100, 100, 200, 150);   // x, y is the top-left
+const blast = new Phaser.Geom.Circle(width / 2, height / 2, 80); // x, y is the centre
+zone.contains(player.x, player.y);
+Phaser.Geom.Intersects.CircleToRectangle(blast, zone);
 
-const dist = Phaser.Math.Distance.Between(0, 0, 100, 100);
-const angle = Phaser.Math.Angle.Between(0, 0, 100, 100);
-const clamped = Phaser.Math.Clamp(150, 0, 100); // 100
+// Repeatable random numbers
+const rnd = new Phaser.Math.RandomDataGenerator([ 'level-42' ]);
+const loot = rnd.pick([ 'sword', 'shield', 'potion' ]);
 ```
 
----
+## What changed in v4
 
-## Core Concepts
+- `Phaser.Geom.Point` is gone. Use `Phaser.Math.Vector2` or any `{ x, y }`. Every `getPoint`, `getPoints`, `getRandomPoint` and the static `GetPoint`, `Random` and `CircumferencePoint` helpers return Vector2s. The old `Point.*` functions map to Vector2 methods (`ceil`, `floor`, `invert`, `negate`, `length`, `setLength`, `project`, `projectUnit`) and to `Math.GetCentroid(points)`, `Math.GetVec2Bounds(points)` and `Math.LinearXY(v1, v2, t)`. Full table: [v3-to-v4-migration](../v3-to-v4-migration/SKILL.md).
+- `Phaser.Math.TAU` is `Math.PI * 2`. In v3 it was `PI / 2`. `Phaser.Math.PI2` is removed: use `TAU`. `Phaser.Math.PI_OVER_2` is new, for `PI / 2`.
+- The interpolation functions have short names: `Phaser.Math.Interpolation.Bezier`, not `BezierInterpolation`.
+- `Phaser.Math.Pow2` has had long names since 4.2: `GetPowerOfTwo`, `IsSizePowerOfTwo`, `IsValuePowerOfTwo`. The short names `GetNext`, `IsSize` and `IsValue` still work.
+- New: `Math.Hash`, `Math.HashCell` and `Math.HashSimplex` (noise), `Math.GetCentroid`, `Math.GetVec2Bounds`, `Display.ColorBand` and `Display.ColorRamp`. Removed: `Math.SinCosTableGenerator`, `Geom.Mesh`, `Structs.Set` (use a native `Set`).
+- 4.3: `Display.Color.GetColor32` and `color.color32` are unsigned, so a color with alpha 128 or more is no longer negative.
 
-Geometry objects are pure data containers holding coordinates and dimensions. They are NOT game objects and cannot be added to the display list. To render geometry, use the Graphics game object or Shape game objects (see graphics-and-shapes.md).
+## Geom shapes
 
-Every geom class has a `type` property set to a `Phaser.Geom` constant for fast type checks.
+| Class | Constructor | Instance methods |
+| --- | --- | --- |
+| `Rectangle` | `(x, y, width, height)`, top-left | `contains`, `getPoint`, `getPoints`, `getRandomPoint`, `setTo`, `setPosition`, `setSize`, `setEmpty`, `isEmpty`, `getLineA` to `getLineD`. Also `centerX`, `centerY`, `left`, `right`, `top`, `bottom` |
+| `Circle` | `(x, y, radius)`, centre | `contains`, `getPoint`, `getPoints`, `getRandomPoint`, `setTo`, `setPosition`, `setEmpty`, `isEmpty`. Also `diameter` and the edges |
+| `Ellipse` | `(x, y, width, height)`, centre | as Circle, plus `setSize`, `getMinorRadius`, `getMajorRadius` |
+| `Triangle` | `(x1, y1, x2, y2, x3, y3)` | `contains`, `getPoint`, `getPoints`, `getRandomPoint`, `setTo`, `getLineA` to `getLineC` |
+| `Line` | `(x1, y1, x2, y2)` | `getPoint`, `getPoints`, `getRandomPoint`, `setTo`, `setFromObjects`, `getPointA`, `getPointB`. No `contains` |
+| `Polygon` | `(points)` | `contains`, `setTo`, `getPoints`, `calculateArea`. Also `points` and `area` |
 
-All geom classes share a common instance method pattern:
-- `contains(x, y)` -- point-in-shape test
-- `getPoint(position, output?)` -- point at normalized position (0-1) on perimeter
-- `getPoints(quantity, stepRate?, output?)` -- evenly spaced points on perimeter
-- `getRandomPoint(output?)` -- random point inside the shape
-- `setTo(...)` -- reset all properties
-- `setEmpty()` -- zero out the shape
-- `setPosition(x, y)` -- move origin/center
+- `getPoint(t)` takes 0 to 1 around the perimeter. `getPoints(quantity, stepRate?, output?)` spaces points evenly.
+- `Line`, `Polygon` and `Triangle` have no `setPosition` or `setEmpty`. Use the static helpers instead: `Phaser.Geom.Line.Offset`, `Phaser.Geom.Polygon.Translate`, `Phaser.Geom.Triangle.Offset`.
+- Each class also has static helpers on its namespace, such as `Phaser.Geom.Rectangle.Union(a, b)`, `Inflate`, `CenterOn`, `FitInside`, `Overlaps`, `Phaser.Geom.Line.GetNearestPoint(line, point)`, `Line.Angle`, `Line.Length`, `Line.Extend`, `Phaser.Geom.Triangle.Centroid`, `Phaser.Geom.Polygon.Simplify`, `Polygon.Smooth` and `Polygon.Earcut`. See `src/geom/<shape>/`.
+- A Polygon takes `'x y x y ...'`, `[x, y, x, y]`, `[[x, y], ...]` or `[{ x, y }, ...]`. Its `points` are plain `{ x, y }` objects.
+- Each shape has a `type`, one of `Phaser.Geom.CIRCLE`, `ELLIPSE`, `LINE`, `POINT` (unused), `POLYGON`, `RECTANGLE`, `TRIANGLE`.
+- A shape works as a hit area with its `Contains` function: `sprite.setInteractive(new Phaser.Geom.Circle(32, 32, 32), Phaser.Geom.Circle.Contains)`. The shape is in the object's local space.
+- To draw one, use Graphics, such as `graphics.strokeRectShape(rect)` or `fillCircleShape(circle)`. See [graphics-and-shapes](../graphics-and-shapes/SKILL.md).
 
-Each geom type also has a folder of static helper functions (e.g., `Phaser.Geom.Rectangle.Contains`, `Phaser.Geom.Circle.Area`).
+## Intersections (`Phaser.Geom.Intersects`)
 
----
+True or false: `CircleToCircle`, `CircleToRectangle`, `RectangleToRectangle`, `RectangleToTriangle`, `RectangleToValues(rect, left, right, top, bottom, tolerance?)`, `TriangleToCircle`, `TriangleToLine`, `TriangleToTriangle`, `LineToCircle(line, circle, nearest?)`, `LineToRectangle`, `LineToLine(line1, line2, out?)`, `PointToLine(point, line, lineThickness = 1)`, `PointToLineSegment(point, line)`.
 
-## Geometry Classes
+The `Get*` versions return the points where the edges cross, as `Vector2[]`, or an empty array: `GetCircleToCircle`, `GetCircleToRectangle`, `GetLineToCircle`, `GetLineToRectangle`, `GetRectangleToRectangle`, `GetRectangleToTriangle`, `GetTriangleToCircle`, `GetTriangleToLine`, `GetTriangleToTriangle`. Each takes an optional `out` array: reuse one in a hot loop.
 
-| Class | Namespace | Constructor | Key Properties |
-|---|---|---|---|
-| **Circle** | `Phaser.Geom.Circle` | `(x, y, radius)` | `x`, `y`, `radius`, `diameter`, `left`, `right`, `top`, `bottom` |
-| **Ellipse** | `Phaser.Geom.Ellipse` | `(x, y, width, height)` | `x`, `y`, `width`, `height`, `left`, `right`, `top`, `bottom` |
-| **Line** | `Phaser.Geom.Line` | `(x1, y1, x2, y2)` | `x1`, `y1`, `x2`, `y2`, `left`, `right`, `top`, `bottom` |
-| **Polygon** | `Phaser.Geom.Polygon` | `(points)` | `area`, `points` (array of Vector2Like) |
-| **Rectangle** | `Phaser.Geom.Rectangle` | `(x, y, width, height)` | `x`, `y`, `width`, `height`, `left`, `right`, `top`, `bottom`, `centerX`, `centerY` |
-| **Triangle** | `Phaser.Geom.Triangle` | `(x1, y1, x2, y2, x3, y3)` | `x1`, `y1`, `x2`, `y2`, `x3`, `y3` |
-
-### Rectangle Static Helpers
-
-`Phaser.Geom.Rectangle.*`: Area, Ceil, CeilAll, CenterOn, Clone, Contains, ContainsPoint, ContainsRect, CopyFrom, Decompose, Equals, FitInside, FitOutside, Floor, FloorAll, FromPoints, FromXY, GetAspectRatio, GetCenter, GetPoint, GetPoints, GetSize, Inflate, Intersection, MarchingAnts, MergePoints, MergeRect, MergeXY, Offset, OffsetPoint, Overlaps, Perimeter, PerimeterPoint, Random, RandomOutside, SameDimensions, Scale, Union.
-
-### Circle Static Helpers
-
-`Phaser.Geom.Circle.*`: Area, Circumference, CircumferencePoint, Clone, Contains, ContainsPoint, ContainsRect, CopyFrom, Equals, GetBounds, GetPoint, GetPoints, Offset, OffsetPoint, Random.
-
-### Line Static Helpers
-
-`Phaser.Geom.Line.*`: Angle, BresenhamPoints, CenterOn, Clone, CopyFrom, Equals, Extend, GetEasedPoints, GetMidPoint, GetNearestPoint, GetNormal, GetPoint, GetPoints, GetShortestDistance, Height, Length, NormalAngle, NormalX, NormalY, Offset, PerpSlope, Random, ReflectAngle, Rotate, RotateAroundPoint, RotateAroundXY, SetToAngle, Slope, Width.
-
-### Triangle Static Helpers
-
-`Phaser.Geom.Triangle.*`: Area, BuildEquilateral, BuildFromPolygon, BuildRight, CenterOn, Centroid, CircumCenter, CircumCircle, Clone, Contains, ContainsArray, ContainsPoint, CopyFrom, Decompose, Equals, GetPoint, GetPoints, InCenter, Offset, Perimeter, Random, Rotate, RotateAroundPoint, RotateAroundXY.
-
-### Polygon Input Formats
-
-The Polygon constructor accepts multiple formats for the `points` argument:
-- Space-separated string: `'40 0 40 20 100 20 100 80'`
-- Array of `{x, y}` objects
-- Flat number array: `[x1, y1, x2, y2, ...]`
-- Array of `[x, y]` sub-arrays
-
----
-
-## Intersection Tests
-
-All under `Phaser.Geom.Intersects`.
-
-### Boolean Tests (return `true`/`false`)
-
-| Function | Description |
-|---|---|
-| `CircleToCircle(circleA, circleB)` | Two circles overlap |
-| `CircleToRectangle(circle, rect)` | Circle overlaps rectangle |
-| `LineToCircle(line, circle)` | Line segment intersects circle |
-| `LineToLine(line1, line2, out?)` | Two line segments cross; writes point to `out` |
-| `LineToRectangle(line, rect)` | Line segment intersects rectangle |
-| `PointToLine(point, line, lineThickness?)` | Point lies on/near line |
-| `PointToLineSegment(point, line)` | Point lies on finite line segment |
-| `RectangleToRectangle(rectA, rectB)` | Two rectangles overlap |
-| `RectangleToTriangle(rect, triangle)` | Rectangle overlaps triangle |
-| `RectangleToValues(rect, left, right, top, bottom, tolerance?)` | Rectangle overlaps LRTB bounds |
-| `TriangleToCircle(triangle, circle)` | Triangle overlaps circle |
-| `TriangleToLine(triangle, line)` | Triangle intersects line |
-| `TriangleToTriangle(triA, triB)` | Two triangles overlap |
-
-### Get Intersection Points (return `Vector2[]`)
-
-| Function | Description |
-|---|---|
-| `GetCircleToCircle(circleA, circleB, out?)` | Intersection points of two circles |
-| `GetCircleToRectangle(circle, rect, out?)` | Points where circle meets rectangle edges |
-| `GetLineToCircle(line, circle, out?)` | Points where line crosses circle |
-| `GetLineToLine(line1, line2, out?)` | Single intersection point of two lines |
-| `GetLineToPoints(line, points, out?)` | Intersection with a series of points forming edges |
-| `GetLineToPolygon(line, polygon, out?)` | Closest intersection with polygon edges |
-| `GetLineToRectangle(line, rect, out?)` | Points where line crosses rectangle |
-| `GetRaysFromPointToPolygon(x, y, polygon)` | Ray-cast from point to polygon edges |
-| `GetRectangleIntersection(rectA, rectB, out?)` | Overlapping rectangle region |
-| `GetRectangleToRectangle(rectA, rectB, out?)` | Edge intersection points |
-| `GetRectangleToTriangle(rect, triangle, out?)` | Edge intersection points |
-| `GetTriangleToCircle(triangle, circle, out?)` | Edge intersection points |
-| `GetTriangleToLine(triangle, line, out?)` | Edge intersection points |
-| `GetTriangleToTriangle(triA, triB, out?)` | Edge intersection points |
-
----
-
-## Math Functions by Category
-
-All under `Phaser.Math` unless noted.
-
-### Constants
-
-| Constant | Value |
-|---|---|
-| `Phaser.Math.TAU` | PI * 2 (v4 addition) |
-| `Phaser.Math.PI_OVER_2` | PI / 2 |
-| `Phaser.Math.EPSILON` | 1.0e-6 |
-| `Phaser.Math.DEG_TO_RAD` | PI / 180 |
-| `Phaser.Math.RAD_TO_DEG` | 180 / PI |
-| `Phaser.Math.RND` | Global `RandomDataGenerator` instance (seeded via game config `seed`) |
-
-### Angle Functions (`Phaser.Math.Angle.*`)
-
-| Function | Description |
-|---|---|
-| `Between(x1, y1, x2, y2)` | Angle in radians between two points |
-| `BetweenPoints(point1, point2)` | Same, taking `{x,y}` objects |
-| `BetweenY(x1, y1, x2, y2)` | Angle from vertical axis |
-| `BetweenPointsY(point1, point2)` | Same, taking objects |
-| `CounterClockwise(angle)` | Convert to counter-clockwise |
-| `GetClockwiseDistance(from, to)` | Clockwise angular distance |
-| `GetCounterClockwiseDistance(from, to)` | Counter-clockwise angular distance |
-| `GetShortestDistance(from, to)` | Shortest angular distance (signed) |
-| `Normalize(angle)` | Normalize to [0, 2PI) |
-| `Random()` | Random angle in radians |
-| `RandomDegrees()` | Random angle in degrees |
-| `Reverse(angle)` | Reverse (add PI) |
-| `RotateTo(currentAngle, targetAngle, lerp?)` | Step toward target angle |
-| `ShortestBetween(angle1, angle2)` | Shortest difference in degrees |
-| `Wrap(angle)` | Wrap to (-PI, PI] |
-| `WrapDegrees(angle)` | Wrap to (-180, 180] |
-
-### Distance Functions (`Phaser.Math.Distance.*`)
-
-| Function | Description |
-|---|---|
-| `Between(x1, y1, x2, y2)` | Euclidean distance |
-| `BetweenPoints(a, b)` | Same, taking `{x,y}` objects |
-| `BetweenPointsSquared(a, b)` | Squared distance (avoids sqrt) |
-| `Chebyshev(x1, y1, x2, y2)` | Chebyshev (chessboard) distance |
-| `Power(x1, y1, x2, y2, pow)` | Minkowski distance with custom power |
-| `Snake(x1, y1, x2, y2)` | Manhattan/taxicab distance |
-| `Squared(x1, y1, x2, y2)` | Squared Euclidean distance |
-
-### Interpolation (`Phaser.Math.Interpolation.*`)
-
-| Function | Description |
-|---|---|
-| `BezierInterpolation(v, k)` | Bezier curve through control points |
-| `CatmullRomInterpolation(v, k)` | Catmull-Rom spline through points |
-| `CubicBezierInterpolation(t, p0, p1, p2, p3)` | Cubic Bezier between four values |
-| `LinearInterpolation(v, k)` | Linear through array of values |
-| `QuadraticBezierInterpolation(t, p0, p1, p2)` | Quadratic Bezier |
-| `SmoothStepInterpolation(t, min, max)` | Hermite smooth step |
-| `SmootherStepInterpolation(t, min, max)` | Ken Perlin's smoother step |
-
-### Snap Functions (`Phaser.Math.Snap.*`)
-
-| Function | Description |
-|---|---|
-| `To(value, gap, start?, divide?)` | Snap to nearest increment |
-| `Floor(value, gap, start?, divide?)` | Snap down to increment |
-| `Ceil(value, gap, start?, divide?)` | Snap up to increment |
-
-### Fuzzy Comparison (`Phaser.Math.Fuzzy.*`)
-
-| Function | Description |
-|---|---|
-| `Equal(a, b, epsilon?)` | a approximately equals b |
-| `LessThan(a, b, epsilon?)` | a < b within epsilon |
-| `GreaterThan(a, b, epsilon?)` | a > b within epsilon |
-| `Ceil(value, epsilon?)` | Fuzzy ceiling |
-| `Floor(value, epsilon?)` | Fuzzy floor |
-
-### Easing Functions (`Phaser.Math.Easing.*`)
-
-Each type has `.In`, `.Out`, `.InOut` variants. Used primarily by tweens (pass string names like `'Sine.easeOut'`).
-
-| Type | String Keys |
-|---|---|
-| Back | `Back.easeIn`, `Back.easeOut`, `Back.easeInOut` |
-| Bounce | `Bounce.easeIn`, `Bounce.easeOut`, `Bounce.easeInOut` |
-| Circular | `Circ.easeIn`, `Circ.easeOut`, `Circ.easeInOut` |
-| Cubic | `Cubic.easeIn`, `Cubic.easeOut`, `Cubic.easeInOut` |
-| Elastic | `Elastic.easeIn`, `Elastic.easeOut`, `Elastic.easeInOut` |
-| Expo | `Expo.easeIn`, `Expo.easeOut`, `Expo.easeInOut` |
-| Linear | `Linear` (no variants) |
-| Quadratic | `Quad.easeIn`, `Quad.easeOut`, `Quad.easeInOut` |
-| Quartic | `Quart.easeIn`, `Quart.easeOut`, `Quart.easeInOut` |
-| Quintic | `Quint.easeIn`, `Quint.easeOut`, `Quint.easeInOut` |
-| Sine | `Sine.easeIn`, `Sine.easeOut`, `Sine.easeInOut` |
-| Stepped | `Stepped` (no variants) |
-
-Power aliases: `Power0` = Linear, `Power1` = Quad.Out, `Power2` = Cubic.Out, `Power3` = Quart.Out, `Power4` = Quint.Out.
-
-Short names also work: `'Quad'` = Quad.Out, `'Sine'` = Sine.Out, etc.
-
-### Core Math Helpers (directly on `Phaser.Math`)
-
-| Function | Description |
-|---|---|
-| `Between(min, max)` | Random integer in [min, max] |
-| `FloatBetween(min, max)` | Random float in [min, max] |
-| `Clamp(value, min, max)` | Constrain value to range |
-| `Wrap(value, min, max)` | Wrap value within range |
-| `Within(a, b, tolerance)` | Check if a is within tolerance of b |
-| `Percent(value, min, max, upperMax?)` | Value as percentage of range |
-| `FromPercent(percent, min, max)` | Value from percentage of range |
-| `DegToRad(degrees)` | Convert degrees to radians |
-| `RadToDeg(radians)` | Convert radians to degrees |
-| `Linear(p0, p1, t)` | Lerp between two values |
-| `LinearXY(v1, v2, t, out?)` | Lerp between two Vector2Like objects |
-| `SmoothStep(x, min, max)` | Hermite smooth step |
-| `SmootherStep(x, min, max)` | Perlin smoother step |
-| `Average(values)` | Mean of number array |
-| `Median(values)` | Median of number array |
-| `CeilTo(value, place?, base?)` | Ceil to decimal place |
-| `FloorTo(value, place?, base?)` | Floor to decimal place |
-| `RoundTo(value, place?, base?)` | Round to decimal place |
-| `RoundAwayFromZero(value)` | Round away from zero |
-| `MaxAdd(value, amount, max)` | Add clamped to max |
-| `MinSub(value, amount, min)` | Subtract clamped to min |
-| `Difference(a, b)` | Absolute difference |
-| `IsEven(value)` | Integer is even |
-| `IsEvenStrict(value)` | Strictly even (not zero) |
-| `Factorial(value)` | Factorial |
-| `Rotate(point, angle)` | Rotate point around origin |
-| `RotateAround(point, cx, cy, angle)` | Rotate point around custom center |
-| `RotateAroundDistance(point, cx, cy, angle, dist)` | Rotate at fixed distance |
-| `TransformXY(x, y, posX, posY, rotation, scaleX, scaleY, output?)` | Full 2D transform |
-| `GetSpeed(distance, time)` | Speed from distance and time |
-| `RandomXY(vector, scale?)` | Set vector to random unit direction |
-
-### Power-of-Two (`Phaser.Math.Pow2.*`)
-
-| Function | Description |
-|---|---|
-| `GetPowerOfTwo(value)` | Next power of two >= value |
-| `IsValuePowerOfTwo(value)` | Check if value is power of two |
-| `IsSizePowerOfTwo(width, height)` | Check if both dimensions are power of two |
-
----
-
-## Vector2 Quick Reference
-
-`Phaser.Math.Vector2` -- 2D vector used throughout Phaser for positions, velocities, directions.
-
-Constructor: `new Vector2(x?, y?)` or `new Vector2({x, y})`. If only `x` given, `y` defaults to `x`.
-
-| Method | Returns | Description |
-|---|---|---|
-| `set(x, y)` / `setTo(x, y)` | this | Set components |
-| `setToPolar(angle, length?)` | this | Set from angle + length |
-| `copy(src)` / `setFromObject(obj)` | this | Copy from Vector2Like |
-| `clone()` | Vector2 | New copy |
-| `add(src)` / `subtract(src)` | this | Component-wise add/subtract |
-| `multiply(src)` / `divide(src)` | this | Component-wise multiply/divide |
-| `scale(value)` | this | Multiply both components by scalar |
-| `negate()` | this | Flip sign of both components |
-| `normalize()` | this | Set length to 1 |
-| `normalizeRightHand()` | this | Perpendicular (right-hand rule) |
-| `normalizeLeftHand()` | this | Perpendicular (left-hand rule) |
-| `limit(max)` | this | Cap length to max |
-| `setLength(length)` | this | Scale to exact length |
-| `length()` | number | Magnitude |
-| `lengthSq()` | number | Squared magnitude (no sqrt) |
-| `distance(src)` | number | Distance to another vector |
-| `distanceSq(src)` | number | Squared distance |
-| `dot(src)` | number | Dot product |
-| `cross(src)` | number | 2D cross product (scalar) |
-| `angle()` | number | Angle in radians from positive x-axis |
-| `setAngle(angle)` | this | Rotate to angle, keeping length |
-| `rotate(delta)` | this | Rotate by delta radians |
-| `lerp(src, t)` | this | Linear interpolate toward src |
-| `reflect(normal)` | this | Reflect off surface normal |
-| `mirror(axis)` | this | Mirror across axis vector |
-| `project(src)` | this | Project onto another vector |
-| `equals(v)` | boolean | Exact equality |
-| `fuzzyEquals(v, epsilon?)` | boolean | Approximate equality |
-| `ceil()` / `floor()` / `invert()` | this | Component transforms |
-| `reset()` | this | Set to (0, 0) |
-| `transformMat3(mat)` | this | Transform by Matrix3 |
-| `transformMat4(mat)` | this | Transform by Matrix4 |
-
-Static: `Vector2.ZERO`, `Vector2.RIGHT`, `Vector2.LEFT`, `Vector2.UP`, `Vector2.DOWN`, `Vector2.ONE`.
-
----
-
-## Vector3 Quick Reference
-
-`Phaser.Math.Vector3` -- 3D vector for camera projections, lighting, 3D math.
-
-Constructor: `new Vector3(x?, y?, z?)` or `new Vector3({x, y, z})`.
-
-Key methods (same patterns as Vector2 plus): `up()`, `min(v)`, `max(v)`, `addVectors(a, b)`, `subVectors(a, b)`, `crossVectors(a, b)`, `cross(v)`, `addScalar(s)`, `addScale(v, scale)`, `fromArray(array, offset?)`, `setFromMatrixPosition(mat4)`, `setFromMatrixColumn(mat4, index)`, `applyMatrix3(mat)`, `applyMatrix4(mat)`, `transformCoordinates(mat)`, `transformQuat(q)`, `project(mat)`, `projectViewMatrix(view, proj)`, `unproject(viewport, invProjView)`.
-
----
-
-## Matrix4 Quick Reference
-
-`Phaser.Math.Matrix4` -- 4x4 matrix for 3D transforms, projection, and view matrices. Backed by `Float32Array(16)`.
-
-Constructor: `new Matrix4(m?)` -- copies from existing Matrix4, or defaults to identity.
-
-Key methods: `clone()`, `set(src)`, `copy(src)`, `identity()`, `transpose()`, `invert()`, `adjoint()`, `determinant()`, `multiply(src)`, `multiplyLocal(src)`, `translate(v)`, `scale(v)`, `rotate(angle, axis)`, `rotateX(angle)`, `rotateY(angle)`, `rotateZ(angle)`, `fromRotationTranslation(q, v)`, `fromQuat(q)`, `frustum(...)`, `perspective(fovy, aspect, near, far)`, `perspectiveLH(width, height, near, far)`, `ortho(left, right, bottom, top, near, far)`, `lookAt(eye, center, up)`, `lookAtRH(eye, target, up)`, `setWorldMatrix(rotation, position, scale, viewMatrix?, projectionMatrix?)`.
-
-Also: `Phaser.Math.Matrix3` -- 3x3 matrix for 2D transforms and normal matrices.
-
----
-
-## RandomDataGenerator
-
-`Phaser.Math.RandomDataGenerator` -- seeded PRNG. Global instance at `Phaser.Math.RND` (seeded via game config `seed` property).
+These three are different:
+
+- `GetLineToLine(line1, line2, isRay = false, out?)` returns one `Vector3`, where `z` is how far along `line1` the hit is, as a fraction of its length, or `null`.
+- `GetLineToPoints(line, points, isRay, out?)` (the points form a closed loop) returns the closest hit as a `Vector3`, and `GetLineToPolygon(line, polygons, isRay, out?)` as a `Vector4` whose `w` is the index of the polygon. Both return `null` for no hit.
+- `GetRaysFromPointToPolygon(x, y, polygons)` casts a ray at every polygon vertex and returns the hits as `Vector4[]` sorted by angle, for line of sight or 2D shadows.
+
+`GetRectangleIntersection(rectA, rectB, out?)` returns the overlapping Rectangle.
+
+## Phaser.Math
+
+Constants: `TAU`, `PI_OVER_2`, `EPSILON` (1e-6), `DEG_TO_RAD`, `RAD_TO_DEG`, `MIN_SAFE_INTEGER`, `MAX_SAFE_INTEGER`, and `RND`.
+
+| Area | Functions |
+| --- | --- |
+| Range | `Clamp(v, min, max)`, `Wrap(v, min, max)` (result in `[min, max)`), `Within(a, b, tolerance)`, `Percent(v, min, max, upperMax?)` (0 to 1), `FromPercent(p, min, max)`, `MaxAdd`, `MinSub`, `Difference` |
+| Lerp and ease | `Linear(p0, p1, t)`, `LinearXY(v1, v2, t)`, `SmoothStep(x, min, max)`, `SmootherStep(x, min, max)`, `Bernstein`, `CatmullRom`, `Phaser.Math.Easing.Sine.InOut` and the others (see [tweens](../tweens/SKILL.md)) |
+| Interpolation | `Phaser.Math.Interpolation.Linear(values, k)`, `Bezier(values, k)`, `CatmullRom(values, k)`, `CubicBezier(t, p0, p1, p2, p3)`, `QuadraticBezier(t, p0, p1, p2)`, `SmoothStep(t, min, max)`, `SmootherStep(t, min, max)` |
+| Rounding | `RoundTo(v, place = 0, base = 10)`, `CeilTo`, `FloorTo`, `RoundAwayFromZero`, `Snap.To(v, gap, start?, divide?)`, `Snap.Floor`, `Snap.Ceil`, `Fuzzy.Equal(a, b, epsilon = 0.0001)`, `Fuzzy.LessThan`, `GreaterThan`, `Ceil`, `Floor` |
+| Angles (radians) | `Angle.Between(x1, y1, x2, y2)`, `Angle.BetweenPoints(a, b)`, `Angle.Wrap` (to -PI..PI), `Angle.Normalize` (to 0..2 PI), `Angle.RotateTo(current, target, step = 0.05)`, `Angle.GetShortestDistance(a, b)`, `Angle.Reverse`, `Angle.Random`. Degrees: `Angle.WrapDegrees`, `Angle.ShortestBetween`, `Angle.RandomDegrees`. `DegToRad`, `RadToDeg` |
+| Distance | `Distance.Between(x1, y1, x2, y2)`, `BetweenPoints(a, b)`, `Squared`, `BetweenPointsSquared`, `Snake` (Manhattan), `Chebyshev`, `Power(x1, y1, x2, y2, pow = 2)` |
+| Points | `Rotate(point, angle)`, `RotateAround(point, x, y, angle)`, `RotateAroundDistance(point, x, y, angle, distance)`, `RotateTo(point, x, y, angle, distance)`, `TransformXY`, `ToXY(index, width, height)` (grid index to x/y), `GetCentroid`, `GetVec2Bounds`, `RandomXY(vector, scale)` |
+| Other | `Between(min, max)` (random integer, inclusive), `FloatBetween(min, max)`, `Average`, `Median`, `Factorial`, `IsEven`, `IsEvenStrict`, `GetSpeed(distance, seconds)` (px per ms), `Pow2.*` |
+
+- `Phaser.Math.SmoothStep(x, min, max)` returns 0 to 1: where `x` sits between the two edges. `Phaser.Math.Interpolation.SmoothStep(t, min, max)` returns a value between `min` and `max`. Same arguments, opposite jobs.
+- `RoundTo(123.456, -2)` is `123.46`. A positive `place` rounds to tens, hundreds and so on: `RoundTo(123.456, 2)` is `100`.
+- `Angle.Between` returns -PI to PI, but `vector.angle()` returns 0 to 2 PI.
+- `Snap.To(12, 5)` is 10, `Snap.Ceil(11, 5)` is 15. Pass `true` as the fourth argument to get the cell index rather than the position.
+
+## Vectors and matrices
+
+`Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion` and `Euler` are in `src/math/`. Their methods work as in v3, mutate the vector and return `this`, so `clone()` first to keep the original: `const dir = target.clone().subtract(origin).normalize();`.
+
+- `new Vector2(5)` is `(5, 5)`. `new Vector2({ x, y })` copies an object.
+- `invert()` swaps `x` and `y`. `negate()` flips the signs.
+- `project(v)` changes this vector. `projectUnit(unitVec, out?)` returns a new Vector2 and leaves this one alone.
+- `setToPolar(angle, length = 1)`, `setAngle`, `rotate`, `limit(max)`, `setLength`, `lerp(v, t)`, `reflect(normal)`, `mirror(axis)`, `fuzzyEquals(v, epsilon)`, `ceil`, `floor`, `transformMat3`, `transformMat4`.
+- `Vector2.ZERO`, `ONE`, `RIGHT`, `LEFT`, `UP` (0, -1) and `DOWN` are shared: never change them.
+- `Matrix4.val` is a column-major `Float32Array(16)`.
+
+## Random numbers
+
+`Phaser.Math.RND` is a `RandomDataGenerator` that the Game creates from the `seed` game config. It is `null` until `new Phaser.Game()` runs. Make your own for each thing that must repeat, such as one per level:
 
 ```js
-const rnd = Phaser.Math.RND; // or new Phaser.Math.RandomDataGenerator(['my-seed'])
+const level = 3;
+const drops = [ 'gem', 'coin', 'key' ];
+const rnd = new Phaser.Math.RandomDataGenerator([ 'level-' + level ]);
 
-rnd.integer();              // random integer in [0, 2^32]
-rnd.frac();                 // random float in [0, 1)
-rnd.between(1, 10);         // random integer in [1, 10]
-rnd.integerInRange(1, 10);  // alias for between
-rnd.realInRange(0.5, 1.5);  // random float in [0.5, 1.5]
-rnd.normal();               // normal distribution around 0
-rnd.angle();                // random angle in radians (-PI to PI)
-rnd.rotation();             // random rotation in radians (same range)
-rnd.pick(array);            // random element from array
-rnd.weightedPick(array);    // weighted toward end of array
-rnd.sign();                 // -1 or 1
-rnd.uuid();                 // RFC4122 v4 UUID string
-rnd.shuffle(array);         // in-place Fisher-Yates shuffle
-rnd.state(state?);          // get/set serializable state for save/load
+rnd.between(1, 6);        // integer, inclusive. integerInRange is the same
+rnd.realInRange(0.5, 1.5);
+rnd.frac();               // 0 to 1
+rnd.pick(drops);          // any element
+rnd.weightedPick(drops);  // favours the START of the array
+rnd.shuffle(drops);       // in place
+rnd.sign();               // -1 or 1
+rnd.angle();              // integer DEGREES, -180 to 180
+rnd.rotation();           // radians, -PI to PI
+rnd.normal();             // uniform -1 to 1, not a bell curve
+rnd.uuid();
+
+const saved = rnd.state(); // a string starting '!rnd': store it
+rnd.state(saved);          // later: carry on the same sequence
+rnd.sow([ 'new-seed' ]);   // restart from a new seed
 ```
 
-Create reproducible sequences by providing seeds: `new RandomDataGenerator(['level-42'])`.
+- **Seeds go in an array of strings.** A plain string is read as a saved state, and since it doesn't start with `!rnd` it is ignored, so every string seed gives the same poor sequence. The same applies to the `seed` game config: `seed: [ 'abc' ]`.
+- Only a RandomDataGenerator is seeded. `Math.Between`, `FloatBetween`, `Angle.Random`, `RandomXY`, every Geom `getRandomPoint` and `Random`, and `Utils.Array.GetRandom` and `Shuffle` use `Math.random`.
 
----
+### Hash noise (v4)
 
-## Color Utilities
+For random-looking values which are always the same for the same input, such as placing trees across a world:
 
-### Color Class (`Phaser.Display.Color`)
+- `Phaser.Math.Hash(vector, algorithm = 0)` takes 1 to 4 numbers and returns 0 to 1.
+- `Phaser.Math.HashSimplex(vector, config?)` takes 1 to 3 numbers and returns -1 to 1, smooth across space. Pass `{ noiseSeed: [ 1, 2, 3 ] }` for another pattern.
+- `Phaser.Math.HashCell(vector, config?)` gives cellular (Worley) noise.
 
-A mutable RGBA color representation with automatic conversion to WebGL floats, HSV, CSS strings, and packed integers.
+They match the Noise Game Objects' shaders: see [v4-new-features](../v4-new-features/SKILL.md).
+
+## Phaser.Display.Color
 
 ```js
-// Construction
-const color = new Phaser.Display.Color(255, 0, 0, 255);     // RGBA (0-255)
+const sprite = this.add.sprite(200, 200, 'ship');
+const c = Phaser.Display.Color.ValueToColor('#ff8800'); // also 0xff8800, 'rgb(255,136,0)' or { r, g, b }
+sprite.setTint(c.color);  // 0xRRGGBB number
 
-// Creation helpers (return Color instances)
-const c1 = Phaser.Display.Color.ValueToColor('#ff0000');     // hex string, integer, or object
-const c2 = Phaser.Display.Color.HexStringToColor('#ff0000');
-const c3 = Phaser.Display.Color.RGBStringToColor('rgb(255,0,0)');
-const c4 = Phaser.Display.Color.HSVToRGB(0.5, 1, 1);        // returns { r, g, b, color }
+c.red = 128;              // setters update everything else
+c.setTo(255, 0, 0, 255);
+c.h = 0.5;                // h, s and v are 0 to 1 and writable
+c.saturate(20).darken(10);
 
-// Properties
-color.r; color.g; color.b; color.a;   // 0-255 integers
-color.redGL; color.greenGL; color.blueGL; color.alphaGL;  // 0-1 floats (WebGL)
-color.color;    // packed 24-bit integer (0xRRGGBB)
-color.color32;  // packed 32-bit integer (0xAARRGGBB)
-color.rgba;     // CSS string 'rgba(r,g,b,a)'
-color.h; color.s; color.v;  // HSV representation (read-only, auto-updated)
+const mid = Phaser.Display.Color.Interpolate.ColorWithColor(c, Phaser.Display.Color.ValueToColor(0x0000ff), 100, 50);
+sprite.setTint(mid.color);
 ```
 
-### Color Manipulation
+- Read and write `red`, `green`, `blue` and `alpha` (0 to 255). `r`, `g`, `b` and `a` are internal: writing them doesn't update `color` or the HSV values.
+- `color` is 24-bit RGB. `color32` is ARGB and unsigned since 4.3. `rgba` is a CSS string. `redGL` and the others are 0 to 1.
+- `lighten` and `darken` change `v`, `saturate` and `desaturate` change `s`, each by a percentage. `brighten` adds to the RGB values.
+- Static helpers: `GetColor(r, g, b)`, `GetColor32(r, g, b, a)`, `HexStringToColor`, `RGBStringToColor`, `IntegerToColor`, `ColorToRGBA`, `HSVToRGB(h, s, v)`, `HSLToColor`, `RGBToHSV`, `RGBToString(r, g, b, a, '#')`, `HSVColorWheel()` (360 colors), `ColorSpectrum()`, `RandomRGB`.
+- `Interpolate.RGBWithRGB`, `ColorWithColor(c1, c2, length = 100, index = 0, hsv = false, hsvSign = 0)`, `ColorWithRGB` and `HSVWithHSV` (v4) return `{ r, g, b, a, color }`. `index / length` is the position between the two.
+- `Phaser.Display.ColorBand` and `ColorRamp` (v4) describe gradients for the Gradient Game Object and the GradientMap filter.
 
-```js
-// Adjustment methods (amount is typically 0-100, returns the Color instance)
-color.brighten(25);      // increase brightness
-color.saturate(50);      // increase saturation
-color.desaturate(30);    // decrease saturation
-color.lighten(20);       // increase lightness
-color.darken(10);        // decrease lightness
+## Phaser.Structs
 
-// Utility methods
-color.random();          // set to random RGB values (optional min/max range)
-color.gray(128);         // set to grayscale shade (0-255)
+Mostly internal, but they appear in the API:
 
-// Setting values
-color.setTo(255, 128, 0, 255);           // RGBA
-color.setFromRGB({ r: 255, g: 128, b: 0, a: 255 });
-color.setFromHSV(0.1, 0.8, 1.0);        // HSV (0-1 range)
-```
-
-### Color Interpolation (`Phaser.Display.Color.Interpolate`)
-
-Interpolate between colors over a given length. Returns `{ r, g, b, a, color }`.
-
-```js
-// Between raw RGB values
-const result = Phaser.Display.Color.Interpolate.RGBWithRGB(
-    255, 0, 0,    // start color (r, g, b)
-    0, 0, 255,    // end color (r, g, b)
-    100,          // length (number of steps)
-    50            // index (current step)
-);  // returns midpoint purple { r, g, b, a, color }
-
-// Between two Color objects
-const mid = Phaser.Display.Color.Interpolate.ColorWithColor(color1, color2, 100, 50);
-
-// HSV interpolation (v4): smooth hue transition
-const hsvResult = Phaser.Display.Color.Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, 100, 50);
-```
-
----
+- `List`: an ordered array with `add`, `getByName`, `bringToTop`, `moveAbove`, `getRandom` and more. The Display List (`this.children`) is one.
+- `Map`: key-value store with `set`, `get`, `has`, `delete`, `contains(value)`, `each`, `merge(map, override)`. Since 4.3 `merge` respects `override`, and `get` is typed as possibly `undefined`. In your own code a native `Map` is fine.
+- `ProcessQueue`, `RTree` (the spatial tree Arcade Physics uses) and `Size` (used by the Scale Manager).
+- `Phaser.Structs.Set` was removed in v4. Use a native `Set`.
 
 ## Gotchas
 
-1. **Geom objects are not game objects.** They have no `scene`, no `setPosition` from the display list, no texture. Use Graphics or Shape game objects to render them.
-
-2. **Point class removed in v4.** Use `Phaser.Math.Vector2` or plain `{x, y}` objects instead. The `GEOM_CONST.POINT` (3) exists but the Point class does not.
-
-3. **Angles are in radians** throughout the math API. Use `Phaser.Math.DegToRad()` and `RadToDeg()` for conversion. The `Phaser.Math.TAU` constant (2 * PI) is new in v4.
-
-4. **Vector2 methods mutate in place** and return `this` for chaining. Call `.clone()` first if you need to preserve the original: `const result = v.clone().add(other)`.
-
-5. **Squared distance is faster** than Euclidean distance (avoids `Math.sqrt`). Use `Distance.Squared` or `vec.distanceSq()` for comparisons where the actual distance value is not needed.
-
-6. **Intersection Get* functions allocate arrays.** Pass a reusable `out` array to avoid garbage collection pressure in hot loops.
-
-7. **EaseMap short names** default to the `.Out` variant. `'Quad'` means `Quadratic.Out`, not `Quadratic.In`. Use full string keys like `'Quad.easeIn'` for other variants.
-
-8. **RandomDataGenerator state is serializable.** Call `rnd.state()` to get a string you can store, and `rnd.state(savedString)` to restore it for deterministic replay.
-
-9. **Polygon.contains uses ray-casting** (even/odd rule). Complex self-intersecting polygons may give unexpected results.
-
-10. **Matrix4.val is a Float32Array.** Access elements directly via `mat.val[index]` using column-major order (OpenGL convention).
-
----
-
-## Source File Map
-
-| Area | Path |
-|---|---|
-| Geom classes | `src/geom/{circle,ellipse,line,polygon,rectangle,triangle}/` |
-| Geom constants | `src/geom/const.js` |
-| Intersection tests | `src/geom/intersects/` |
-| Vector2 | `src/math/Vector2.js` |
-| Vector3 | `src/math/Vector3.js` |
-| Vector4 | `src/math/Vector4.js` |
-| Matrix3 | `src/math/Matrix3.js` |
-| Matrix4 | `src/math/Matrix4.js` |
-| Quaternion | `src/math/Quaternion.js` |
-| Euler | `src/math/Euler.js` |
-| Angle functions | `src/math/angle/` |
-| Distance functions | `src/math/distance/` |
-| Easing functions | `src/math/easing/` (+ `EaseMap.js` for string keys) |
-| Fuzzy comparison | `src/math/fuzzy/` |
-| Interpolation | `src/math/interpolation/` |
-| Snap functions | `src/math/snap/` |
-| Power-of-two | `src/math/pow2/` |
-| RandomDataGenerator | `src/math/random-data-generator/RandomDataGenerator.js` |
-| Math constants | `src/math/const.js` |
-| Color class | `src/display/color/Color.js` |
-| Color utilities | `src/display/color/` (ValueToColor, HexStringToColor, RGBStringToColor, HSVToRGB, Interpolate) |
-| Core math helpers | `src/math/` (Clamp.js, Between.js, Wrap.js, Linear.js, etc.) |
+- **Geom shapes aren't Game Objects.** They aren't drawn and have no Scene. A Shape Game Object (`this.add.circle`) keeps its own `geom` at (0, 0) in local space.
+- **Angles are radians**, except `angle` on a Game Object, `rnd.angle()`, `Angle.WrapDegrees`, `Angle.ShortestBetween` and `Angle.RandomDegrees`, which use degrees.
+- **Vector methods change the vector.** `a.add(b)` changes `a`. Clone first.
+- **`Get*` intersection functions make new arrays and vectors** unless you pass `out`.
+- **`LinearXY` needs real Vector2s**: it calls `v1.clone()`. It has no `out` argument.
+- **`IsEvenStrict` returns `undefined`** for a string, and `true` for 0.
+- **`Polygon.contains` uses the even-odd rule**, so a self-crossing polygon has holes.
