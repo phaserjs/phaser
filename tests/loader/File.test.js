@@ -197,6 +197,24 @@ describe('File', function ()
             expect(file.xhrSettings.password).toBeUndefined();
         });
 
+        it('should leave the default xhr async, timeout and withCredentials undefined', function ()
+        {
+            var file = makeFile();
+
+            expect(file.xhrSettings.async).toBeUndefined();
+            expect(file.xhrSettings.timeout).toBeUndefined();
+            expect(file.xhrSettings.withCredentials).toBeUndefined();
+        });
+
+        it('should keep the xhr async, timeout and withCredentials set for the file', function ()
+        {
+            var file = makeFile({ xhrSettings: { async: false, timeout: 0, withCredentials: false } });
+
+            expect(file.xhrSettings.async).toBe(false);
+            expect(file.xhrSettings.timeout).toBe(0);
+            expect(file.xhrSettings.withCredentials).toBe(false);
+        });
+
         it('should preserve omitted xhr credentials with unrelated settings', function ()
         {
             var file = makeFile({ xhrSettings: { timeout: 5000 } });

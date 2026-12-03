@@ -148,9 +148,12 @@ var File = new Class({
          */
         this.xhrSettings = XHRSettings(GetFastValue(fileConfig, 'responseType', undefined));
 
-        //  Preserve unspecified credentials so they can inherit from the Loader settings.
+        //  Leave the settings this File doesn't set undefined, so they inherit from the Loader settings.
+        this.xhrSettings.async = undefined;
         this.xhrSettings.user = undefined;
         this.xhrSettings.password = undefined;
+        this.xhrSettings.timeout = undefined;
+        this.xhrSettings.withCredentials = undefined;
 
         if (GetFastValue(fileConfig, 'xhrSettings', false))
         {

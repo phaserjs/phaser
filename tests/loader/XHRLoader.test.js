@@ -180,6 +180,64 @@ describe('Phaser.Loader.XHRLoader', function ()
             expect(mockXHR.open).toHaveBeenCalledWith('GET', 'image.png', true, 'globaluser', 'globalpass');
         });
 
+        it('should use the Loader timeout and withCredentials for a File which does not set them', function ()
+        {
+            var globalSettings = makeGlobalXHRSettings();
+
+            globalSettings.timeout = 5000;
+            globalSettings.withCredentials = true;
+
+            var file = makeActualFile(globalSettings);
+
+            file.load();
+
+            expect(mockXHR.timeout).toBe(5000);
+            expect(mockXHR.withCredentials).toBe(true);
+        });
+
+        it('should use the Loader timeout and withCredentials for a File with unrelated xhr settings', function ()
+        {
+            var globalSettings = makeGlobalXHRSettings();
+
+            globalSettings.timeout = 5000;
+            globalSettings.withCredentials = true;
+
+            var file = makeActualFile(globalSettings, { headers: { 'X-Test': '1' } });
+
+            file.load();
+
+            expect(mockXHR.timeout).toBe(5000);
+            expect(mockXHR.withCredentials).toBe(true);
+        });
+
+        it('should use the Loader async setting for a File which does not set it', function ()
+        {
+            var globalSettings = makeGlobalXHRSettings();
+
+            globalSettings.async = false;
+
+            var file = makeActualFile(globalSettings);
+
+            file.load();
+
+            expect(mockXHR.open).toHaveBeenCalledWith('GET', 'image.png', false, '', '');
+        });
+
+        it('should let a File timeout and withCredentials override the Loader settings', function ()
+        {
+            var globalSettings = makeGlobalXHRSettings();
+
+            globalSettings.timeout = 5000;
+            globalSettings.withCredentials = true;
+
+            var file = makeActualFile(globalSettings, { timeout: 0, withCredentials: false });
+
+            file.load();
+
+            expect(mockXHR.timeout).toBe(0);
+            expect(mockXHR.withCredentials).toBe(false);
+        });
+
         it('should pass empty credentials when File and Loader credentials are omitted', function ()
         {
             var globalSettings = makeGlobalXHRSettings();
