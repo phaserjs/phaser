@@ -1,499 +1,228 @@
 ---
 name: physics-matter
-description: "Use this skill when using Matter.js physics in Phaser 4. Covers rigid bodies, constraints, composite bodies, sensors, collision filtering, world configuration, and advanced physics shapes. Triggers on: Matter, matter physics, constraint, joint, rigid body, sensor."
+description: "Matter Physics in Phaser 4 (Matter 0.20 and its Runner): this.matter.add (sprite, image, rectangle, circle, fromVertices, constraint, mouseSpring), shapes and PhysicsEditor data, compound bodies and sensors, collision filtering and events, the timestep, tilemap bodies, sleeping, debug drawing and the 4.3 changes. Use for rotating rigid bodies, stacking, ragdolls, chains, slopes, physics puzzles, a Matter platformer with a foot sensor, or dragging bodies. Corrects common mistakes: getDelta doesn't set the step (use runner.fps), fps.target doesn't cap the frame rate, a sleeping body ignores setVelocity, setOnCollide never fires for compound bodies. Triggers on: matter, matter.js, rigid body, constraint, joint, spring, sensor, compound body, collisionstart, PhysicsEditor, ragdoll."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Matter.js Physics
-> Setting up and using Matter.js physics in Phaser 4 -- full-body physics with rigid bodies, compound bodies, constraints, composites, sensors, collision filtering, pointer dragging, tilemap integration, and debug rendering.
+# Matter Physics
 
-**Key source paths:** `src/physics/matter-js/MatterPhysics.js`, `src/physics/matter-js/World.js`, `src/physics/matter-js/Factory.js`, `src/physics/matter-js/MatterSprite.js`, `src/physics/matter-js/MatterImage.js`, `src/physics/matter-js/MatterGameObject.js`, `src/physics/matter-js/PointerConstraint.js`, `src/physics/matter-js/MatterTileBody.js`, `src/physics/matter-js/components/`, `src/physics/matter-js/events/`, `src/physics/matter-js/typedefs/`
-**Related skills:** ../game-setup-and-config/SKILL.md, ../sprites-and-images/SKILL.md, ../physics-arcade/SKILL.md, ../tilemaps/SKILL.md
+Rigid-body physics with rotation, any convex or concave shape, constraints and composites. Phaser 4 bundles Matter 0.20.0 and steps it with the Matter Runner.
 
-## Quick Start
+Source: `src/physics/matter-js/` (`MatterPhysics.js`, `World.js`, `Factory.js`, `components/`, `typedefs/`, `events/`, `MatterTileBody.js`), and the Matter library in `src/physics/matter-js/lib/`. Related: [physics-arcade](../physics-arcade/SKILL.md), [tilemaps](../tilemaps/SKILL.md), [game-setup-and-config](../game-setup-and-config/SKILL.md).
+
+## Quick start
 
 ```js
-class GameScene extends Phaser.Scene {
-    create() {
-        // Matter sprite (dynamic, has animation support)
-        this.player = this.matter.add.sprite(400, 200, 'player');
-        this.player.setBounce(0.5);
-        this.player.setFriction(0.05);
+class Game extends Phaser.Scene
+{
+    create ()
+    {
+        const { width, height } = this.scale;
 
-        // Matter image (dynamic, no animation)
-        const box = this.matter.add.image(300, 100, 'crate');
+        this.matter.world.setBounds();   // static walls around the game size
 
-        // Static body from raw shape
-        this.matter.add.rectangle(400, 580, 800, 40, { isStatic: true });
+        this.matter.add.rectangle(width / 2, height - 20, width, 40, { isStatic: true, label: 'ground' });
+        this.matter.add.image(500, 100, 'crate');
+        this.matter.add.image(560, 0, 'ball', null, { shape: 'circle', restitution: 0.8 });
 
-        // Enable pointer dragging on all bodies
-        this.matter.add.mouseSpring();
+        this.player = this.matter.add.sprite(200, 300, 'hero');
+        this.player.setFixedRotation();   // don't tip over
 
         this.cursors = this.input.keyboard.createCursorKeys();
     }
 
-    update() {
-        if (this.cursors.left.isDown) {
-            this.player.setVelocityX(-5);
-        } else if (this.cursors.right.isDown) {
-            this.player.setVelocityX(5);
-        }
-        if (this.cursors.up.isDown && this.player.body.velocity.y > -0.1) {
-            this.player.setVelocityY(-10);
-        }
+    update ()
+    {
+        const { left, right } = this.cursors;
+
+        this.player.setVelocityX(left.isDown ? -5 : right.isDown ? 5 : 0);
     }
 }
 
-// Enable Matter physics in game config
-const config = {
+new Phaser.Game({
     type: Phaser.AUTO,
-    width: 800,
-    height: 600,
+    width: 1024,
+    height: 768,
     physics: {
         default: 'matter',
-        matter: {
-            gravity: { y: 1 },
-            enableSleeping: true,
-            debug: true,
-            setBounds: true    // walls around canvas edges
-        }
+        matter: { gravity: { y: 1 }, debug: true }
     },
-    scene: GameScene
-};
-
-const game = new Phaser.Game(config);
-```
-
-## Core Concepts
-
-### Scene Plugin (`this.matter`)
-
-The `MatterPhysics` class is the scene-level plugin. Key properties:
-
-- **`this.matter.add`** -- `Factory` for creating bodies, constraints, Game Objects (auto-added to world).
-- **`this.matter.world`** -- `World` instance managing the engine, bounds, debug rendering. Extends `EventEmitter`.
-- **`this.matter.body`** / **`bodies`** / **`composite`** / **`composites`** / **`constraint`** -- Direct references to Matter.js modules for low-level use.
-- **`this.matter.bodyBounds`** -- Helper for aligning bodies by visual bounds.
-
-### World (`this.matter.world`)
-
-- **`engine`** -- The `MatterJS.Engine` instance.
-- **`localWorld`** -- The `MatterJS.World` composite containing all bodies and constraints.
-- **`enabled`** -- Boolean; `false` pauses simulation.  **`autoUpdate`** -- `true` = engine updates each game step.
-- **`walls`** -- `{ left, right, top, bottom }` boundary wall bodies (or null).
-
-### World Config (`MatterWorldConfig`)
-
-Passed under `physics.matter` in game or scene config:
-
-| Property | Default | Purpose |
-|---|---|---|
-| `gravity` | `{ x: 0, y: 1 }` | Gravity vector. Set `false` to disable |
-| `setBounds` | `false` | `true` or `{ x, y, width, height, thickness, left, right, top, bottom }` |
-| `enableSleeping` | `false` | Allow bodies to sleep when at rest |
-| `positionIterations` | `6` | Position solving accuracy |
-| `velocityIterations` | `4` | Velocity solving accuracy |
-| `constraintIterations` | `2` | Constraint stability |
-| `timing.timeScale` | `1` | `0` freezes, `0.5` slow-motion |
-| `autoUpdate` | `true` | Auto-step each game frame |
-| `debug` | `false` | `true` or `MatterDebugConfig` object |
-| `runner` | `{}` | Use `runner.fps` for fixed timestep |
-
-### Matter Game Objects
-
-Phaser provides two physics-aware Game Object classes and a function to add physics to any Game Object:
-
-- **`Phaser.Physics.Matter.Sprite`** -- Extends `Sprite` with all Matter components. Created via `this.matter.add.sprite(x, y, key, frame, options)`. Supports animations.
-- **`Phaser.Physics.Matter.Image`** -- Extends `Image` with all Matter components. Created via `this.matter.add.image(x, y, key, frame, options)`. No animation support, lighter weight.
-- **`MatterGameObject(world, gameObject, options)`** -- Injects all Matter components into any existing Game Object. Created via `this.matter.add.gameObject(mySprite, options)`.
-
-Both `MatterSprite` and `MatterImage` default to a rectangle body matching the texture size. Pass `options.shape` to override.
-
-### Matter Components (Mixins)
-
-All Matter Game Objects have these component methods mixed in:
-
-| Component | Key Methods |
-|---|---|
-| **Velocity** | `setVelocity(x, y)`, `setVelocityX(x)`, `setVelocityY(y)`, `getVelocity()`, `setAngularVelocity(v)`, `getAngularVelocity()`, `setAngularSpeed(s)`, `getAngularSpeed()` |
-| **Force** | `applyForce(vec2)`, `applyForceFrom(position, force)`, `thrust(speed)`, `thrustLeft(speed)`, `thrustRight(speed)`, `thrustBack(speed)` |
-| **Bounce** | `setBounce(value)` -- restitution, 0 to 1 |
-| **Friction** | `setFriction(value, air?, fstatic?)`, `setFrictionAir(value)`, `setFrictionStatic(value)` |
-| **Mass** | `setMass(value)`, `setDensity(value)`, `centerOfMass` (getter) |
-| **Gravity** | `setIgnoreGravity(bool)` |
-| **Sensor** | `setSensor(bool)`, `isSensor()` |
-| **Static** | `setStatic(bool)`, `isStatic()` |
-| **Sleep** | `setToSleep()`, `setAwake()`, `setSleepThreshold(n)`, `setSleepEvents(start, end)` |
-| **Collision** | `setCollisionCategory(cat)`, `setCollisionGroup(group)`, `setCollidesWith(cats)`, `setOnCollide(cb)`, `setOnCollideEnd(cb)`, `setOnCollideActive(cb)`, `setOnCollideWith(body, cb)` |
-| **SetBody** | `setRectangle(w, h, opts)`, `setCircle(r, opts)`, `setPolygon(r, sides, opts)`, `setTrapezoid(w, h, slope, opts)`, `setBody(config, opts)`, `setExistingBody(body)` |
-| **Transform** | Position sync between Matter body and Game Object |
-
-## Common Patterns
-
-### Setup and World Configuration
-
-```js
-// Runtime gravity and bounds
-this.matter.world.setGravity(0, 2);          // x, y, scale (default 0.001)
-this.matter.world.disableGravity();
-this.matter.world.setBounds(0, 0, 1600, 1200, 64, true, true, true, true);
-
-this.matter.set60Hz();                        // fixed timestep
-this.matter.world.autoUpdate = false;         // then manual: this.matter.step(16.666);
-this.matter.pause();                          // pause/resume
-this.matter.resume();
-```
-
-### Creating Matter Sprites and Images
-
-```js
-const player = this.matter.add.sprite(200, 300, 'hero');  // default rect body matching texture
-
-// Custom body shapes via options.shape
-const ball = this.matter.add.image(400, 100, 'ball', null, { shape: { type: 'circle', radius: 24 } });
-const hex = this.matter.add.sprite(300, 100, 'hex', null, { shape: { type: 'polygon', sides: 6, radius: 32 } });
-const ship = this.matter.add.sprite(400, 200, 'ship', null, {
-    shape: { type: 'fromVerts', verts: '0 0 40 0 40 40 20 60 0 40' }
-});
-
-// PhysicsEditor shape data
-const shapes = this.cache.json.get('shapes');
-const enemy = this.matter.add.sprite(500, 200, 'enemy', null, { shape: shapes.enemy });
-
-// Add Matter physics to an existing Game Object
-const existingSprite = this.add.sprite(100, 100, 'box');
-this.matter.add.gameObject(existingSprite, { restitution: 0.8 });
-// existingSprite now has setVelocity, setBounce, etc.
-```
-
-### Body Configuration Options (`MatterBodyConfig`)
-
-Pass as the `options` parameter to any factory method or as the options for a Matter Game Object:
-
-- `label`, `isStatic`, `isSensor`, `angle` (radians), `timeScale`, `ignoreGravity`, `ignorePointer`
-- `density` (0.001 default, auto-calculates mass), `mass`, `restitution` (bounce 0-1)
-- `friction` (0-1), `frictionAir` (air resistance), `frictionStatic` (stickiness when still)
-- `slop` (overlap tolerance), `chamfer` (`{ radius: 5 }` for rounded corners)
-- `collisionFilter: { category: 0x0001, mask: 0xFFFFFFFF, group: 0 }`
-- `onCollideCallback`, `onCollideEndCallback`, `onCollideActiveCallback`
-- `shape` (for Game Objects): `{ type: 'circle', radius: 24 }` or PhysicsEditor data
-
-### Velocity, Forces, and Thrust
-
-```js
-sprite.setVelocity(3, -5);          // units per step, not pixels/sec
-sprite.setVelocityX(-3);
-sprite.setAngularVelocity(0.05);
-const vel = sprite.getVelocity();   // { x, y }
-
-// Forces use very small values (0.01 - 0.1)
-sprite.applyForce({ x: 0.05, y: 0 });
-sprite.applyForceFrom(position, { x: 0.02, y: -0.02 });
-
-// Directional thrust relative to body angle
-sprite.thrust(0.05);       // forward
-sprite.thrustBack(0.05);   // backward
-sprite.thrustLeft(0.03);   // strafe left
-sprite.thrustRight(0.03);  // strafe right
-
-// Batch operations via this.matter
-this.matter.setVelocity(arrayOfBodies, 2, -3);
-this.matter.applyForce(arrayOfBodies, { x: 0.01, y: 0 });
-```
-
-### Constraints (Joints and Springs)
-
-```js
-// constraint(bodyA, bodyB, length?, stiffness?, options?) -- aliases: joint, spring
-const rigid = this.matter.add.constraint(bodyA, bodyB, 100, 1);        // rigid joint
-const spring = this.matter.add.constraint(bodyA, bodyB, 200, 0.02, { damping: 0.05 });
-const pin = this.matter.add.constraint(bodyA, bodyB, 0, 0.9);          // pin joint
-
-// World constraint (one body pinned to world point)
-this.matter.add.worldConstraint(body, 50, 0.5, { pointA: { x: 400, y: 100 } });
-
-// Offset attachment points
-this.matter.add.constraint(bodyA, bodyB, 80, 1, {
-    pointA: { x: 20, y: 0 },   // offset from bodyA center
-    pointB: { x: -20, y: 0 }   // offset from bodyB center
-});
-
-this.matter.getConstraintLength(constraint);      // distance between anchor points
-this.matter.world.removeConstraint(constraint);   // remove from world
-```
-
-### Composites (Stacks, Chains, Soft Bodies)
-
-```js
-// Stack of bodies in a grid
-const stack = this.matter.add.stack(100, 100, 5, 4, 10, 10, (x, y) => {
-    return this.matter.bodies.rectangle(x, y, 40, 40);
-});
-
-// Image stack (grid of Matter Images)
-const imageStack = this.matter.add.imageStack('crate', null, 100, 100, 5, 4, 5, 5);
-
-// Chain bodies in a composite together
-this.matter.add.chain(stack, 0.5, 0, -0.5, 0, { stiffness: 0.7 });
-
-// Mesh (grid with constraints, optional cross braces)
-this.matter.add.mesh(stack, 5, 4, true, { stiffness: 0.5 });
-
-// Soft body (cols, rows, gaps, crossBrace, particleRadius, bodyOpts, constraintOpts)
-this.matter.add.softBody(200, 100, 5, 5, 0, 0, true, 10, { friction: 0.1 }, { stiffness: 0.5 });
-
-// Pre-built composites: newtonsCradle, car, pyramid
-this.matter.add.newtonsCradle(300, 50, 5, 20, 200);
-this.matter.add.car(400, 300, 120, 30, 25);
-```
-
-### Compound Bodies
-
-Combine multiple shapes into a single body. The first part is the parent.
-
-```js
-const partA = this.matter.bodies.rectangle(0, 0, 60, 20);
-const partB = this.matter.bodies.circle(0, -30, 15);
-const compoundBody = this.matter.body.create({ parts: [partA, partB] });
-
-// Attach to a Game Object
-const player = this.matter.add.sprite(400, 200, 'hero');
-player.setExistingBody(compoundBody);
-```
-
-Parts share position, angle, and velocity. Constraints must target the parent body, not parts.
-
-### Sleep System
-
-Bodies at rest can sleep to skip simulation. Requires `enableSleeping: true` in config.
-
-```js
-if (body.isSleeping) { /* body is at rest */ }
-sprite.setSleepThreshold(30);      // lower = falls asleep faster (default 60)
-sprite.setToSleep();               // force sleep
-sprite.setAwake();                 // force wake
-sprite.setSleepEvents(true, true); // enable sleepstart/sleepend events
-
-this.matter.world.on('sleepstart', (event, body) => { /* body slept */ });
-this.matter.world.on('sleepend', (event, body) => { /* body woke */ });
-```
-
-### Sensors
-
-Sensors detect collisions but do not physically react. Useful for trigger zones, pickups, detection areas.
-
-```js
-const trigger = this.matter.add.rectangle(400, 300, 100, 100, { isSensor: true, isStatic: true });
-sprite.setSensor(true);    // toggle on Game Object
-sprite.isSensor();         // check state
-
-// Sensors fire normal collision events -- use collisionstart/end to detect entry/exit
-```
-
-### Collision Categories and Filtering
-
-Matter uses bitmasks: `category` (which group this body belongs to, power of 2), `mask` (which categories it collides with), and `group` (shortcut: same positive = always collide, same negative = never collide, 0 = use category/mask).
-
-```js
-const PLAYER = this.matter.world.nextCategory();  // 0x0002 (32 max)
-const ENEMY = this.matter.world.nextCategory();    // 0x0004
-const GROUND = this.matter.world.nextCategory();   // 0x0008
-
-player.setCollisionCategory(PLAYER);
-player.setCollidesWith([ENEMY, GROUND]);
-
-bullet.setCollisionCategory(0x0010);
-bullet.setCollidesWith([ENEMY, GROUND]);  // bullets skip player
-
-// Collision groups: same negative = never collide with each other
-const noCollide = this.matter.world.nextGroup(true);
-spriteA.setCollisionGroup(noCollide);
-spriteB.setCollisionGroup(noCollide);
-
-// Via body config: collisionFilter: { category, mask, group }
-// Batch: this.matter.setCollisionCategory([bodyA, bodyB], ENEMY);
-```
-
-### Collision Callbacks
-
-```js
-// Per-body callbacks (on Matter Game Objects)
-player.setOnCollide((pair) => { /* pair.bodyA, pair.bodyB */ });
-player.setOnCollideEnd((pair) => { /* collision ended */ });
-player.setOnCollideActive((pair) => { /* still colliding */ });
-player.setOnCollideWith(enemy, (body, pair) => { /* hit specific body */ });
-
-// Game Object-level events (emitted on the Game Object itself)
-player.on('collide', (bodyA, bodyB, pair) => {});
-player.on('collideEnd', (bodyA, bodyB, pair) => {});
-```
-
-### Tilemap Integration
-
-```js
-const map = this.make.tilemap({ key: 'level' });
-const tileset = map.addTilesetImage('tiles', 'tiles-img');
-const layer = map.createLayer('Ground', tileset, 0, 0);
-
-layer.setCollisionByProperty({ collides: true });  // MUST set collision first
-this.matter.world.convertTilemapLayer(layer);       // creates MatterTileBody per colliding tile
-
-// Uses Tiled collision shapes (rect, circle, polygon) if defined, otherwise tile bounds.
-// Access: tile.physics.matterBody
-// Individual tile: this.matter.add.tileBody(tile, { isStatic: true, friction: 0.5 });
-// After map changes: this.matter.world.convertTiles([tile1, tile2]);
-```
-
-### Friction Types
-
-Matter.js has three independent friction values:
-
-```js
-sprite.setFriction(0.1);          // dynamic: resistance during motion (0-1)
-sprite.setFrictionStatic(0.5);    // static: resistance before motion starts
-sprite.setFrictionAir(0.05);      // air: environmental drag (default 0.01)
-sprite.setFriction(0.1, 0.02, 0.3);  // set all three: dynamic, air, static
-```
-
-### Complex Shapes from Vertices
-
-```js
-// Create body from vertex string (concave shapes auto-decomposed)
-const body = this.matter.add.fromVertices(400, 300, '0 0 40 0 40 40 20 60 0 40');
-
-// Multiple vertex sets for complex shapes
-const vertexSets = [
-    [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 40 }],
-    [{ x: 40, y: 40 }, { x: 20, y: 60 }, { x: 0, y: 40 }]
-];
-this.matter.add.fromVertices(300, 200, vertexSets);
-```
-
-### Pointer Constraint (Mouse/Touch Dragging)
-
-```js
-// Enable click-and-drag on all Matter bodies
-const pc = this.matter.add.mouseSpring({ stiffness: 0.2, damping: 0.1 });
-
-pc.active = false;           // disable temporarily
-body.ignorePointer = true;   // prevent specific body from being dragged
-pc.stopDrag();               // release current drag programmatically
-pc.destroy();                // remove entirely
-
-// Drag events on the world
-this.matter.world.on('dragstart', (body, part, constraint) => {});
-this.matter.world.on('drag', (body, constraint) => {});
-this.matter.world.on('dragend', (body, constraint) => {});
-```
-
-### Queries (Raycasting and Hit Testing)
-
-```js
-const hits = this.matter.intersectPoint(pointer.x, pointer.y);   // bodies at point
-const contains = this.matter.containsPoint(body, x, y);           // point-in-body test
-const inRegion = this.matter.intersectRect(100, 100, 200, 200);   // bodies in rect
-const rayHits = this.matter.intersectRay(0, 300, 800, 300, 1);    // raycast
-const colliding = this.matter.intersectBody(playerBody);           // body overlap
-
-// Overlap with callbacks
-this.matter.overlap(playerBody, enemyBodies, (bodyA, bodyB, info) => {
-    console.log('Overlapping', bodyA, bodyB);
+    scene: Game
 });
 ```
 
-### Debug Rendering
+## Units and timing
+
+- Positions are in pixels and angles in radians. Velocity is in pixels per step of 1000/60 ms, Matter's base delta, whatever the step size, so `setVelocityX(5)` is about 300 pixels per second.
+- Forces are tiny: `applyForce({ x: 0.01, y: 0 })` is a firm push for a 32x32 body at the default density of 0.001.
+- `gravity: { x: 0, y: 1 }` is multiplied by `scale` (0.001). At runtime: `this.matter.world.setGravity(x, y, scale)`, `disableGravity()`. Per body: `setIgnoreGravity(true)`, or `gravityScale: { x, y }` in the body config, which works again since 4.3.
+
+**The step.** `World.update` uses the Matter Runner. It steps the Engine in fixed slices of `runner.delta` (default 1000/60 ms) to match the real time that has passed, smoothed, and up to `runner.maxFrameTime` (33.3 ms) of simulation per frame. The simulation runs at the same speed at any frame rate. On a 120Hz display it steps about every other frame.
 
 ```js
-// Enable debug with specific options (pass as debug property in matter config)
-// Boolean flags: showBody, showStaticBody, showVelocity, showCollisions, showSensors,
-//   showJoint, showPositions, showBounds, showAxes, showAngleIndicator, showSleeping,
-//   showConvexHulls, showInternalEdges, renderFill, renderLine
-// Color/style: lineColor, lineThickness, fillColor, staticLineColor, staticFillColor,
-//   sensorLineColor, jointColor, pinColor, springColor, anchorColor, positionColor
+//  Game or Scene config: a 120Hz physics step
+physics: { default: 'matter', matter: { runner: { fps: 120 } } }
 
-// Toggle debug at runtime
-this.matter.world.drawDebug = false;
-this.matter.world.debugGraphic.visible = false;
-
-// Set render style on individual body or constraint
-this.matter.world.setBodyRenderStyle(body, 0xff0000, 1, 2, 0x00ff00, 0.5);
-this.matter.world.setConstraintRenderStyle(constraint, 0xffff00, 1, 2);
+//  At runtime
+this.matter.world.runner.delta = 1000 / 120;
 ```
 
-## Events
+- `this.matter.set60Hz()` and `set30Hz()` set `runner.delta`, the same as `runner: { fps }`. Before 4.3 they did nothing. The `getDelta` config and World property aren't used any more: don't set them.
+- To step it yourself, set `autoUpdate: false` and call `this.matter.step(delta)` from `update`. It ignores `enabled` and `autoUpdate`.
+- Pause with `this.matter.pause()` and `resume()`. Slow motion: `this.matter.world.engine.timing.timeScale = 0.5`, or `timing: { timeScale: 0.5 }` in the config.
+- The game's frame rate: `fps: { target: 60 }` in the game config doesn't cap it. `fps: { limit: 60 }` does, or `this.game.loop.setFPSLimit(60)` at runtime. Matter doesn't need either to run at the right speed.
+- Other config keys and their defaults: `src/physics/matter-js/typedefs/MatterWorldConfig.js` and `MatterRunnerConfig.js`. A Scene's own `physics.matter` config is merged over the game's.
 
-All events are emitted on `this.matter.world` (which extends `EventEmitter`):
+## Bodies and shapes
 
-| Event | Callback Signature | When |
-|---|---|---|
-| `'collisionstart'` | `(event, bodyA, bodyB)` | Two bodies first start colliding |
-| `'collisionactive'` | `(event, bodyA, bodyB)` | Two bodies are still colliding |
-| `'collisionend'` | `(event, bodyA, bodyB)` | Two bodies stop colliding |
-| `'beforeupdate'` | `(event)` | Before engine update step |
-| `'afterupdate'` | `(event)` | After engine update step |
-| `'beforeadd'` | `(event)` | Before a body/constraint is added |
-| `'afteradd'` | `(event)` | After a body/constraint is added |
-| `'beforeremove'` | `(event)` | Before a body/constraint is removed |
-| `'afterremove'` | `(event)` | After a body/constraint is removed |
-| `'dragstart'` | `(body, part, constraint)` | Pointer starts dragging body |
-| `'drag'` | `(body, constraint)` | Pointer is dragging body |
-| `'dragend'` | `(body, constraint)` | Pointer stops dragging body |
-| `'sleepstart'` | `(event, body)` | Body goes to sleep (requires `setSleepEvents`) |
-| `'sleepend'` | `(event, body)` | Body wakes up (requires `setSleepEvents`) |
-| `'pause'` | none | World paused |
-| `'resume'` | none | World resumed |
+```js
+//  Game Objects with a body. The default body is a rectangle the size of the frame.
+this.matter.add.sprite(100, 100, 'hero', null, { shape: { type: 'circle', radius: 24 } });
+this.matter.add.image(200, 100, 'gem', null, { shape: { type: 'polygon', sides: 6, radius: 32 } });
+this.matter.add.image(300, 100, 'ship', null, { shape: { type: 'fromVerts', verts: '0 0 40 0 40 40 20 60 0 40' } });
 
-Collision events include `event.pairs` -- an array of collision pair objects with `bodyA`, `bodyB`, collision depth, and normal.
+//  PhysicsEditor: this.load.json('shapes', 'shapes.json') in preload
+this.matter.add.sprite(400, 100, 'banana', null, { shape: this.cache.json.get('shapes').banana });
 
-## API Quick Reference
+//  Add a body to any existing Game Object
+this.matter.add.gameObject(this.add.rectangle(500, 300, 80, 20, 0x00ff00), { isStatic: true });
 
-### `this.matter.add` (Factory)
+//  Bodies with no Game Object (drawn only by the debug renderer)
+this.matter.add.circle(600, 100, 20, { restitution: 0.9 });
+this.matter.add.fromVertices(700, 100, '0 0 60 0 30 40 60 80 0 80');   // concave shapes are decomposed
+```
 
-**Game Objects:** `sprite(x, y, key, frame?, opts?)`, `image(x, y, key, frame?, opts?)`, `gameObject(go, opts?)`, `tileBody(tile, opts?)`
-**Body shapes:** `rectangle(x, y, w, h, opts?)`, `circle(x, y, r, opts?)`, `polygon(x, y, sides, r, opts?)`, `trapezoid(x, y, w, h, slope, opts?)`, `fromVertices(x, y, verts, opts?)`, `fromPhysicsEditor(x, y, config, opts?)`, `fromSVG(x, y, xml, scale?, opts?)`, `fromJSON(x, y, config, opts?)`
-**Constraints:** `constraint(a, b, len?, stiff?, opts?)` (aliases: `joint`, `spring`), `worldConstraint(body, len?, stiff?, opts?)`, `mouseSpring(opts?)` (alias: `pointerConstraint`)
-**Composites:** `stack(x, y, cols, rows, colGap, rowGap, cb)`, `imageStack(key, frame, x, y, cols, rows)`, `pyramid(...)`, `chain(composite, xA, yA, xB, yB, opts?)`, `mesh(composite, cols, rows, cross, opts?)`, `softBody(...)`, `car(x, y, w, h, wheelSize)`, `newtonsCradle(x, y, num, size, len)`
+- Body config keys (`typedefs/MatterBodyConfig.js`): `label`, `isStatic`, `isSensor`, `density` (0.001), `friction` (0.1), `frictionStatic` (0.5), `frictionAir` (0.01), `restitution` (0), `chamfer: { radius }`, `collisionFilter`, `ignoreGravity`, `ignorePointer`, `shape`.
+- Game Object methods come from `components/`: `setVelocity`, `setAngularVelocity`, `applyForce`, `thrust`, `setBounce`, `setFriction(value, air, static)`, `setMass`, `setDensity`, `setStatic`, `setSensor`, `setFixedRotation`, `setIgnoreGravity`, the collision setters and the shape setters.
+- `setRectangle`, `setCircle`, `setPolygon`, `setTrapezoid` and `setBody` make a new body, so friction, filters and callbacks set before are lost. Set them again.
+- `setFixedRotation()` stops rotation and zeroes the angular velocity. Since 4.3, `setFixedRotation(false)` lets the body rotate again.
+- Setting `x`, `y`, `angle` or `scale` on a Matter Game Object moves or scales the body directly, without velocity. A negative scale on one axis, to flip it, collides correctly since 4.3.
 
-### `this.matter` (MatterPhysics) -- batch and utility
+## Compound bodies and a foot sensor
 
-`pause()`, `resume()`, `set60Hz()`, `set30Hz()`, `step(delta?)`, `setVelocity(bodies, x, y)`, `setAngularVelocity(bodies, v)`, `applyForce(bodies, force)`, `applyForceFromAngle(bodies, speed, angle?)`, `containsPoint(body, x, y)`, `intersectPoint(x, y)`, `intersectRect(x, y, w, h, outside?)`, `intersectRay(x1, y1, x2, y2, width?)`, `intersectBody(body)`, `overlap(target, bodies?, cb?)`, `setCollisionCategory(bodies, value)`, `setCollisionGroup(bodies, value)`, `setCollidesWith(bodies, cats)`, `alignBody(body, x, y, align)`
+A compound body is one body made of parts. Each part has the Game Object as its `gameObject`, and its own `label`, so a collision tells you which part was hit.
 
-### `this.matter.world` (World)
+```js
+const player = this.matter.add.sprite(0, 0, 'hero');
+const { width: w, height: h } = player;
 
-`setBounds(x?, y?, w?, h?, thickness?, l?, r?, t?, b?)`, `setGravity(x?, y?, scale?)`, `disableGravity()`, `add(object)`, `remove(object, deep?)`, `removeConstraint(constraint)`, `convertTilemapLayer(layer, opts?)`, `convertTiles(tiles, opts?)`, `nextCategory()`, `nextGroup(isNonColliding?)`, `getAllBodies()`, `has(body)`, `pause()`, `resume()`
+const main = this.matter.bodies.rectangle(0, 0, w * 0.6, h, { chamfer: { radius: 8 } });
+const foot = this.matter.bodies.rectangle(0, h / 2, w * 0.4, 4, { isSensor: true, label: 'foot' });
 
-### Direct Matter.js module references on `this.matter`
+player.setExistingBody(this.matter.body.create({ parts: [ main, foot ], friction: 0.01 }))
+    .setFixedRotation()
+    .setPosition(200, 300);   // the sprite moves to wherever the parts were made, so place it after
 
-`body` (Matter.Body), `bodies` (Matter.Bodies), `composite` (Matter.Composite), `composites` (Matter.Composites), `constraint` (Matter.Constraint), `detector`, `query`, `pair`, `pairs`, `resolver`, `axes`, `bounds`, `svg`, `vector`, `vertices`
+this.groundContacts = 0;
+player.on('collide', (myBody, other) => { if (myBody.label === 'foot' && !other.isSensor) { this.groundContacts++; } });
+player.on('collideEnd', (myBody, other) => { if (myBody.label === 'foot' && !other.isSensor) { this.groundContacts--; } });
+
+//  In update(): if (jumpPressed && this.groundContacts > 0) { player.setVelocityY(-10); }
+```
+
+- `this.matter.body` is `Matter.Body` and `this.matter.bodies` is `Matter.Bodies`. All Matter modules are on `Phaser.Physics.Matter.Matter` too.
+- The position of a compound body is its centre of mass. `setExistingBody` sets the sprite's origin to match.
+- Options passed to `Body.create` go on the parent. Contacts use the parent's friction and restitution.
+- Attach constraints to the parent body, not to a part.
+
+## Collision events
+
+**On a Game Object**, as plain strings: `'collide'`, `'collideActive'` and `'collideEnd'`, with `(myBody, otherBody, pair)`. `myBody` is the part of this object that was hit. This is the simplest way to react to collisions, and works for compound bodies.
+
+**On the World**, using `Phaser.Physics.Matter.Events`: `COLLISION_START`, `COLLISION_ACTIVE` and `COLLISION_END`, with `(event, bodyA, bodyB)`. `bodyA` and `bodyB` are from only one of the pairs, so loop over `event.pairs`:
+
+```js
+this.matter.world.on(Phaser.Physics.Matter.Events.COLLISION_START, (event) => {
+    for (const pair of event.pairs)
+    {
+        const labels = [ pair.bodyA.label, pair.bodyB.label ];
+
+        if (labels.includes('player') && labels.includes('spikes'))
+        {
+            this.scene.restart();
+        }
+    }
+});
+```
+
+- `pair.bodyA` and `pair.bodyB` are parts, in no set order. Use `.label` to tell them apart, `.parent` for the whole body, `.gameObject` for its Game Object (undefined if it has none), and `pair.collision.normal` and `depth` for the contact.
+- `setOnCollide(cb)`, `setOnCollideActive`, `setOnCollideEnd` (callback gets `pair`) and `setOnCollideWith(bodyOrGameObject, cb)` (gets `otherBody, pair`) are set on the parent body. For a compound body they never fire, because pairs hold its parts: use the Game Object events.
+- The World removes its listeners when the Scene shuts down.
+- Since 4.3, `body.speed` and `angularSpeed` read during a collision event are from the end of the previous step.
+
+## Collision filtering and sensors
+
+`collisionFilter` is `{ category: 1, mask: 0xFFFFFFFF, group: 0 }` by default, so everything collides with everything.
+
+```js
+const PLAYER = this.matter.world.nextCategory();   // 2, 4, 8 ... (32 in all)
+const ENEMY = this.matter.world.nextCategory();
+
+this.player.setCollisionCategory(PLAYER).setCollidesWith([ 1, ENEMY ]);
+
+//  Bodies in the same negative group never collide with each other; the same positive group always do
+const ragdoll = this.matter.world.nextGroup(true);
+this.matter.add.circle(300, 100, 16, { collisionFilter: { group: ragdoll } });
+```
+
+- Two bodies with different or zero groups collide only if each one's mask includes the other's category.
+- `nextCategory` and `nextGroup` use a counter shared by every Scene, which isn't reset when a Scene restarts. Create them once, or call `this.matter.world.resetCollisionIDs()` before making them in `create`.
+- A sensor (`isSensor: true` or `setSensor(true)`) is never pushed, but still sends collision events, and still needs a matching filter.
+- `this.matter.intersectPoint(x, y)`, `intersectRect`, `intersectRay(x1, y1, x2, y2)`, `intersectBody(body)` and `overlap(target, bodies, callback)` query bodies without a collision.
+
+## Constraints, composites and dragging
+
+```js
+const boxA = this.matter.add.image(400, 200, 'crate');
+const boxB = this.matter.add.image(500, 200, 'crate');
+
+this.matter.add.constraint(boxA, boxB, 100, 1);   // rigid; aliases joint and spring
+this.matter.add.spring(boxA, boxB, 80, 0.02, { damping: 0.05, pointA: { x: 20, y: 0 } });
+
+const lamp = this.matter.add.image(512, 150, 'lamp');
+this.matter.add.worldConstraint(lamp, 120, 0.9, { pointA: { x: 512, y: 0 } });   // hangs from a world point
+
+this.matter.add.mouseSpring();   // drag bodies with the pointer; alias pointerConstraint
+```
+
+- Constraints take bodies or Matter Game Objects. `length` defaults to the current distance. `stiffness` 1 is rigid; low values are springy.
+- Composites: `stack`, `imageStack`, `pyramid`, `chain`, `mesh`, `softBody`, `car` and `newtonsCradle`, in `Factory.js`.
+- Drag events on the World: `DRAG_START (body, part, constraint)`, `DRAG (body, constraint)`, `DRAG_END (body, constraint)`. `ignorePointer: true` stops a body being dragged.
+
+## Tilemaps
+
+```js
+//  map and tileset as in the Quick start of the tilemaps skill
+const layer = map.createLayer('Ground', tileset);
+layer.setCollisionByProperty({ collides: true });   // mark the tiles first
+this.matter.world.convertTilemapLayer(layer);       // one static body per colliding tile
+```
+
+- A tile with collision shapes drawn in Tiled's collision editor uses them; otherwise it gets a rectangle.
+- Since 4.3, the body of a tile flipped or rotated in Tiled is flipped and then rotated with it.
+- `tile.physics.matterBody` is the TileBody wrapper; its `body` is the Matter body. After changing tiles, convert them with `this.matter.world.convertTiles(tiles)` or `this.matter.add.tileBody(tile, options)`.
+- A body sliding along a row of tile bodies can catch on the seams between them. Give it a `chamfer`.
+- See [tilemaps](../tilemaps/SKILL.md) for loading the map.
+
+## Sleeping
+
+`enableSleeping: true` in the config lets bodies at rest sleep. A sleeping body ignores `setVelocity` and forces until it wakes: call `setAwake()` first, or don't let player-controlled bodies sleep. `setSleepThreshold(n)` sets how many still steps it takes (default 60). `SLEEP_START` and `SLEEP_END` need `setSleepEvents(true, true)`.
+
+## Debug drawing
+
+`debug: true`, or a config object: `showBody`, `showStaticBody`, `showSensors`, `showVelocity`, `showCollisions`, `showAngleIndicator`, `showSleeping`, `showInternalEdges`, colours and more in `typedefs/MatterDebugConfig.js`. Since 4.3, a compound body, such as a concave PhysicsEditor shape, is outlined along its external edges only, unless `showInternalEdges` is on. To hide it at runtime, set `this.matter.world.drawDebug = false` and call `this.matter.world.debugGraphic.clear()`. `this.matter.world.setBodyRenderStyle(body, lineColor, lineOpacity, lineThickness, fillColor, fillOpacity)` styles one body.
+
+## 4.3 behaviour changes
+
+- `restingThresh` and `restingThreshTangent` now default to 2 and about 2.449, matching Matter, so bodies with `restitution` bounce for much longer. For the old feel: `matter: { restingThresh: 4, restingThreshTangent: 6 }`.
+- Compound and concave bodies have the correct moment of inertia, so they rotate differently.
+- `gravityScale` works again. Bodies which set it fall at a different speed.
+- Negative scale, `setFixedRotation(false)`, tile body rotation, `set60Hz` and the debug outline are fixed, as above. `setSleepEvents(false, false)` no longer throws.
 
 ## Gotchas
 
-- **Force values are tiny.** Use `0.01`-`0.1` for forces, `1`-`15` for velocity. Not pixel-based.
-- **`setBody`/`setRectangle`/etc. resets all properties** -- mass, friction, collision filters, callbacks are wiped. Re-apply after changing shape.
-- **Constraints must target parent body**, not compound body `parts`.
-- **32 collision categories max.** Each `nextCategory()` uses one bit.
-- **`collisionFilter.group` overrides category/mask.** Same positive = always collide; same negative = never collide; zero/different = use category/mask.
-- **Sensors still need matching collision filters** to fire events.
-- **Matter position is center of mass**, not top-left (unlike Arcade Physics).
-- **Sleep events require opt-in:** `sprite.setSleepEvents(true, true)`.
-- **Tilemap conversion requires collision set first** via `setCollisionByProperty` etc.
-- **Restitution uses `Math.max(bodyA.restitution, bodyB.restitution)`** -- the bouncier value wins.
-- **`body.ignorePointer = true`** prevents pointer constraint from dragging that body.
-
-## Source File Map
-
-| Path | Purpose |
-|---|---|
-| `src/physics/matter-js/MatterPhysics.js` | Scene plugin (`this.matter`), exposes all Matter modules |
-| `src/physics/matter-js/World.js` | World management, engine, bounds, debug, events proxy |
-| `src/physics/matter-js/Factory.js` | `this.matter.add` -- all creation methods |
-| `src/physics/matter-js/MatterSprite.js` | Physics sprite (Sprite + Matter components) |
-| `src/physics/matter-js/MatterImage.js` | Physics image (Image + Matter components) |
-| `src/physics/matter-js/MatterGameObject.js` | Injects Matter components into any Game Object |
-| `src/physics/matter-js/MatterTileBody.js` | Wraps a Tile with a Matter body |
-| `src/physics/matter-js/PointerConstraint.js` | Click-and-drag body constraint |
-| `src/physics/matter-js/BodyBounds.js` | Body alignment by visual bounds |
-| `src/physics/matter-js/PhysicsEditorParser.js` | Parses PhysicsEditor JSON into bodies |
-| `src/physics/matter-js/components/` | Mixins: Velocity, Force, Collision, SetBody, Sensor, Bounce, Friction, Mass, Gravity, Static, Sleep, Transform |
-| `src/physics/matter-js/events/` | Event constants (COLLISION_START, DRAG_START, SLEEP_START, etc.) |
-| `src/physics/matter-js/typedefs/` | TypeDefs: MatterWorldConfig, MatterBodyConfig, MatterCollisionFilter, MatterConstraintConfig, etc. |
-| `src/physics/matter-js/lib/` | Bundled Matter.js library modules |
+- Friction between two bodies is the lower of their two values; restitution and static friction are the higher.
+- Matter's mask defaults to all bits, so a new category still collides with everything. Arcade is the other way round.
+- Very fast, small bodies can tunnel through thin ones. Make walls thicker, or raise `runner.fps`.
+- A Matter Game Object in a Container is drawn with the Container's transform, but its body ignores it, so the two drift apart. Keep Matter Game Objects out of Containers.
