@@ -8,6 +8,7 @@
 var BaseSoundManager = require('../BaseSoundManager');
 var Class = require('../../utils/Class');
 var Events = require('../events');
+var GameEvents = require('../../core/events');
 var HTML5AudioSound = require('./HTML5AudioSound');
 
 /**
@@ -136,7 +137,44 @@ var HTML5AudioSoundManager = new Class({
          */
         this._volume = 1;
 
+        /**
+         * The `touchmove` and `touchend` listeners added to the document body to unlock the audio
+         * on a touch device. They're added when the game boots, and removed when this Sound Manager
+         * is destroyed.
+         *
+         * @name Phaser.Sound.HTML5AudioSoundManager#_unlockListeners
+         * @type {?object}
+         * @private
+         * @default null
+         * @since 4.3.0
+         */
+        this._unlockListeners = null;
+
+        /**
+         * Set when the audio of one or more sounds has been unlocked, so the actions queued for them
+         * are run on the next update.
+         *
+         * @name Phaser.Sound.HTML5AudioSoundManager#_audioUnlocked
+         * @type {boolean}
+         * @private
+         * @default false
+         * @since 4.3.0
+         */
+        this._audioUnlocked = false;
+
         BaseSoundManager.call(this, game);
+
+        if (this.locked)
+        {
+            if (game.isBooted)
+            {
+                this.unlock();
+            }
+            else
+            {
+                game.events.once(GameEvents.BOOT, this.unlock, this);
+            }
+        }
     },
 
     /**
@@ -160,128 +198,238 @@ var HTML5AudioSoundManager = new Class({
     },
 
     /**
-     * Unlocks HTML5 Audio loading and playback on mobile
-     * devices on the initial explicit user interaction.
+     * Unlocks HTML5 Audio loading and playback on mobile devices, after an explicit user interaction.
+     *
+     * A touch device won't load or play an HTML5 Audio tag until the user has touched the page,
+     * so the Loader adds the tags to the cache without loading them, and they're marked as locked.
+     * This method adds a `touchend` listener to the document body, which is called automatically
+     * when the game boots. Every tap, but not a touch which moves, such as a scroll, loads the
+     * audio tags in the cache which are still locked. Once all of the tags of a sound have loaded,
+     * they're unlocked, and anything done to a sound which uses them while they were locked, such
+     * as calling `play`, is then done, in the order it was called.
+     *
+     * Audio loaded after a tap, such as by a Scene started later, is locked until the next tap.
+     * To unlock all of your audio with the first tap, load it before then, such as in a preloader
+     * Scene. The Web Audio Sound Manager, which is used unless you set `disableWebAudio` in the
+     * audio config, doesn't have this limit, as it only needs to be unlocked once.
+     *
+     * The `UNLOCKED` event is emitted the first time audio is unlocked.
      *
      * @method Phaser.Sound.HTML5AudioSoundManager#unlock
      * @since 3.0.0
      */
     unlock: function ()
     {
-        this.locked = false;
+        var body = document.body;
 
-        var _this = this;
-
-        this.game.cache.audio.entries.each(function (key, tags)
-        {
-            for (var i = 0; i < tags.length; i++)
-            {
-                if (tags[i].dataset.locked === 'true')
-                {
-                    _this.locked = true;
-
-                    return false;
-                }
-            }
-
-            return true;
-        });
-
-        if (!this.locked)
+        if (this._unlockListeners || !body)
         {
             return;
         }
 
+        var _this = this;
         var moved = false;
 
-        var detectMove = function ()
+        var onTouchMove = function ()
         {
             moved = true;
         };
 
-        var unlock = function ()
+        var onTouchEnd = function ()
         {
+            //  A touch which moved, such as a scroll, can't unlock audio
             if (moved)
             {
                 moved = false;
+
                 return;
             }
 
-            document.body.removeEventListener('touchmove', detectMove);
-            document.body.removeEventListener('touchend', unlock);
+            _this.unlockAudio();
+        };
 
+        body.addEventListener('touchmove', onTouchMove, false);
+        body.addEventListener('touchend', onTouchEnd, false);
+
+        this._unlockListeners = { touchmove: onTouchMove, touchend: onTouchEnd };
+    },
+
+    /**
+     * Loads every audio tag in the audio cache which is still locked. It's called by the
+     * `touchend` listener added in `unlock`, as a touch device only loads an audio tag after
+     * a user interaction. Once all of the tags of a cache entry have loaded, they're unlocked,
+     * and the actions queued for the sounds that use them are run on the next update.
+     *
+     * A tag which is already loading isn't loaded again. If a tag fails to load, it stays locked,
+     * and the next tap tries again.
+     *
+     * @method Phaser.Sound.HTML5AudioSoundManager#unlockAudio
+     * @private
+     * @since 4.3.0
+     */
+    unlockAudio: function ()
+    {
+        var _this = this;
+
+        this.game.cache.audio.entries.each(function (key, tags)
+        {
             var lockedTags = [];
 
-            _this.game.cache.audio.entries.each(function (key, tags)
+            for (var i = 0; i < tags.length; i++)
             {
-                for (var i = 0; i < tags.length; i++)
+                var tag = tags[i];
+
+                if (tag.dataset.locked === 'true' && tag.dataset.unlocking !== 'true')
                 {
-                    var tag = tags[i];
-
-                    if (tag.dataset.locked === 'true')
-                    {
-                        lockedTags.push(tag);
-                    }
+                    lockedTags.push(tag);
                 }
-
-                return true;
-            });
+            }
 
             if (lockedTags.length === 0)
             {
-                return;
+                return true;
             }
 
-            var lastTag = lockedTags[lockedTags.length - 1];
+            var remaining = lockedTags.length;
 
-            lastTag.oncanplaythrough = function ()
+            var onReady = function (tag)
             {
-                lastTag.oncanplaythrough = null;
+                tag.oncanplaythrough = null;
+                tag.onerror = null;
+                tag.dataset.unlocking = 'false';
 
-                lockedTags.forEach(function (tag)
+                remaining--;
+
+                if (remaining === 0)
                 {
-                    tag.dataset.locked = 'false';
-                });
+                    //  Unlock all of the tags of this entry together
+                    for (var t = 0; t < tags.length; t++)
+                    {
+                        tags[t].dataset.locked = 'false';
+                    }
 
-                _this.unlocked = true;
+                    _this._audioUnlocked = true;
+                }
+            };
+
+            var onError = function (tag)
+            {
+                tag.oncanplaythrough = null;
+                tag.onerror = null;
+                tag.dataset.unlocking = 'false';
             };
 
             lockedTags.forEach(function (tag)
             {
+                tag.dataset.unlocking = 'true';
+                tag.oncanplaythrough = onReady.bind(null, tag);
+                tag.onerror = onError.bind(null, tag);
+                tag.preload = 'auto';
                 tag.load();
             });
-        };
 
-        this.once(Events.UNLOCKED, function ()
+            return true;
+        });
+    },
+
+    /**
+     * Runs the actions queued for sounds while their audio was locked, for every sound whose
+     * audio is now unlocked, in the order they were queued. Actions for sounds whose audio is
+     * still locked stay in the queue.
+     *
+     * @method Phaser.Sound.HTML5AudioSoundManager#runLockedActions
+     * @private
+     * @since 4.3.0
+     */
+    runLockedActions: function ()
+    {
+        this.forEachActiveSound(function (sound)
         {
-            this.forEachActiveSound(function (sound)
+            var tag = sound.tags[0];
+
+            if (tag.dataset.locked === 'false' && !sound.totalDuration)
             {
                 if (sound.currentMarker === null && sound.duration === 0)
                 {
-                    sound.duration = sound.tags[0].duration;
+                    sound.duration = tag.duration;
                 }
 
-                sound.totalDuration = sound.tags[0].duration;
-            });
+                sound.totalDuration = tag.duration;
+            }
+        });
 
-            while (this.lockedActionsQueue.length)
+        var queue = this.lockedActionsQueue;
+
+        if (!queue)
+        {
+            return;
+        }
+
+        var stillLocked = [];
+
+        //  Take the actions out first, as an action may queue another
+        var actions = queue.splice(0, queue.length);
+
+        for (var i = 0; i < actions.length; i++)
+        {
+            var lockedAction = actions[i];
+            var sound = lockedAction.sound;
+
+            if (sound.pendingRemove || !sound.tags)
             {
-                var lockedAction = this.lockedActionsQueue.shift();
-
-                if (lockedAction.sound[lockedAction.prop].apply)
-                {
-                    lockedAction.sound[lockedAction.prop].apply(lockedAction.sound, lockedAction.value || []);
-                }
-                else
-                {
-                    lockedAction.sound[lockedAction.prop] = lockedAction.value;
-                }
+                continue;
             }
 
-        }, this);
+            if (sound.tags[0].dataset.locked === 'true')
+            {
+                stillLocked.push(lockedAction);
 
-        document.body.addEventListener('touchmove', detectMove, false);
-        document.body.addEventListener('touchend', unlock, false);
+                continue;
+            }
+
+            if (sound[lockedAction.prop].apply)
+            {
+                sound[lockedAction.prop].apply(sound, lockedAction.value || []);
+            }
+            else
+            {
+                sound[lockedAction.prop] = lockedAction.value;
+            }
+        }
+
+        //  Keep the order: the actions still locked go before any queued while running the others
+        queue.unshift.apply(queue, stillLocked);
+    },
+
+    /**
+     * Update method called on every game step. Runs the actions queued for sounds whose audio has
+     * just been unlocked, and emits the `UNLOCKED` event the first time, before updating every
+     * active sound.
+     *
+     * @method Phaser.Sound.HTML5AudioSoundManager#update
+     * @protected
+     * @fires Phaser.Sound.Events#UNLOCKED
+     * @since 4.3.0
+     *
+     * @param {number} time - The current timestamp as generated by the Request Animation Frame or SetTimeout.
+     * @param {number} delta - The delta time elapsed since the last frame.
+     */
+    update: function (time, delta)
+    {
+        if (this._audioUnlocked)
+        {
+            this._audioUnlocked = false;
+
+            this.runLockedActions();
+
+            if (this.locked)
+            {
+                //  BaseSoundManager.update clears `locked` and emits the UNLOCKED event
+                this.unlocked = true;
+            }
+        }
+
+        BaseSoundManager.prototype.update.call(this, time, delta);
     },
 
     /**
@@ -331,6 +479,18 @@ var HTML5AudioSoundManager = new Class({
      */
     destroy: function ()
     {
+        this.game.events.off(GameEvents.BOOT, this.unlock, this);
+
+        var listeners = this._unlockListeners;
+
+        if (listeners && document.body)
+        {
+            document.body.removeEventListener('touchmove', listeners.touchmove, false);
+            document.body.removeEventListener('touchend', listeners.touchend, false);
+        }
+
+        this._unlockListeners = null;
+
         BaseSoundManager.prototype.destroy.call(this);
 
         this.onBlurPausedSounds.length = 0;
