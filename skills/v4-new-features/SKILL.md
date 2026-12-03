@@ -1,6 +1,6 @@
 ---
 name: v4-new-features
-description: "A map of what Phaser 4.0 to 4.3 added, a few lines each, with the skill which covers it: Filters, render nodes, lighting and cone lights, tint modes and setTint2, CaptureFrame, Gradient, the Noise objects, SpriteGPULayer, TilemapGPULayer, Stamp, Mesh2D, Stencil, CustomContext, setFPSLimit, SDF Graphics and Shapes, line joins, clean alpha, the Loader AbortSignal and the Phaser.AUTO fallback to Canvas. Use when asked what's new in Phaser 4 or a 4.x release, or when choosing a v4-only object for huge numbers of sprites, large tilemaps, procedural noise, gradients or meshes. Triggers on: what's new, 4.1, 4.2, 4.3, Salusa, Giedi, Arrakis, changelog, SpriteGPULayer, TilemapGPULayer, Mesh2D, Stencil, noise, gradient."
+description: "A map of what Phaser 4.0 to 4.3 added, a few lines each, with the skill which covers it: Filters, render nodes, lighting and cone lights, tint modes and setTint2, CaptureFrame, Gradient, the Noise objects, Sky and its stars, SpriteGPULayer, TilemapGPULayer, Stamp, Mesh2D, Stencil, CustomContext, setFPSLimit, SDF Graphics and Shapes, line joins, clean alpha, the Loader AbortSignal and the Phaser.AUTO fallback to Canvas. Use when asked what's new in Phaser 4 or a 4.x release, or when choosing a v4-only object for huge numbers of sprites, large tilemaps, procedural noise, gradients, banded skies, starfields or meshes. Triggers on: what's new, 4.1, 4.2, 4.3, Salusa, Giedi, Arrakis, changelog, SpriteGPULayer, TilemapGPULayer, Mesh2D, Stencil, noise, gradient, sky, starfield, raster bands."
 metadata:
   phaser-version: "4.3.0"
 ---
@@ -27,24 +27,34 @@ create ()
         start: { x: 0.5, y: 0.5 }
     }, width / 2, height / 2, width, height);
 
+    //  Sky (4.3): a vertical gradient in chunky bands, which fills the game and ignores the Camera.
+    //  Colors run top to bottom: a preset name, or an array of colors and [ color, percent ] stops.
+    const sky = this.add.sky([ 0x1b1446, [ 0xd9455f, 60 ], 0xffd166 ]).setBandHeight(24);
+
+    //  Stars are drawn by the Sky. addStars returns the stars, not the Sky.
+    const stars = sky.addStars({ count: 300, speedY: 40 });
+
     //  Noise: the factory names are all lower case.
     const clouds = this.add.noisesimplex2d({ noiseIterations: 4, noiseSeed: [ 1, 2 ] }, 200, 200, 256, 256);
 
     this.tweens.add({ targets: clouds, noiseFlow: Math.PI * 2, duration: 8000, repeat: -1 });
 
     //  SpriteGPULayer: up to millions of quads from one texture in one draw call.
-    const stars = this.add.spriteGPULayer('stars', 10000);   //  texture, maximum members
+    const layer = this.add.spriteGPULayer('stars', 10000);   //  texture, maximum members
 
     for (let i = 0; i < 10000; i++)
     {
-        stars.addMember({ x: Math.random() * width, y: Math.random() * height, frame: 'star' });
+        layer.addMember({ x: Math.random() * width, y: Math.random() * height, frame: 'star' });
     }
 }
 ```
 
 - The noise objects are `noise`, `noisecell2d`, `noisecell3d`, `noisecell4d`, `noisesimplex2d` and `noisesimplex3d`. `noiseSeed` is an array of integers. Animate `noiseOffset` (an `[x, y]` array) to scroll, and `noiseFlow` (simplex) or the extra axes (`noisecell3d`, `noisecell4d`) to evolve the pattern. `noiseNormalMap: true` outputs a normal map for lighting.
 - The Gradient colors are a `Phaser.Display.ColorRamp` of `ColorBand`s. Call `gradient.ramp.encode()` after changing them.
-- Gradient and the Noise objects extend `Shader`. See [custom-rendering](../custom-rendering/SKILL.md).
+- Sky: the config, x, y, width, height. The default size is the game, with an origin of 0 and a scroll factor of 0. Presets: `day`, `dawn`, `sunset`, `dusk`, `night`, `rainbow` (`Phaser.GameObjects.Sky.Presets`). `setColors` can be called every frame. `bandHeight` is in pixels, and 0 is a smooth gradient.
+- Sky colors and the Camera: `setGradientHeight(worldHeight, 1)` makes the colors cover the world, so the Sky shows the part the Camera's `scrollY` is at. Only vertical scroll changes the colors. `scrollY`, `scrollSpeed` and `repeat` scroll them by hand. `scrollBands` moves the bands, not just the colors.
+- Sky stars (`SkyStars`): `count`, `layers`, `color` / `farColor`, `size` / `farSize`, `speedX` / `speedY` in pixels per second (positive is right and down), `cameraFactor` (default 0.5), `key` / `frame` for a texture. `is3D: true` flies them out of `originX`, `originY` at `speedZ`. See `src/gameobjects/sky/`.
+- Gradient, Sky and the Noise objects extend `Shader`. See [custom-rendering](../custom-rendering/SKILL.md).
 - SpriteGPULayer: fill it once. Adding, editing or removing members rewrites the GPU buffer, which is expensive. Members can animate on the GPU (`x`, `y`, `rotation`, `scaleX`, `scaleY`, `alpha` and `tintBlend` take an animation config). It has `setLighting`. See `src/gameobjects/spritegpulayer/`.
 
 ## 4.0: the new renderer
@@ -111,6 +121,7 @@ Other features:
 | Feature | API | Skill |
 | --- | --- | --- |
 | Two-color tint | `TintModes.MULTIPLY_ADD`, with `setTint2()` | [game-object-components](../game-object-components/SKILL.md) |
+| Sky and stars | `this.add.sky(colors)`, `sky.addStars(config)`: banded backdrops and starfields | Quick start above |
 | WebGL to Canvas fallback | `type: Phaser.AUTO` falls back to Canvas if the WebGL Renderer can't be created. `Phaser.WEBGL` still throws | [game-setup-and-config](../game-setup-and-config/SKILL.md) |
 | Abort loading | `this.load.xhr.signal = controller.signal`, or `signal` in a file's XHR settings | [loading-assets](../loading-assets/SKILL.md) |
 | Loader prefix in config | `loader: { prefix: 'LEVEL1.' }` | [loading-assets](../loading-assets/SKILL.md) |

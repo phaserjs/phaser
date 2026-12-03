@@ -63,6 +63,7 @@ var RenderNodes = {
     StrokePath: require('./StrokePath'),
     SubmitterMeshToQuad: require('./submitter/SubmitterMeshToQuad'),
     SubmitterQuad: require('./submitter/SubmitterQuad'),
+    SubmitterSkyStars: require('./submitter/SubmitterSkyStars'),
     SubmitterSpriteGPULayer: require('./submitter/SubmitterSpriteGPULayer'),
     SubmitterTile: require('./submitter/SubmitterTile'),
     SubmitterTilemapGPULayer: require('./submitter/SubmitterTilemapGPULayer'),

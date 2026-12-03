@@ -928,3 +928,29 @@ let config: Phaser.Types.Core.GameConfig = {
 };
 
 let game = new Phaser.Game(config);
+
+//  Sky: checks the new types compile
+function skyTypes (scene: Phaser.Scene)
+{
+    const sky: Phaser.GameObjects.Sky = scene.add.sky([ 0x1e6fd9, '#d8f1ff', [ 0xff0000, 50 ], [ 0x00ff00, 75, 0.5 ], { color: 0x0000ff, percent: 100 } ]);
+
+    scene.add.sky();
+    scene.add.sky('sunset', 0, 0, 800, 600);
+    scene.add.sky({ colors: 'night', bandHeight: 32, gradientHeight: 2400, cameraFactor: 1, stars: { count: 100 } });
+    scene.make.sky({ config: 'day', width: 320, height: 200 });
+
+    sky.setAlpha(0.5).setColors('rainbow').setBandHeight(8).setBands(12).setGradientHeight(2400, 1).setScrollY(0, 60);
+
+    const stars: Phaser.GameObjects.SkyStars = sky.addStars({ count: 300, layers: 4, speedY: 100, color: '#ffffff', is3D: false });
+
+    stars.setColor(0xffffff, 0x8888ff).setSize(2, 1).setSpeed(0, 50).setTexture('star');
+
+    sky.removeStars();
+
+    const presets: string[] = Object.keys(Phaser.GameObjects.Sky.Presets);
+
+    // @ts-expect-error A Sky has no method called setStars
+    sky.setStars();
+
+    return presets;
+}
