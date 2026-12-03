@@ -1,450 +1,225 @@
 ---
 name: scenes
-description: "Use this skill when working with Phaser 4 scenes. Covers scene lifecycle methods, scene transitions, parallel scenes, scene communication, sleeping, pausing, restarting, and the SceneManager. Triggers on: Scene, scene lifecycle, preload, create, update, scene transition, SceneManager."
+description: "Phaser 4 Scenes: the lifecycle (init, preload, create, update), the Scene config, this.scene (start, restart, launch, run, pause, resume, sleep, wake, switch, stop, transition, get), passing data, parallel Scenes, render order, and cleaning up on SHUTDOWN. Use when adding a menu, level, HUD, pause screen or game-over screen, restarting a level, running a UI Scene over the game, passing a score between Scenes, or fading from one Scene to the next. Corrects v3 habits: listeners on this.events, the registry, this.scale and other Scenes survive a restart and pile up; data given to wake or resume never reaches init or create; restart() with no data reuses the old data; launch or run on a running Scene restarts it; map replaces the whole injection map. Triggers on: Scene, this.scene, scene.start, restart, launch, pause, sleep, switch, transition, init, preload, create, update, SHUTDOWN, UI scene, HUD scene, multiple scenes."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
 # Scenes
 
-> Scenes are the organizational backbone of a Phaser game. Each Scene has its own lifecycle (init, preload, create, update), its own set of injected systems (this.add, this.input, this.cameras, etc.), and can be started, stopped, paused, slept, or run in parallel with other Scenes. The ScenePlugin (`this.scene`) controls all multi-scene orchestration.
+How Scenes start and stop, how to run several at once, pass data between them, and clean up when one shuts down.
 
-**Key source paths:** `src/scene/Scene.js`, `src/scene/Systems.js`, `src/scene/SceneManager.js`, `src/scene/ScenePlugin.js`, `src/scene/Settings.js`, `src/scene/const.js`, `src/scene/events/`, `src/scene/InjectionMap.js`
-**Related skills:** ../game-setup-and-config/SKILL.md, ../loading-assets/SKILL.md, ../events-system/SKILL.md
+Source: `src/scene/ScenePlugin.js` (`this.scene`), `src/scene/SceneManager.js`, `src/scene/Systems.js` (`this.sys`), `src/scene/Settings.js`, `src/scene/typedefs/SettingsConfig.js`, `src/scene/events/`. Related: [phaser4-core](../phaser4-core/SKILL.md), [game-setup-and-config](../game-setup-and-config/SKILL.md), [events-system](../events-system/SKILL.md), [data-manager](../data-manager/SKILL.md), [loading-assets](../loading-assets/SKILL.md).
 
-## Quick Start
-
-```js
-// Minimal scene with all lifecycle methods
-class GameScene extends Phaser.Scene {
-    constructor() {
-        super('GameScene');
-    }
-
-    init(data) {
-        // Called first. Receives data passed from other scenes.
-        // 'data' is whatever was passed via scene.start('GameScene', { level: 1 })
-        this.level = data.level || 1;
-    }
-
-    preload() {
-        // Called after init. Load assets here.
-        this.load.image('logo', 'assets/logo.png');
-    }
-
-    create(data) {
-        // Called after preload completes. Set up game objects.
-        // 'data' is the same object passed to init.
-        this.add.image(400, 300, 'logo');
-    }
-
-    update(time, delta) {
-        // Called every frame while scene is RUNNING.
-        // time: current time (ms), delta: ms since last frame (smoothed)
-    }
-}
-
-const config = {
-    width: 800,
-    height: 600,
-    scene: [GameScene]
-};
-
-const game = new Phaser.Game(config);
-```
-
-## Core Concepts
-
-### Scene Lifecycle
-
-The lifecycle is driven by `SceneManager.bootScene()` and `SceneManager.create()`:
-
-1. **PENDING (0)** - Scene is registered but not yet started.
-2. **INIT (1)** - `scene.init(data)` is called if defined. Data comes from `settings.data`.
-3. **START (2)** - `Systems.start()` fires. Events `start` and `ready` are emitted.
-4. **LOADING (3)** - `scene.preload()` is called if defined. Loader runs. On completion, proceeds to create.
-5. **CREATING (4)** - `scene.create(data)` is called if defined. Same `data` as init.
-6. **RUNNING (5)** - `scene.update(time, delta)` called every frame. Scene renders.
-7. **PAUSED (6)** - No update, but still renders.
-8. **SLEEPING (7)** - No update, no render. State preserved in memory.
-9. **SHUTDOWN (8)** - Scene is shut down, systems emit `shutdown`. Can be restarted.
-10. **DESTROYED (9)** - Scene is fully destroyed. Cannot be restarted.
-
-State constants are on `Phaser.Scenes`: `Phaser.Scenes.PENDING`, `Phaser.Scenes.RUNNING`, etc.
-
-**Flow when no preload exists:** `init()` -> `create()` -> `update()` loop (preload is skipped entirely).
-
-**Flow with preload:** `init()` -> `preload()` -> loader runs -> `create()` -> `update()` loop.
-
-### Scene-Injected Properties
-
-These properties are injected into every Scene instance via the InjectionMap (`src/scene/InjectionMap.js`). The left side is the Systems key, the right is the Scene property name.
-
-#### Global Managers (shared across all scenes)
-
-| Scene Property | Type | Description |
-|---|---|---|
-| `this.game` | `Phaser.Game` | The Game instance |
-| `this.renderer` | `CanvasRenderer \| WebGLRenderer` | The active renderer |
-| `this.anims` | `Phaser.Animations.AnimationManager` | Global animation manager |
-| `this.cache` | `Phaser.Cache.CacheManager` | Global cache for non-image assets |
-| `this.plugins` | `Phaser.Plugins.PluginManager` | Global plugin manager |
-| `this.registry` | `Phaser.Data.DataManager` | Global data manager (shared between scenes) |
-| `this.scale` | `Phaser.Scale.ScaleManager` | Global scale manager |
-| `this.sound` | `NoAudio \| HTML5Audio \| WebAudioSoundManager` | Sound manager |
-| `this.textures` | `Phaser.Textures.TextureManager` | Global texture manager |
-
-#### Scene-Specific Systems (unique per scene)
-
-| Scene Property | Type | Description |
-|---|---|---|
-| `this.sys` | `Phaser.Scenes.Systems` | Scene systems (never overwrite) |
-| `this.events` | `Phaser.Events.EventEmitter` | Scene-specific event emitter |
-| `this.cameras` | `Phaser.Cameras.Scene2D.CameraManager` | Scene camera manager |
-| `this.add` | `Phaser.GameObjects.GameObjectFactory` | Factory: creates and adds to display list |
-| `this.make` | `Phaser.GameObjects.GameObjectCreator` | Creator: creates but does NOT add to display list |
-| `this.scene` | `Phaser.Scenes.ScenePlugin` | Scene manager plugin (start/stop/launch) |
-| `this.children` | `Phaser.GameObjects.DisplayList` | The scene display list |
-| `this.lights` | `Phaser.GameObjects.LightsManager` | Scene lights (plugin) |
-| `this.data` | `Phaser.Data.DataManager` | Scene-specific data manager |
-| `this.input` | `Phaser.Input.InputPlugin` | Scene input manager (plugin) |
-| `this.load` | `Phaser.Loader.LoaderPlugin` | Scene loader (plugin) |
-| `this.time` | `Phaser.Time.Clock` | Scene time/clock (plugin) |
-| `this.tweens` | `Phaser.Tweens.TweenManager` | Scene tween manager (plugin) |
-| `this.physics` | `Phaser.Physics.Arcade.ArcadePhysics` | Arcade physics (if configured) |
-| `this.matter` | `Phaser.Physics.Matter.MatterPhysics` | Matter physics (if configured) |
-
-#### Customizing the Injection Map
+## Quick start
 
 ```js
-// Rename injected properties via scene config
-const config = {
-    key: 'MyScene',
-    map: {
-        add: 'makeStuff',   // this.makeStuff instead of this.add
-        load: 'loader'      // this.loader instead of this.load
-    }
-};
-```
-
-### Scene Manager
-
-The `SceneManager` (`src/scene/SceneManager.js`) is a game-level system. Do not call its methods directly -- use `this.scene` (the ScenePlugin) instead. The SceneManager:
-
-- Maintains an ordered array of scenes (determines render/update order)
-- Processes a queue of operations (start, stop, sleep, etc.) at the start of each game step
-- All ScenePlugin methods are queued, not immediate (they execute next frame)
-
-## Common Patterns
-
-### Switching Between Scenes
-
-```js
-// start() -- shuts down current scene, starts target scene
-// Current scene gets SHUTDOWN event; target gets full lifecycle
-this.scene.start('LevelTwo', { score: 100 });
-
-// restart() -- shuts down and restarts the same scene
-this.scene.restart({ score: 0 });
-
-// switch() -- sleeps current scene, starts/wakes target scene
-// Current scene state is preserved in memory
-this.scene.switch('PauseMenu', { fromScene: 'GameScene' });
-
-// transition() -- animated transition with duration
-this.scene.transition({
-    target: 'LevelTwo',
-    duration: 1000,
-    moveAbove: true,        // render target above this scene
-    sleep: false,           // false = stop this scene (default), true = sleep it
-    remove: false,          // true = remove this scene from manager after transition
-    allowInput: false,      // allow input on this scene during transition
-    data: { score: 100 },
-    onUpdate: function (progress) {
-        // progress: 0 to 1 over duration
-    }
-});
-```
-
-### Running Scenes in Parallel
-
-```js
-// launch() -- starts another scene in parallel (does NOT stop current scene)
-this.scene.launch('UIScene', { lives: 3 });
-
-// run() -- smart launcher: starts if not running, resumes if paused, wakes if sleeping
-this.scene.run('UIScene', { lives: 3 });
-
-// Control render order of parallel scenes
-this.scene.bringToTop('UIScene');      // render last (on top)
-this.scene.sendToBack('Background');   // render first (behind)
-this.scene.moveAbove('GameScene', 'UIScene');  // UIScene renders above GameScene
-this.scene.moveBelow('GameScene', 'Background');
-this.scene.moveUp('UIScene');          // move one position up
-this.scene.moveDown('UIScene');        // move one position down
-this.scene.swapPosition('SceneA', 'SceneB');
-```
-
-### Passing Data Between Scenes
-
-```js
-// Method 1: Pass data via start/launch/restart/switch/wake/run
-this.scene.start('LevelScene', { level: 5, score: 1200 });
-// In LevelScene:
-// init(data) { data.level === 5 }
-// create(data) { data.score === 1200 }
-
-// Method 2: Access data later via sys.getData()
-// In receiving scene, at any time:
-const data = this.sys.getData(); // returns settings.data
-
-// Method 3: Global registry (shared across ALL scenes)
-// In Scene A:
-this.registry.set('playerHP', 100);
-// In Scene B:
-const hp = this.registry.get('playerHP'); // 100
-
-// Method 4: Scene-specific data manager
-this.data.set('localValue', 42);
-this.data.get('localValue'); // 42
-
-// Method 5: Direct scene reference
-const otherScene = this.scene.get('OtherScene');
-otherScene.somePublicProperty;
-
-// Method 6: Events on the global registry
-// In Scene A:
-this.registry.events.on('changedata-playerHP', (parent, value, previousValue) => {
-    // react to change
-});
-// In Scene B:
-this.registry.set('playerHP', 50); // triggers the event in Scene A
-```
-
-### Pausing and Resuming
-
-```js
-// Pause: stops update loop, still renders
-this.scene.pause();               // pause this scene
-this.scene.pause('OtherScene');   // pause another scene
-
-// Resume: restart update loop
-this.scene.resume();
-this.scene.resume('OtherScene', { message: 'welcome back' });
-
-// Sleep: no update AND no render, but state preserved
-this.scene.sleep();
-this.scene.sleep('OtherScene');
-
-// Wake: restore from sleep
-this.scene.wake();
-this.scene.wake('OtherScene', { data: 'here' });
-
-// Stop: full shutdown, clears display list and timers
-this.scene.stop();
-this.scene.stop('OtherScene');
-
-// Check state
-this.scene.isActive('OtherScene');    // boolean
-this.scene.isPaused('OtherScene');    // boolean
-this.scene.isSleeping('OtherScene');  // boolean
-this.scene.isVisible('OtherScene');   // boolean
-
-// Control visibility/activity independently
-this.scene.setActive(false);          // pause
-this.scene.setActive(true);           // resume
-this.scene.setVisible(false);         // hide but still update
-this.scene.setVisible(true);          // show
-```
-
-### Adding and Removing Scenes at Runtime
-
-```js
-// Add a new scene dynamically
-this.scene.add('BonusLevel', BonusLevelScene, false, { someData: true });
-// args: key, sceneConfig, autoStart, data
-
-// Remove a scene entirely (destroyed, cannot be restarted)
-this.scene.remove('BonusLevel');
-
-// Spawn multiple instances from one class
-for (let i = 0; i < 5; i++) {
-    this.scene.add('Level' + i, new LevelScene('Level' + i), false);
-}
-```
-
-### Cross-Scene Event Communication
-
-One scene emits custom events; another listens. The emitting scene is decoupled.
-
-```js
-// GameScene emits events
-class GameScene extends Phaser.Scene {
-    collectCoin(coin) {
-        coin.destroy();
-        this.events.emit('addScore', 10);
-    }
-}
-
-// UIScene listens (launched in parallel with { active: true })
-class UIScene extends Phaser.Scene {
-    constructor() {
-        super({ key: 'UIScene', active: true });
+class Level extends Phaser.Scene
+{
+    constructor ()
+    {
+        super('Level');
     }
 
-    create() {
-        this.score = 0;
-        this.scoreText = this.add.text(10, 10, 'Score: 0');
+    init (data)
+    {
+        //  Runs on every start and restart. Reset state here, not in the constructor
+        this.level = data.level ?? 1;
+        this.lives = 3;
+    }
 
-        // Listen for events from GameScene
-        const gameScene = this.scene.get('GameScene');
-        gameScene.events.on('addScore', (points) => {
-            this.score += points;
-            this.scoreText.setText('Score: ' + this.score);
+    preload ()
+    {
+        this.load.image('player', 'assets/player.png');
+    }
+
+    create ()
+    {
+        this.player = this.add.image(this.scale.width / 2, this.scale.height / 2, 'player');
+
+        this.input.keyboard.once(Phaser.Input.Keyboard.Events.KEY_DOWN + 'N', () =>
+        {
+            this.scene.restart({ level: this.level + 1 });
         });
     }
+
+    update (time, delta)
+    {
+        this.player.rotation += 0.001 * delta;
+    }
+}
+
+new Phaser.Game({ width: 1024, height: 768, scene: [ Level ] });
+```
+
+## Lifecycle
+
+1. `constructor` runs once, when the Scene is added.
+2. `init(data)` runs on every start. `START` and `READY` are emitted on `this.events` just before it.
+3. `preload()`, then the Loader runs. Files in the Scene config's `pack` are loaded before `preload`.
+4. `create(data)`, after loading. With no `preload`, it runs straight after `init`. `CREATE` is emitted after it.
+5. `update(time, delta)` every frame while the Scene is running.
+
+The status is `this.sys.getStatus()`: `Phaser.Scenes.PENDING` (0), `INIT`, `START`, `LOADING`, `CREATING`, `RUNNING` (5), `PAUSED`, `SLEEPING`, `SHUTDOWN`, `DESTROYED` (9).
+
+The Scenes in the game config start when the game emits `READY`, after the global plugins are installed, and before `callbacks.postBoot` runs. Since 4.3, that holds for every renderer, including `HEADLESS` and jsdom tests (#7348). The full boot order is in [game-setup-and-config](../game-setup-and-config/SKILL.md).
+
+## Scene config
+
+Pass it to `super()`, or as the Scene's entry in the game config.
+
+```js
+constructor ()
+{
+    super({
+        key: 'Level',
+        active: false,              // true starts it at boot. The first Scene in the game config always starts
+        physics: { arcade: { gravity: { y: 300 } } },   // turns on physics for this Scene, even with no game default
+        loader: { path: 'assets/level/' },
+        pack: { files: [ { type: 'image', key: 'bar', url: 'bar.png' } ] },
+        plugins: [ 'Loader', 'TweenManager' ]           // only these Scene plugins. Leave out for all of them
+    });
 }
 ```
 
-### Configuring Plugins Per Scene
+- `plugins` lists the Scene plugins to install: `'Clock'`, `'DataManagerPlugin'`, `'InputPlugin'`, `'Loader'`, `'TweenManager'`, `'LightsPlugin'`, plus any from the game config. With `[]`, `this.time`, `this.data`, `this.input`, `this.load`, `this.tweens` and `this.lights` are all undefined. `this.add`, `this.cameras`, `this.events` and `this.scene` are always there.
+- `map` replaces the whole injection map, so every property you leave out, such as `this.add` or `this.cameras`, is no longer set. `mapAdd` adds properties to the map, but can't rename ones it already has.
+- A Scene can be an object: `{ key: 'Menu', create () {}, update () {}, extend: { helper () {} } }`. The functions in `extend` become Scene properties.
+- In TypeScript, `this.scene.get<UI>('UI')` returns the Scene typed as your class.
 
-Disable all default plugins (only core plugins remain):
+## Moving between Scenes
+
+| Method | What it does |
+| --- | --- |
+| `start(key, data)` | Stops this Scene and starts `key`. With no `key`, restarts this Scene |
+| `restart(data)` | Stops this Scene and starts it again |
+| `launch(key, data)` | Starts `key` alongside this Scene |
+| `run(key, data)` | Wakes `key` if it's asleep, resumes it if it's paused, otherwise starts it |
+| `pause(key, data)`, `resume(key, data)` | A paused Scene doesn't update, and takes no input, but it still renders |
+| `sleep(key, data)`, `wake(key, data)` | A sleeping Scene doesn't update or render, and keeps its state |
+| `switch(key, data)` | Sleeps this Scene. Wakes `key` if it's asleep, otherwise starts it |
+| `stop(key, data)` | Shuts `key` down. Its Game Objects are destroyed |
+
+- Each `key` defaults to this Scene. These methods are queued, and run at the start of the next game step, so the other Scene isn't running on the next line.
+- Starting a Scene which is already running, paused or asleep restarts it. That includes `launch` or `run` on a running Scene, and `switch` to a paused Scene. Check `this.scene.isActive(key)` first if the Scene may already be running.
+- These run at once: `get`, `getStatus`, `isActive`, `isPaused`, `isSleeping`, `isVisible`, `setActive`, `setVisible` and `transition`.
+- The render-order methods, and `add` and `remove`, run at once, or at the next step if called while the Scenes are updating: `bringToTop`, `sendToBack`, `moveUp`, `moveDown`, `moveAbove(keyA, keyB)`, `moveBelow(keyA, keyB)`, `swapPosition`.
+- `this.scene.add(key, SceneClass, autoStart, data)` adds a Scene at run time. `remove(key)` destroys it.
+
+## Passing data
+
+- `start`, `restart`, `launch` and `run` pass `data` to `init(data)` and `create(data)`. `this.sys.getData()` returns it later.
+- `restart()` with no data, or `start(key)` with none, reuses the data from the last start. Pass `{}` to clear it.
+- Data given to `pause`, `resume`, `sleep`, `wake`, and to a `switch` or `run` which wakes or resumes a Scene, reaches only that event's listeners, as `(sys, data)`. `init` and `create` don't run again.
+
 ```js
-super({ key: 'MinimalScene', plugins: [] });
-// No this.load, this.tweens, this.time, this.input, this.data, this.lights
-```
+create ()
+{
+    const onWake = (sys, data) =>
+    {
+        this.lives = data?.lives ?? this.lives;
+    };
 
-Include only specific plugins:
-```js
-super({ key: 'PreloadScene', plugins: ['Loader'] });
-// Only this.load is available; this.tweens, this.time, etc. are undefined
-```
+    this.events.on(Phaser.Scenes.Events.WAKE, onWake);
 
-### Scene Config in Constructor
-
-Pass config to `super()` for per-scene physics, loader, or preloaded files:
-```js
-class Level1 extends Phaser.Scene {
-    constructor() {
-        super({
-            key: 'Level1',
-            physics: { arcade: { debug: true, gravity: { y: 200 } } },
-            loader: { path: 'assets/levels/1/' },
-            // 'pack' loads files before preload() runs -- good for progress bar assets
-            pack: {
-                files: [
-                    { type: 'image', key: 'bar', url: 'loaderBar.png' }
-                ]
-            }
-        });
-    }
+    //  this.events lives as long as the Scene, so remove the listener or it is added again on restart
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+    {
+        this.events.off(Phaser.Scenes.Events.WAKE, onWake);
+    });
 }
 ```
 
-### Safely Restarting Scenes
+- For state which many Scenes share, use `this.registry` (one for the game). `this.data` belongs to the Scene, and keeps its values across a restart until you call `this.data.reset()`. See [data-manager](../data-manager/SKILL.md).
 
-Reset state in `init()`, not the constructor. The constructor runs once; `init()` runs every start.
+## Running Scenes together
+
+- Scenes render in the order of the game config's `scene` array, so later ones are drawn on top. The top Scene updates first, and gets input first.
+- A HUD is a second Scene, listed after the game Scene in the config (or moved with `bringToTop`), and launched by it. It has its own Camera, so it doesn't scroll or zoom with the game.
+- To pause the game under a menu: `this.scene.pause()` then `this.scene.launch('Pause')`. The paused Scene takes no input, so the Pause Scene must handle the resume: `this.scene.resume('Level')` then `this.scene.stop()`.
+
+One Scene listening to another must remove its listener when it shuts down, because the other Scene's emitter outlives it:
 
 ```js
-class GameScene extends Phaser.Scene {
-    constructor() {
-        super('GameScene');
-        // BAD: this.gameOver = false; -- only set once, not on restart
-    }
+//  In the Level Scene, when a coin is collected
+this.events.emit('score', 10);
 
-    init() {
-        // GOOD: reset state every time the scene starts
-        this.gameOver = false;
-        this.score = 0;
-    }
+//  In the HUD Scene
+create ()
+{
+    const text = this.add.text(16, 16, 'Score: 0');
+    const level = this.scene.get('Level');
+    let score = 0;
 
-    create() {
-        // Clean up on shutdown to avoid stale references
-        this.events.once('shutdown', () => {
-            // Clear any arrays holding game object references
-            this.enemies = [];
-        });
-    }
+    const onScore = (points) =>
+    {
+        score += points;
+        text.setText(`Score: ${score}`);
+    };
+
+    level.events.on('score', onScore);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+    {
+        level.events.off('score', onScore);
+    });
 }
 ```
 
-## Events
+The registry works the same way. Its change event for one key is `Phaser.Data.Events.CHANGE_DATA_KEY + 'score'`, with `(parent, value, previousValue)`, on `this.registry.events`. Remove it on `SHUTDOWN` too.
 
-All events are emitted on `this.events` (the scene-specific EventEmitter) and have string values. Listen via `this.events.on('eventname', callback)`.
+## Cleaning up
 
-### Lifecycle Events
+A Scene instance is kept when it stops, and reused when it starts again. Shutdown destroys its Game Objects, tweens, timers, physics world, Key objects and `this.input` listeners. It doesn't remove:
 
-| Event String | Constant | Callback Signature | When |
-|---|---|---|---|
-| `'boot'` | `Phaser.Scenes.Events.BOOT` | `(sys)` | Once, when scene is first instantiated (for plugins) |
-| `'start'` | `Phaser.Scenes.Events.START` | `(sys)` | Scene systems start (for plugins) |
-| `'ready'` | `Phaser.Scenes.Events.READY` | `(sys, data)` | After start, for user code |
-| `'create'` | `Phaser.Scenes.Events.CREATE` | `(scene)` | After `create()` method runs, scene is now RUNNING |
-| `'preupdate'` | `Phaser.Scenes.Events.PRE_UPDATE` | `(time, delta)` | Before update each frame |
-| `'update'` | `Phaser.Scenes.Events.UPDATE` | `(time, delta)` | During update each frame |
-| `'postupdate'` | `Phaser.Scenes.Events.POST_UPDATE` | `(time, delta)` | After update each frame |
-| `'prerender'` | `Phaser.Scenes.Events.PRE_RENDER` | `(renderer)` | Before scene renders |
-| `'render'` | `Phaser.Scenes.Events.RENDER` | `(renderer)` | After scene renders |
+- listeners on `this.events`, the Scene's own emitter, which lives as long as the Scene. One added in `create` is added again on every restart;
+- listeners on anything global: `this.registry`, `this.scale`, `this.game.events`, `this.sound`, `this.textures`, or another Scene's `events`;
+- sounds made with `this.sound.add`, which belong to the game;
+- key captures, which are global. See [input-keyboard-mouse-touch](../input-keyboard-mouse-touch/SKILL.md).
 
-### State-Change Events
+Remove these on `SHUTDOWN`, which runs on every stop and restart. `DESTROY` runs only when the Scene is removed from the game.
 
-| Event String | Constant | Callback Signature | When |
-|---|---|---|---|
-| `'pause'` | `Phaser.Scenes.Events.PAUSE` | `(sys, data)` | Scene is paused |
-| `'resume'` | `Phaser.Scenes.Events.RESUME` | `(sys, data)` | Scene is resumed |
-| `'sleep'` | `Phaser.Scenes.Events.SLEEP` | `(sys, data)` | Scene is sent to sleep |
-| `'wake'` | `Phaser.Scenes.Events.WAKE` | `(sys, data)` | Scene is woken up |
-| `'shutdown'` | `Phaser.Scenes.Events.SHUTDOWN` | `(sys, data)` | Scene is shutting down |
-| `'destroy'` | `Phaser.Scenes.Events.DESTROY` | `(sys)` | Scene is being destroyed |
+```js
+create ()
+{
+    const tick = (time, delta) => { /* every frame */ };
 
-### Transition Events
+    this.events.on(Phaser.Scenes.Events.UPDATE, tick);
 
-| Event String | Constant | Callback Signature | Emitted On |
-|---|---|---|---|
-| `'transitionout'` | `TRANSITION_OUT` | `(targetScene, duration)` | Source scene |
-| `'transitioninit'` | `TRANSITION_INIT` | `(fromScene, duration)` | Target scene (during init) |
-| `'transitionstart'` | `TRANSITION_START` | `(fromScene, duration)` | Target scene (after create) |
-| `'transitionwake'` | `TRANSITION_WAKE` | `(fromScene, duration)` | Target scene (if woken from sleep) |
-| `'transitioncomplete'` | `TRANSITION_COMPLETE` | `(scene)` | Target scene (when done) |
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+    {
+        this.events.off(Phaser.Scenes.Events.UPDATE, tick);
+    });
+}
+```
 
-### Game Object Events
+## Transitions
 
-| Event String | Constant | Callback Signature |
-|---|---|---|
-| `'addedtoscene'` | `ADDED_TO_SCENE` | `(gameObject, scene)` |
-| `'removedfromscene'` | `REMOVED_FROM_SCENE` | `(gameObject, scene)` |
+`transition()` runs both Scenes for `duration` ms, then stops (or sleeps) this one. It draws nothing itself: fade the Cameras yourself.
 
-For detailed API reference tables and source file maps, see [the reference guide](references/REFERENCE.md).
+```js
+//  In the Scene going out
+if (this.scene.transition({ target: 'Level2', duration: 500, data: { level: 2 } }))
+{
+    this.cameras.main.fadeOut(500);
+}
 
-## Gotchas and Common Mistakes
+//  In Level2's create
+this.cameras.main.fadeIn(500);
+```
 
-1. **Operations are queued, not immediate.** Calling `this.scene.start('X')` does not start X synchronously. It happens at the next SceneManager update. Do not rely on the target scene's state within the same frame.
+- It returns `false`, and does nothing, if the target doesn't exist, is already running, or either Scene is already transitioning.
+- Keys: `target`, `duration` (1000), `sleep` (`false`: stop this Scene at the end), `remove`, `allowInput` (`false`), `moveAbove`, `moveBelow`, `data`, `onUpdate(progress)`, `onStart`.
+- Events: `TRANSITION_OUT (targetScene, duration)` on this Scene. On the target: `TRANSITION_INIT` (after `init`), then `TRANSITION_START` (after `create`) or `TRANSITION_WAKE`, each with `(fromScene, duration)`, and `TRANSITION_COMPLETE (fromScene)` at the end.
 
-2. **`start()` shuts down the calling scene.** `this.scene.start('X')` stops the current scene and starts X. If you want both running, use `launch()` or `run()`.
+## Gotchas
 
-3. **`switch()` sleeps, `start()` shuts down.** `switch()` preserves the current scene in memory (sleep), while `start()` triggers a full shutdown. Sleeping scenes still have their events and references live.
-
-4. **Paused scenes still render.** `pause()` only stops the update loop. The scene is still drawn. Use `sleep()` to stop both update and render.
-
-5. **Do not overwrite `this.sys`.** The Scene class JSDoc explicitly warns: overwriting `this.sys` will break everything.
-
-6. **`this.scene.start()` with no key restarts the current scene.** This is equivalent to `this.scene.restart()`.
-
-7. **Data passed to `start()`/`launch()` is available in both `init(data)` and `create(data)`.** It is stored in `settings.data` and accessible later via `this.sys.getData()`.
-
-8. **Sleeping scenes can still receive events from other scenes.** If Scene A is sleeping but Scene B emits on the global registry, Scene A's listeners still fire. Be careful with active listeners on sleeping scenes.
-
-9. **Scene render order = array order.** Scenes later in the array render on top. Use `bringToTop()`, `sendToBack()`, `moveAbove()`, `moveBelow()` to control layering.
-
-10. **`shutdown` vs `destroy`.** Shutdown puts a scene into hibernation (can restart). Destroy permanently removes it. Listen to `'shutdown'` to free resources that should be recreated on restart. Listen to `'destroy'` for final cleanup.
-
-11. **Plugin properties like `this.physics` and `this.matter` are only available if the physics system is configured.** They will be undefined otherwise.
-
-12. **The `create` event fires AFTER the `create()` method returns**, and after the status changes to RUNNING. If you need to do post-create setup, listen for this event.
-
-13. **Reset state in `init()`, not the constructor.** The constructor only runs once when the scene is first instantiated. `init()` runs every time the scene starts/restarts. Place state resets there.
-
-14. **Clean up on `shutdown` to avoid stale references.** Listen for `this.events.once('shutdown', ...)` to clear arrays holding game objects, remove external event listeners, etc. Stale references to destroyed game objects cause errors on restart.
-
-15. **`switch()` restarts a paused scene, never resumes it.** If you need resume behavior, use `run()` instead.
-
-16. **Scenes update in reverse order, render in forward order.** The top scene updates first (gets input priority), but renders last (appears on top). Establish render order in the game config scene array.
-
+- Listeners on `this.events` added in `create` pile up across restarts, as do those on global emitters. Remove them on `SHUTDOWN`.
+- `this.scene.start('X')` stops the current Scene. Use `launch` to keep both.
+- `launch`, `run` or `start` on a running Scene restarts it.
+- Scene methods are queued until the next step.
+- Data given to `wake` or `resume` only reaches the event, not `init` or `create`.
+- `restart()` with no data reuses the old data.
+- Set up per-run state in `init`, not the constructor, which runs once.
+- `this.physics` and `this.matter` exist only if the game or the Scene config sets up that physics.
+- Never overwrite `this.sys`.
