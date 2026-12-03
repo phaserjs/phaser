@@ -220,7 +220,7 @@ var Tint = {
      * @webglOnly
      * @since 4.2.0
      *
-     * @param {number} [topLeft=0xffffff] - The secondary tint being applied to the top-left of the Game Object. If no other values are given this value is applied evenly, tinting the whole Game Object.
+     * @param {number} [topLeft=0x000000] - The secondary tint being applied to the top-left of the Game Object. If no other values are given this value is applied evenly, tinting the whole Game Object.
      * @param {number} [topRight] - The secondary tint being applied to the top-right of the Game Object.
      * @param {number} [bottomLeft] - The secondary tint being applied to the bottom-left of the Game Object.
      * @param {number} [bottomRight] - The secondary tint being applied to the bottom-right of the Game Object.

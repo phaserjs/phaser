@@ -13,7 +13,11 @@ var tempTintData1 = {
     tintTopLeft: 0,
     tintTopRight: 0,
     tintBottomLeft: 0,
-    tintBottomRight: 0
+    tintBottomRight: 0,
+    tint2TopLeft: 0,
+    tint2TopRight: 0,
+    tint2BottomLeft: 0,
+    tint2BottomRight: 0
 };
 
 var tempTintData2 = {
@@ -21,7 +25,11 @@ var tempTintData2 = {
     tintTopLeft: 0,
     tintTopRight: 0,
     tintBottomLeft: 0,
-    tintBottomRight: 0
+    tintBottomRight: 0,
+    tint2TopLeft: 0,
+    tint2TopRight: 0,
+    tint2BottomLeft: 0,
+    tint2BottomRight: 0
 };
 
 /**
@@ -69,6 +77,18 @@ var BitmapTextWebGLRenderer = function (renderer, src, drawingContext, parentMat
     tempTintData1.tintTopRight = getTint(src.tintTopRight, src._alphaTR);
     tempTintData1.tintBottomLeft = getTint(src.tintBottomLeft, src._alphaBL);
     tempTintData1.tintBottomRight = getTint(src.tintBottomRight, src._alphaBR);
+
+    //  The secondary tint, used by the two-color tint modes, such as `MULTIPLY_TWO`.
+    //  Characters with a tint of their own use it too. The drop shadow ignores it.
+    tempTintData1.tint2TopLeft = src.tint2TopLeft;
+    tempTintData1.tint2TopRight = src.tint2TopRight;
+    tempTintData1.tint2BottomLeft = src.tint2BottomLeft;
+    tempTintData1.tint2BottomRight = src.tint2BottomRight;
+
+    tempTintData2.tint2TopLeft = src.tint2TopLeft;
+    tempTintData2.tint2TopRight = src.tint2TopRight;
+    tempTintData2.tint2BottomLeft = src.tint2BottomLeft;
+    tempTintData2.tint2BottomRight = src.tint2BottomRight;
 
     //  Update the bounds - skipped internally if not dirty
     var bounds = src.getTextBounds(false);

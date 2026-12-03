@@ -21,7 +21,11 @@ var tempTintData1 = {
     tintTopLeft: 0,
     tintTopRight: 0,
     tintBottomLeft: 0,
-    tintBottomRight: 0
+    tintBottomRight: 0,
+    tint2TopLeft: 0,
+    tint2TopRight: 0,
+    tint2BottomLeft: 0,
+    tint2BottomRight: 0
 };
 
 /**
@@ -79,11 +83,17 @@ var DynamicBitmapTextWebGLRenderer = function (renderer, src, drawingContext, pa
 
     tempTextureData.frame = src.frame;
 
-    var tintMode = TintModes.MULTIPLY;
+    var tintMode = src.tintMode;
     var tintTL = Utils.getTintAppendFloatAlpha(src.tintTopLeft, src._alphaTL);
     var tintTR = Utils.getTintAppendFloatAlpha(src.tintTopRight, src._alphaTR);
     var tintBL = Utils.getTintAppendFloatAlpha(src.tintBottomLeft, src._alphaBL);
     var tintBR = Utils.getTintAppendFloatAlpha(src.tintBottomRight, src._alphaBR);
+
+    //  The secondary tint, used by the two-color tint modes, such as `MULTIPLY_TWO`
+    tempTintData1.tint2TopLeft = src.tint2TopLeft;
+    tempTintData1.tint2TopRight = src.tint2TopRight;
+    tempTintData1.tint2BottomLeft = src.tint2BottomLeft;
+    tempTintData1.tint2BottomRight = src.tint2BottomRight;
 
     var xAdvance = 0;
     var yAdvance = 0;
