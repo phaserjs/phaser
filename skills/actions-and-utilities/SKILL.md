@@ -1,343 +1,156 @@
 ---
 name: actions-and-utilities
-description: "Use this skill when working with Phaser 4 utility functions, actions, alignment, grid layout, or batch operations on game objects. Triggers on: align, grid layout, actions, set operations on groups of game objects."
+description: "Phaser 4 batch Actions on arrays of Game Objects (Phaser.Actions: GridAlign, AlignTo, PlaceOnCircle, PlaceOnLine, RandomRectangle, Spread, SetXY with step, ShiftPosition, WrapInRectangle) and the v4 Actions FitToRegion, AddEffectBloom, AddEffectShine and AddMaskShape. Also Phaser.Utils.Array (GetRandom, Shuffle, NumberArray, MoveAbove), Phaser.Utils.Objects (GetValue, GetFastValue, GetAdvancedValue, Merge) and Phaser.Utils.String (Pad, Format, UUID). Use when laying out a grid of tiles or menu buttons, enemies in formation, objects in a ring, scattering pickups, a snake tail, fitting a background to the screen, adding bloom, shine or a soft circular mask, or reading config objects. Corrects v3 habits: Actions take arrays, not Groups, and group.getChildren() is a copy in v4. Triggers on: Phaser.Actions, align, grid layout, formation, spread, stagger, fit to screen, bloom, shine, Utils.Array, GetValue, Pad."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 -- Actions & Utility Functions
+# Actions and utilities
 
-> Phaser.Actions namespace for batch operations on Game Object arrays, plus Phaser.Utils.Array, Phaser.Utils.Objects, and Phaser.Utils.String helper functions.
+`Phaser.Actions` changes many objects in one call. `Phaser.Utils` holds the array, object and string helpers that the engine uses itself.
 
-**Related skills:** ../groups-and-containers/SKILL.md, ../sprites-and-images/SKILL.md
+Source: `src/actions/`, `src/actions/typedefs/`, `src/utils/array/`, `src/utils/object/`, `src/utils/string/`. Related: [groups-and-containers](../groups-and-containers/SKILL.md), [filters-and-postfx](../filters-and-postfx/SKILL.md), [masks-and-stencils](../masks-and-stencils/SKILL.md), [geometry-and-math](../geometry-and-math/SKILL.md).
 
----
-
-## Quick Start
+## Quick start
 
 ```js
-// Create 20 sprites and batch-position them in a grid
-const sprites = [];
-for (let i = 0; i < 20; i++) {
-    sprites.push(this.add.sprite(0, 0, 'gem'));
-}
+const { width, height } = this.scale;
 
-// Arrange into a 5x4 grid
-Phaser.Actions.GridAlign(sprites, {
+// 20 sprites. getChildren() returns a new array, which the Actions change in place.
+const gems = this.add.group({ key: 'gem', repeat: 19 }).getChildren();
+
+// 5 columns of 64x64 cells, the grid's top-left at (100, 100), each gem centred in its cell
+Phaser.Actions.GridAlign(gems, {
     width: 5,
-    height: 4,
     cellWidth: 64,
     cellHeight: 64,
     x: 100,
-    y: 100
+    y: 100,
+    position: Phaser.Display.Align.CENTER
 });
 
-// Fade alpha from 0 to 1 across all sprites
-Phaser.Actions.Spread(sprites, 'alpha', 0, 1);
+// Alpha from 0.2 on the first gem to 1 on the last
+Phaser.Actions.Spread(gems, 'alpha', 0.2, 1);
 
-// Offset each sprite's x by 10, with a step of 2 per item
-Phaser.Actions.IncX(sprites, 10, 2);
+// A ring of stars around the centre of the screen
+const stars = this.add.group({ key: 'star', repeat: 11 }).getChildren();
+Phaser.Actions.PlaceOnCircle(stars, new Phaser.Geom.Circle(width / 2, height / 2, 200));
 
-// Works with Groups too
-const group = this.add.group({ key: 'star', repeat: 11 });
-Phaser.Actions.PlaceOnCircle(group.getChildren(), new Phaser.Geom.Circle(400, 300, 200));
+// Staggered values: x = 100, 150, 200 ...
+Phaser.Actions.SetX(stars, 100, 50);
 ```
 
----
+## How Actions work
 
-## Core Concepts
+- The first argument is an array. Any object with the named properties works, not only Game Objects.
+- Most return the same array. The exceptions: `GetFirst`/`GetLast` return an item or `null`, `ShiftPosition` returns a position, and the effect Actions return an array of the objects they made.
+- For a Group, either pass `group.getChildren()`, or call the Group's own method, which wraps the Action: `group.setXY()`, `group.incX()`, `group.propertyValueSet()`, `group.shiftPosition()`, `group.playAnimation()`, `group.setDepth()`, `group.shuffle()` and more (`src/gameobjects/group/Group.js`).
+- The set and increment Actions take `(items, value, step = 0, index = 0, direction = 1)`. Item `n` gets `value + n * step`.
+- `direction = -1` walks from `index` down to 0. With the default `index` of 0 it changes only the first item, so pass `items.length - 1` as the `index` to cover the whole array backwards.
+- Two-value Actions (`SetXY`, `SetScale`, `SetOrigin`, `SetScrollFactor`, `IncXY`, `ScaleXY`) take `(items, x, y, stepX, stepY, index, direction)`. If `y` is `undefined` or `null` it copies `x`, so pass `0` for a zero y.
 
-### The Actions Pattern
+## The Actions
 
-Every Action in `Phaser.Actions` follows the same pattern:
+| Kind | Actions |
+| --- | --- |
+| Set a property | `SetX`, `SetY`, `SetXY`, `SetAlpha`, `SetDepth`, `SetRotation`, `SetScale`, `SetScaleX`, `SetScaleY`, `SetOrigin`, `SetScrollFactor`, `SetScrollFactorX`, `SetScrollFactorY`, `SetVisible(items, value, index, direction)`, `SetBlendMode(items, value, index, direction)`, `SetTint(items, topLeft, topRight?, bottomLeft?, bottomRight?)`, `SetHitArea(items, hitArea?, callback?)`, `PropertyValueSet(items, key, value, ...)` |
+| Add to a property | `IncX`, `IncY`, `IncXY`, `IncAlpha`, `Angle` (degrees), `Rotate` (radians), `ScaleX`, `ScaleY`, `ScaleXY`, `PropertyValueInc(items, key, value, ...)` |
+| Place on a shape's edge | `PlaceOnCircle(items, circle, startAngle = 0, endAngle = 6.28)`, `PlaceOnEllipse` (same), `PlaceOnLine(items, line, ease?)`, `PlaceOnRectangle(items, rect, shift = 0)`, `PlaceOnTriangle(items, triangle, stepRate = 1)` |
+| Random point in a shape | `RandomCircle`, `RandomEllipse`, `RandomLine`, `RandomRectangle`, `RandomTriangle`, each `(items, shape)` |
+| Layout | `GridAlign(items, config)`, `AlignTo(items, position, offsetX?, offsetY?)`, `FitToRegion(items, scaleMode?, region?, itemCoverage?)` |
+| Spread a value | `Spread(items, property, min, max, inc = false)` |
+| Move | `RotateAround(items, point, radians)`, `RotateAroundDistance(items, point, radians, distance)`, `ShiftPosition(items, x, y, direction = 0, output?)`, `WrapInRectangle(items, rect, padding = 0)` |
+| Other | `Call(items, callback, context)`, `GetFirst(items, compare, index?)`, `GetLast(items, compare, index?)`, `Shuffle(items)`, `ToggleVisible(items)`, `PlayAnimation(items, key, ignoreIfPlaying?)` |
+| Effects (WebGL, v4) | `AddEffectBloom`, `AddEffectShine`, `AddMaskShape` |
 
-1. **First argument is always an array** of Game Objects (or any objects with the required public properties like `x`, `y`, `alpha`, etc.).
-2. **Returns the same array**, enabling chaining or pass-through.
-3. **Works with Groups** by passing `group.getChildren()`.
-4. Actions do NOT store state. They are one-shot batch operations.
+Details that are easy to get wrong:
 
-### PropertyValueSet and PropertyValueInc
+- **GridAlign**: `width` and `height` are counts of cells, not pixels. Set only `width` for as many rows as needed. With both set, items past `width * height` are left where they were. `cellHeight` defaults to `cellWidth`. `position` is a `Phaser.Display.Align` constant (default `TOP_LEFT`), and it takes each object's origin into account.
+- **AlignTo** puts each item next to the one before it, such as `Phaser.Display.Align.RIGHT_CENTER` for a row.
+- **PlaceOnLine** spaces the items by an ease if you give one. `'Sine.easeInOut'` bunches them towards the ends.
+- **ShiftPosition** moves a snake. With the default `direction` of 0 the head is the **last** item: it moves to (x, y) and each other item takes the place of the one after it. Use `direction = 1` to make `items[0]` the head.
+- **Spread** with one item sets it to the midpoint of `min` and `max`.
+- **GetFirst/GetLast** match every property in `compare` with `===`, such as `{ active: false }`.
 
-Most Set/Inc actions delegate to two core functions:
+## v4 Actions: fit to a region, bloom, shine and masks
 
-- **`PropertyValueSet(items, key, value, step, index, direction)`** -- Sets `items[i][key] = value + (i * step)`.
-- **`PropertyValueInc(items, key, value, step, index, direction)`** -- Adds `items[i][key] += value + (i * step)`.
-
-The `step` parameter adds an incremental offset per item. The `index` and `direction` parameters control iteration start point and order (1 = forward, -1 = backward).
-
-### Geometry-Based Placement
-
-Actions like `PlaceOnCircle`, `PlaceOnLine`, `RandomRectangle`, etc. accept Phaser geometry objects (`Phaser.Geom.Circle`, `Phaser.Geom.Line`, etc.), NOT Game Object shapes. If using a `Phaser.GameObjects.Circle`, pass its `.geom` property instead.
-
----
-
-## All Actions
-
-### Property Setters
-
-| Action | Signature | Description |
-|---|---|---|
-| `SetX` | `(items, value, step?, index?, direction?)` | Set `x` property |
-| `SetY` | `(items, value, step?, index?, direction?)` | Set `y` property |
-| `SetXY` | `(items, x, y?, stepX?, stepY?, index?, direction?)` | Set both `x` and `y`; `y` defaults to `x` |
-| `SetAlpha` | `(items, value, step?, index?, direction?)` | Set `alpha` |
-| `SetBlendMode` | `(items, value, index?, direction?)` | Set blend mode |
-| `SetDepth` | `(items, value, step?, index?, direction?)` | Set render depth |
-| `SetHitArea` | `(items, hitArea?, callback?)` | Set interactive hit area |
-| `SetOrigin` | `(items, originX, originY?, stepX?, stepY?, index?, direction?)` | Set origin point |
-| `SetRotation` | `(items, value, step?, index?, direction?)` | Set rotation (radians) |
-| `SetScale` | `(items, scaleX, scaleY?, stepX?, stepY?, index?, direction?)` | Set both scale axes |
-| `SetScaleX` | `(items, value, step?, index?, direction?)` | Set `scaleX` |
-| `SetScaleY` | `(items, value, step?, index?, direction?)` | Set `scaleY` |
-| `SetScrollFactor` | `(items, x, y?, stepX?, stepY?, index?, direction?)` | Set scroll factor |
-| `SetScrollFactorX` | `(items, value, step?, index?, direction?)` | Set horizontal scroll factor |
-| `SetScrollFactorY` | `(items, value, step?, index?, direction?)` | Set vertical scroll factor |
-| `SetTint` | `(items, topLeft, topRight?, bottomLeft?, bottomRight?)` | Set tint color(s) |
-| `SetVisible` | `(items, value, index?, direction?)` | Set visibility |
-| `PropertyValueSet` | `(items, key, value, step?, index?, direction?)` | Generic: set any named property |
-
-### Property Incrementers
-
-| Action | Signature | Description |
-|---|---|---|
-| `IncX` | `(items, value, step?, index?, direction?)` | Add to `x` |
-| `IncXY` | `(items, x, y?, stepX?, stepY?, index?, direction?)` | Add to `x` and `y` |
-| `IncY` | `(items, value, step?, index?, direction?)` | Add to `y` |
-| `IncAlpha` | `(items, value, step?, index?, direction?)` | Add to `alpha` |
-| `Angle` | `(items, value, step?, index?, direction?)` | Add to `angle` (degrees) |
-| `Rotate` | `(items, value, step?, index?, direction?)` | Add to `rotation` (radians) |
-| `ScaleX` | `(items, value, step?, index?, direction?)` | Add to `scaleX` |
-| `ScaleXY` | `(items, scaleX, scaleY?, stepX?, stepY?, index?, direction?)` | Add to both scale axes |
-| `ScaleY` | `(items, value, step?, index?, direction?)` | Add to `scaleY` |
-| `PropertyValueInc` | `(items, key, value, step?, index?, direction?)` | Generic: increment any named property |
-
-### Placement on Geometry
-
-| Action | Signature | Description |
-|---|---|---|
-| `PlaceOnCircle` | `(items, circle, startAngle?, endAngle?)` | Evenly space on circle perimeter |
-| `PlaceOnEllipse` | `(items, ellipse, startAngle?, endAngle?)` | Evenly space on ellipse perimeter |
-| `PlaceOnLine` | `(items, line)` | Evenly space along a line |
-| `PlaceOnRectangle` | `(items, rect, shift?)` | Evenly space on rectangle perimeter |
-| `PlaceOnTriangle` | `(items, triangle, stepRate?)` | Evenly space on triangle perimeter |
-| `RandomCircle` | `(items, circle)` | Random positions within a circle |
-| `RandomEllipse` | `(items, ellipse)` | Random positions within an ellipse |
-| `RandomLine` | `(items, line)` | Random positions along a line |
-| `RandomRectangle` | `(items, rect)` | Random positions within a rectangle |
-| `RandomTriangle` | `(items, triangle)` | Random positions within a triangle |
-
-### Layout and Alignment
-
-| Action | Signature | Description |
-|---|---|---|
-| `GridAlign` | `(items, config)` | Arrange in grid; config: `{ width, height, cellWidth, cellHeight, position, x, y }` |
-| `AlignTo` | `(items, position, offsetX?, offsetY?)` | Chain-align each item next to the previous one using `Phaser.Display.Align` constants |
-| `FitToRegion` | `(items, scaleMode?, region?, itemCoverage?)` | Scale/position each GO to fill a rectangle (v4.0.0+). scaleMode: 0=stretch, -1=fit inside, 1=cover outside |
-
-### Distribution and Interpolation
-
-| Action | Signature | Description |
-|---|---|---|
-| `Spread` | `(items, property, min, max, inc?)` | Linearly distribute a property from `min` to `max` across all items |
-| `SmoothStep` | `(items, property, min, max, inc?)` | Distribute using Hermite smoothstep interpolation |
-| `SmootherStep` | `(items, property, min, max, inc?)` | Distribute using Ken Perlin's smootherstep |
-
-### Rotation and Movement
-
-| Action | Signature | Description |
-|---|---|---|
-| `RotateAround` | `(items, point, angle)` | Rotate all items around a point (radians) |
-| `RotateAroundDistance` | `(items, point, angle, distance)` | Rotate around a point at a fixed distance |
-| `ShiftPosition` | `(items, x, y, direction?, output?)` | Snake-like: move head to x/y, each item takes position of the previous |
-| `WrapInRectangle` | `(items, rect, padding?)` | Wrap x/y to stay within rectangle bounds |
-
-### Queries and Iteration
-
-| Action | Signature | Description |
-|---|---|---|
-| `GetFirst` | `(items, compare, index?)` | Find first item matching all properties in `compare` object |
-| `GetLast` | `(items, compare, index?)` | Find last item matching all properties in `compare` object |
-| `Call` | `(items, callback, context)` | Invoke callback for each item |
-| `Shuffle` | `(items)` | Randomly reorder the array (Fisher-Yates) |
-| `ToggleVisible` | `(items)` | Toggle `visible` on each item |
-| `PlayAnimation` | `(items, key, ignoreIfPlaying?)` | Play animation on all items with an `anims` component |
-
-### Effects (v4.0.0+)
-
-| Action | Signature | Description |
-|---|---|---|
-| `AddEffectBloom` | `(items, config?)` | Add Bloom filter effect to a Camera or GO. Returns `{ parallelFilters, threshold, blur }[]` |
-| `AddEffectShine` | `(items, config?)` | Add Shine filter effect |
-| `AddMaskShape` | `(items, config?)` | Apply a shape-based mask (circle, square, rectangle, ellipse) with optional blur |
-
----
-
-## Array Utilities
-
-Namespace: `Phaser.Utils.Array`
-
-| Function | Signature | Description |
-|---|---|---|
-| `Add` | `(array, item, limit?, callback?, context?)` | Add item(s) if not already present; optional size limit |
-| `AddAt` | `(array, item, index?, limit?, callback?, context?)` | Insert item(s) at index |
-| `BringToTop` | `(array, item)` | Move item to end of array |
-| `CountAllMatching` | `(array, property, value, startIndex?, endIndex?)` | Count items where property equals value |
-| `Each` | `(array, callback, context, ...args)` | Iterate with callback; passes item + extra args |
-| `EachInRange` | `(array, callback, context, startIndex, endIndex, ...args)` | Iterate a slice with callback |
-| `FindClosestInSorted` | `(value, array, key?)` | Binary-search style closest match in sorted array |
-| `Flatten` | `(array, output?)` | Flatten nested arrays into a single array |
-| `GetAll` | `(array, property?, value?, startIndex?, endIndex?)` | Filter items matching property/value |
-| `GetFirst` | `(array, property?, value?, startIndex?, endIndex?)` | First item matching property/value |
-| `GetRandom` | `(array, startIndex?, length?)` | Return a random element |
-| `MoveAbove` | `(array, item1, item2)` | Move item2 directly above item1 |
-| `MoveBelow` | `(array, item1, item2)` | Move item2 directly below item1 |
-| `MoveDown` | `(array, item)` | Move item one position toward index 0 |
-| `MoveTo` | `(array, item, index)` | Move item to specific index |
-| `MoveUp` | `(array, item)` | Move item one position toward end |
-| `NumberArray` | `(start, end, prefix?, suffix?)` | Generate `[start..end]` range; optional string prefix/suffix |
-| `NumberArrayStep` | `(start?, end?, step?)` | Generate range with custom step size |
-| `QuickSelect` | `(array, k, left?, right?, compare?)` | Partial sort: kth smallest element in-place |
-| `Range` | `(a, b, options?)` | Generate array from range config |
-| `Remove` | `(array, item, callback?, context?)` | Remove item(s) from array |
-| `RemoveAt` | `(array, index, callback?, context?)` | Remove item at index |
-| `RemoveBetween` | `(array, startIndex, endIndex, callback?, context?)` | Remove items in range |
-| `RemoveRandomElement` | `(array, startIndex?, length?)` | Remove and return a random element |
-| `Replace` | `(array, oldItem, newItem)` | Swap one item for another |
-| `RotateLeft` | `(array, total?)` | Shift elements left; last wraps to front |
-| `RotateRight` | `(array, total?)` | Shift elements right; first wraps to end |
-| `SafeRange` | `(array, startIndex, endIndex, throwError?)` | Validate index range is within bounds |
-| `SendToBack` | `(array, item)` | Move item to index 0 |
-| `SetAll` | `(array, property, value, startIndex?, endIndex?)` | Set a property on all items in range |
-| `Shuffle` | `(array)` | Fisher-Yates shuffle; modifies in-place |
-| `SortByDigits` | `(array)` | Sort strings by embedded numeric values |
-| `SpliceOne` | `(array, index)` | Fast single-element splice |
-| `StableSort` | `(array, compare?)` | Guaranteed stable sort (merge sort fallback for engines without native stable sort) |
-| `Swap` | `(array, item1, item2)` | Swap two items in-place |
-
-Also includes `Phaser.Utils.Array.Matrix` sub-namespace for 2D matrix operations.
-
----
-
-## Object Utilities
-
-Namespace: `Phaser.Utils.Objects`
-
-| Function | Signature | Description |
-|---|---|---|
-| `Clone` | `(obj)` | Shallow clone of object |
-| `DeepCopy` | `(obj)` | Recursive deep copy of object or array |
-| `Extend` | `(target, ...sources)` | jQuery-style extend; copies properties from sources to target |
-| `GetAdvancedValue` | `(source, key, defaultValue)` | Like `GetValue` but resolves random/callback config values |
-| `GetFastValue` | `(source, key, defaultValue?)` | Top-level-only property lookup; no dot-path support. Faster than `GetValue` |
-| `GetMinMaxValue` | `(source, key, min, max, defaultValue)` | Get value clamped between min and max |
-| `GetValue` | `(source, key, defaultValue, altSource?)` | Dot-path property lookup (e.g. `'render.screen.width'`). Falls back to altSource then defaultValue |
-| `HasAll` | `(source, keys)` | True if source has ALL listed keys |
-| `HasAny` | `(source, keys)` | True if source has ANY listed key |
-| `HasValue` | `(source, key)` | True if source has the key |
-| `IsPlainObject` | `(obj)` | True if obj is a plain `{}` object (not DOM, not window) |
-| `Merge` | `(obj1, obj2)` | Merge obj2 into a clone of obj1 |
-| `MergeRight` | `(obj1, obj2)` | Merge obj1 into a clone of obj2 |
-| `Pick` | `(source, keys)` | Return new object with only the specified keys |
-| `SetValue` | `(source, key, value)` | Set a dot-path property value |
-
----
-
-## String Utilities
-
-Namespace: `Phaser.Utils.String`
-
-| Function | Signature | Description |
-|---|---|---|
-| `Format` | `(string, values)` | Replace `%1`, `%2`, etc. markers with array values |
-| `Pad` | `(str, len?, pad?, dir?)` | Pad string to length. dir: 1=left, 2=right, default=both |
-| `RemoveAt` | `(string, index)` | Remove character at index |
-| `Reverse` | `(string)` | Reverse the string |
-| `UppercaseFirst` | `(string)` | Capitalize first character |
-| `UUID` | `()` | Generate RFC4122 v4 UUID string |
-
----
-
-## Common Patterns
-
-### Using Actions with Groups
+`FitToRegion` moves and scales each object to fill a rectangle. The region defaults to the size of the game, `(0, 0, scale.width, scale.height)`. `scaleMode` 0 (the default) stretches each axis to fit, -1 scales evenly to fit inside, and 1 scales evenly to cover it. Rotation is ignored. For an object with no size, such as a Container, pass `itemCoverage: { width, height, originX, originY }`.
 
 ```js
-const enemies = this.add.group({ key: 'enemy', repeat: 9 });
+// Cover the whole game with a background, cropping what doesn't fit
+Phaser.Actions.FitToRegion(this.add.image(0, 0, 'sky'), 1);
 
-// Position all children in a grid
-Phaser.Actions.GridAlign(enemies.getChildren(), {
-    width: 5, height: 2,
-    cellWidth: 80, cellHeight: 80,
-    x: 100, y: 50
-});
-
-// Fan out alpha across all enemies
-Phaser.Actions.Spread(enemies.getChildren(), 'alpha', 0.3, 1);
+// Fit a logo inside the top half of the screen, keeping its aspect ratio
+const { width, height } = this.scale;
+Phaser.Actions.FitToRegion(this.add.image(0, 0, 'logo'), -1, new Phaser.Geom.Rectangle(0, 0, width, height / 2));
 ```
 
-### Step Parameter for Staggered Values
+The other three build filters, so they need WebGL. In Canvas they throw on a Game Object, as its `filters` is `null`. Each takes one target or an array of Game Objects and Cameras, and returns an array with one result per target.
 
 ```js
-// Place sprites starting at x=100, each one 50px further right
-Phaser.Actions.SetX(sprites, 100, 50);
-// Result: items[0].x=100, items[1].x=150, items[2].x=200, ...
+if (this.renderer.type === Phaser.WEBGL)
+{
+    // Bloom on the whole Camera. Returns [{ item, parallelFilters, threshold, blur }]
+    const [ bloom ] = Phaser.Actions.AddEffectBloom(this.cameras.main, { threshold: 0.6, blurRadius: 4 });
+    // bloom.parallelFilters.active = false turns it off; .destroy() removes it
 
-// Increment rotation with increasing step
-Phaser.Actions.Rotate(sprites, 0.1, 0.05);
-// Result: items[0].rotation += 0.1, items[1].rotation += 0.15, items[2].rotation += 0.2, ...
+    // A moving highlight across a sprite. Returns [{ item, gradient, dynamicTexture, tween, parallelFilters, blendFilter }]
+    const coin = this.add.sprite(200, 200, 'coin');
+    Phaser.Actions.AddEffectShine(coin, { duration: 1500, yoyo: true });
+
+    // Show the Camera only through a soft-edged circle. Returns [ Mask filter ]
+    Phaser.Actions.AddMaskShape(this.cameras.main, { shape: 'circle', blurRadius: 4, padding: 8, scaleMode: -1 });
+}
 ```
 
-### Scatter Then Constrain
+- `AddEffectBloom(items, config)`: `threshold` 0.5, `blurRadius` 2, `blurSteps` 4, `blurQuality` 0, `blendAmount` 1, `blendMode` ADD, `useInternal` false. It works best on a whole Camera or a solid texture.
+- `AddEffectShine(items, config)`: `radius` 0.5, `direction` 0.5 (radians, 0 is to the right), `scale` 2, `colorFactor` `[1.15, 0.85, 0.85, 1]`, `duration` 2000, `yoyo`, `ease`, `repeatDelay`, `displacementMap`, `displacement` 0.1, `reveal` (show only the shiny part), `useExternal` false. Its tween and texture are destroyed with the target.
+- `AddMaskShape(items, config)`: `shape` `'circle'`, `'ellipse'`, `'square'` or `'rectangle'`; `aspectRatio` 1; `invert`; `scaleMode` 0; `region` (defaults to the game size, or the object's size with `useInternal`); `padding` 0, to make room for `blurRadius`; `blurSteps`, `blurQuality`. The default circle stretches to fill the screen, so use `scaleMode: -1` for a round one. Masks are covered in [masks-and-stencils](../masks-and-stencils/SKILL.md).
+- Bloom and the mask go on the external list by default, and Shine on the internal one. See [filters-and-postfx](../filters-and-postfx/SKILL.md) for the difference.
+
+## Phaser.Utils.Array
+
+All take the array first, except `NumberArray`, `NumberArrayStep` and `FindClosestInSorted(value, array, key?)`. Most change the array in place.
+
+- Random: `GetRandom(array, startIndex = 0, length = array.length - startIndex)` returns an element, or `null`. `RemoveRandomElement(array, start, length)` removes and returns one, or `undefined`. `Shuffle(array)` shuffles in place. All three use `Math.random`, not the seeded `Phaser.Math.RND`.
+- Ordering: `BringToTop`, `SendToBack`, `MoveUp`, `MoveDown`, `MoveTo(array, item, index)`, `Swap(array, a, b)`. `MoveAbove(array, item1, item2)` moves `item1` to just after `item2`, and `MoveBelow` to just before it. Neither moves it if it's already on that side.
+- `RotateLeft(array, total = 1)` moves the first element to the end, and `RotateRight` moves the last to the start.
+- Ranges: `NumberArray(start, end, prefix?, suffix?)`, such as `NumberArray(1, 3, 'frame_', '.png')` for `['frame_1.png', 'frame_2.png', 'frame_3.png']`. `NumberArrayStep(start, end, step)` works like Python's `range`.
+- Search and edit: `GetAll` and `GetFirst(array, property, value, startIndex, endIndex)`, `CountAllMatching`, `SetAll`, `Add` and `AddAt` (unique items, optional `limit`), `Remove`, `RemoveAt`, `RemoveBetween`, `Replace`, `SpliceOne(array, index)` (a fast single removal), `StableSort`, `SortByDigits`, `Flatten`, `QuickSelect`, `Range`.
+- `FindClosestInSorted` scans the sorted array from the start: it isn't a binary search.
+- `Phaser.Utils.Array.Matrix` rotates, flips and transposes 2D arrays, such as a grid of tiles: `RotateLeft`, `RotateRight`, `Rotate180`, `ReverseRows`, `ReverseColumns`, `TransposeMatrix`, `Translate`, `CheckMatrix`, `MatrixToString`.
+
+## Phaser.Utils.Objects
 
 ```js
-const bounds = new Phaser.Geom.Rectangle(0, 0, 800, 600);
-// Random scatter
-Phaser.Actions.RandomRectangle(sprites, bounds);
-// Keep wrapped in bounds during update
-Phaser.Actions.WrapInRectangle(sprites, bounds);
+const config = { physics: { arcade: { gravity: { y: 300 } } }, speed: 100 };
+
+Phaser.Utils.Objects.GetValue(config, 'physics.arcade.gravity.y', 0); // 300, follows a dot path
+Phaser.Utils.Objects.GetFastValue(config, 'speed', 50);               // 100, top level only, faster
 ```
 
-### GetValue for Config Parsing
+- `GetValue(source, key, defaultValue, altSource?)` checks `source`, then `altSource`, then returns the default.
+- `GetAdvancedValue(source, key, defaultValue)` also resolves an array (picks one), `{ randInt: [min, max] }`, `{ randFloat: [min, max] }` or a function. It uses `Phaser.Math.RND`, which is `null` until a Game exists.
+- `GetMinMaxValue(source, key, min, max, defaultValue)` clamps the result. `SetValue(source, 'a.b', value)` sets a dot path that already exists, and returns `false` if it doesn't.
+- `Merge(obj1, obj2)` returns a new object: everything in `obj1`, plus the keys of `obj2` which `obj1` lacks. `obj1` wins.
+- `MergeRight(obj1, obj2)` returns a copy of `obj1` with the values of `obj2` for keys `obj1` already has. It never adds keys.
+- `Extend(target, ...sources)` copies into `target`, jQuery style. Pass `true` first for a deep copy: `Extend(true, {}, defaults, options)`.
+- `Clone` is shallow, but copies arrays one level deep. `DeepCopy` copies everything.
+- Also `Pick(source, keys)`, `HasValue`, `HasAll`, `HasAny`, `IsPlainObject`.
 
-```js
-// Deep property access with fallback
-const width = Phaser.Utils.Objects.GetValue(config, 'render.screen.width', 800);
+## Phaser.Utils.String
 
-// Fast top-level lookup (no dot-path, better performance)
-const speed = Phaser.Utils.Objects.GetFastValue(config, 'speed', 100);
-```
+- `Format('%1 of %2', [3, 10])` gives `'3 of 10'`.
+- `Pad(value, length, char = ' ', dir = 3)`: `dir` 1 pads the left, 2 the right, 3 both. A score is `Pad(score, 6, '0', 1)`.
+- `UUID()`, `UppercaseFirst`, `Reverse`, `RemoveAt(string, index)`.
 
-### NumberArray for Asset Keys
-
-```js
-// Generate frame key strings
-const keys = Phaser.Utils.Array.NumberArray(1, 10, 'frame_', '.png');
-// Result: ['frame_1.png', 'frame_2.png', ..., 'frame_10.png']
-```
-
----
+`Phaser.Utils` also has `Base64` (ArrayBuffer to and from Base64), `NOOP` and `NULL`.
 
 ## Gotchas
 
-- **Actions operate on plain arrays, not Groups directly.** Always call `group.getChildren()` to get the array.
-- **PlaceOn/Random geometry actions need `Phaser.Geom` objects**, not Game Object shapes. For a `Phaser.GameObjects.Circle`, pass `circle.geom`.
-- **`SetXY` defaults `y` to `x`** if `y` is `undefined` or `null`. Pass `0` explicitly if you want y=0 and x=something else.
-- **`Spread` with a single item** places it at the midpoint `(min + max) / 2`, not at `min`.
-- **`step` is multiplied by iteration index**, not added cumulatively. Item 0 gets `value + 0*step`, item 1 gets `value + 1*step`, etc.
-- **`StableSort` uses native `Array.sort` when the engine supports stable sorting**, falling back to merge sort only when needed.
-- **`Shuffle` (both Actions and Utils.Array) modifies the array in-place** and returns it.
-- **`GetValue` vs `GetFastValue`**: Use `GetFastValue` when the key is always top-level (no dots). It skips dot-path parsing and is faster in hot loops.
-- **`AddEffectBloom` / `AddEffectShine` / `AddMaskShape` are v4-only** filter-based effects. They return arrays of created effects instead of the input.
-
----
-
-## Source File Map
-
-| Area | Path |
-|---|---|
-| All Actions | `src/actions/` |
-| Actions index | `src/actions/index.js` |
-| Core set/inc helpers | `src/actions/PropertyValueSet.js`, `src/actions/PropertyValueInc.js` |
-| GridAlign config typedef | `src/actions/typedefs/` |
-| Array utilities | `src/utils/array/` |
-| Array matrix utils | `src/utils/array/matrix/` |
-| Object utilities | `src/utils/object/` |
-| String utilities | `src/utils/string/` |
+- **Actions need arrays.** Pass `group.getChildren()`, not the Group. In v4 a Group keeps its children in a `Set`, so `getChildren()` returns a new array each call: `Phaser.Actions.Shuffle(group.getChildren())` doesn't reorder the Group. Use `group.shuffle()`.
+- **Shape Game Objects keep their `geom` at (0, 0).** Passing `circleShape.geom` to `PlaceOnCircle` places items around the top-left of the game. Build a new shape at the object's position, such as `new Phaser.Geom.Circle(shape.x, shape.y, shape.radius)`, or use `shape.getBounds()`.
+- **`step` is per item, not cumulative.** `IncX(items, 10, 2)` adds 10, 12, 14 ...
+- **`Actions.SmoothStep` and `SmootherStep` don't spread values between `min` and `max`.** They write a 0 to 1 factor, and any item whose step is below `min` gets 0. Use `Spread`, `PlaceOnLine` with an ease, or `Phaser.Math.Interpolation.SmoothStep(t, min, max)` in your own loop.
+- **The effect Actions are WebGL only**, and they return arrays even for one target.
+- **Random helpers aren't seeded.** For a repeatable shuffle use `Phaser.Math.RND.shuffle(array)` or `RND.pick(array)`: see [geometry-and-math](../geometry-and-math/SKILL.md).
