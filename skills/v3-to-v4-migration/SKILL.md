@@ -1,430 +1,218 @@
 ---
 name: v3-to-v4-migration
-description: "Use this skill when migrating a Phaser 3 project to Phaser 4, or when a user asks about breaking changes, API differences, or how to update their v3 code. Covers renderer changes (pipelines to render nodes), FX/masks to filters, tint system, camera matrix, texture coordinates, DynamicTexture, shaders, lighting, removed game objects, and a full migration checklist. Triggers on: migrate, upgrade, v3 to v4, breaking changes, Phaser 3 to 4, migration guide, update from v3."
+description: "Port Phaser 3 code to Phaser 4: the v3 to v4 tables for pipelines, preFX/postFX, BitmapMask, tint, lighting, Geom.Point, Math.TAU and PI2, Structs.Set, camera matrices, Dynamic Textures, Shaders, Mesh and Plane, and what changed up to 4.3. Use when upgrading a v3 game, or when v3 code or a v3 tutorial fails in v4. Look up errors such as 'setPipeline is not a function', 'preFX is undefined', 'reading addGlow', 'BitmapMask is not a constructor', 'Geom.Point is not a constructor', 'setMask: This method is not supported in WebGL', 'setTintFill(color) is removed', 'this.add.mesh is not a function', or NaN from Math.PI2. Triggers on: migrate, upgrade, port, v3 to v4, Phaser 3, breaking changes, setTintFill, Light2D."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser v3 to v4 Migration Guide
+# Porting Phaser 3 code to Phaser 4
 
-This guide covers everything you need to change when upgrading a Phaser v3 project to Phaser v4. It is organized from highest-impact changes to smaller details, so you can work through it top-to-bottom.
+What to change when moving code from Phaser 3 to Phaser 4.3. This skill holds the v3 to v4 tables; other skills link here.
 
-**Related skills:** ../v4-new-features/SKILL.md, ../game-setup-and-config/SKILL.md, ../filters-and-postfx/SKILL.md
+Source: `changelog/v4/4.0/MIGRATION-GUIDE.md` (the full 4.0 guide, for reading only), `changelog/v4/4.0/CHANGELOG-v4.0.0.md`, and the 4.1, 4.2 and 4.3 change logs in `changelog/v4/`. Related: [phaser4-core](../phaser4-core/SKILL.md), [v4-new-features](../v4-new-features/SKILL.md), [filters-and-postfx](../filters-and-postfx/SKILL.md), [masks-and-stencils](../masks-and-stencils/SKILL.md), [lighting](../lighting/SKILL.md), [custom-rendering](../custom-rendering/SKILL.md).
 
----
+## Quick start
 
-## Table of Contents
-
-1. [Renderer: Pipelines to Render Nodes](#1-renderer-pipelines-to-render-nodes)
-2. [Canvas Renderer Deprecated](#2-canvas-renderer-deprecated)
-3. [FX and Masks are now Filters](#3-fx-and-masks-are-now-filters)
-4. [Tint System](#4-tint-system)
-5. [Camera System](#5-camera-system)
-6. [Texture Coordinates and GL Orientation](#6-texture-coordinates-and-gl-orientation)
-7. [DynamicTexture and RenderTexture](#7-dynamictexture-and-rendertexture)
-8. [Shader API](#8-shader-api)
-9. [GLSL Loading](#9-glsl-loading)
-10. [Lighting](#10-lighting)
-11. [TileSprite](#11-tilesprite)
-12. [Graphics and Shape](#12-graphics-and-shape)
-13. [Geometry: Point Replaced by Vector2](#13-geometry-point-replaced-by-vector2)
-14. [Math Constants](#14-math-constants)
-15. [Data Structures](#15-data-structures)
-16. [Round Pixels](#16-round-pixels)
-17. [Removed Game Objects](#17-removed-game-objects)
-18. [Removed Plugins and Entry Points](#18-removed-plugins-and-entry-points)
-19. [Removed Utilities and Polyfills](#19-removed-utilities-and-polyfills)
-20. [Spine Plugins](#20-spine-plugins)
-21. [Miscellaneous Breaking Changes](#21-miscellaneous-breaking-changes)
-22. [Migration Checklist](#migration-checklist)
-
----
-
-## 1. Renderer: Pipelines to Render Nodes
-
-Phaser v4 contains a brand-new WebGL renderer. The entire rendering pipeline from v3 has been replaced. This is the single biggest change in v4.
-
-**What was removed:**
-
-The v3 `Pipeline` system has been removed entirely. Pipelines frequently held multiple responsibilities (e.g. the Utility pipeline handled various different rendering tasks) and each had to manage WebGL state independently, leading to conflicts where one pipeline could break another's assumptions.
-
-**What replaced it:**
-
-The new `RenderNode` architecture. Each render node handles a single rendering task, making the system more maintainable. All render nodes have a `run` method, and some have a `batch` method to assemble state from several sources before invoking `run`.
-
-**What this means for you:**
-
-- If your game only uses the standard Phaser API (Sprites, Text, Tilemaps, etc.), the new renderer should work transparently.
-- If you wrote **custom WebGL pipelines** in v3, they will need to be rewritten as render nodes. Use `RenderConfig#renderNodes` to register custom render nodes at boot.
-- If you accessed `WebGLRenderer` internals directly, be aware that many internal properties have been removed or restructured:
-  - `WebGLRenderer.textureIndexes` is removed. Use `glTextureUnits.unitIndices` instead.
-  - `WebGLRenderer#genericVertexBuffer` and `#genericVertexData` are removed (freeing ~16MB RAM/VRAM). `BatchHandler` render nodes now create their own WebGL data buffers.
-  - `WebGLAttribLocationWrapper` is removed.
-- Do not make direct WebGL `gl` calls in a Phaser v4 game. This can change the WebGL state without updating the internal `WebGLGlobalWrapper`, causing unpredictable behavior. If you need direct WebGL access, use an `Extern` game object, which resets state after it finishes.
-
----
-
-## 2. Canvas Renderer Deprecated
-
-The Canvas renderer is still available but should be considered deprecated. Canvas rendering does not support any of the WebGL techniques used in v4's advanced rendering features. As WebGL support is effectively baseline today, we recommend WebGL for all new projects.
-
-Canvas retains one advantage: 27 blend modes vs WebGL's 4 native modes (NORMAL, ADD, MULTIPLY, SCREEN). In v4, the new `Blend` filter can recreate all Canvas blend modes in WebGL, though it requires indirection through a `CaptureFrame`, `DynamicTexture`, or similar.
-
----
-
-## 3. FX and Masks are now Filters
-
-This is one of the most impactful changes for v3 users who relied on the FX or Mask systems.
-
-**What changed:**
-
-FX (pre and post) and Masks have been unified into a single **Filter** system. A Filter takes an input image and produces an output image, usually via a single shader. All filters are mutually compatible.
-
-**Key differences from v3:**
-
-- **No more preFX/postFX distinction.** Filters are divided into **internal** (affects just the object) and **external** (affects the object in its rendering context, usually the full screen) lists.
-- **No more object restrictions.** In v3, only certain objects supported FX. In v4, filters can be applied to **any game object or scene camera**, including `Extern` objects.
-- **`BitmapMask` removed.** Use the new `Mask` filter instead. `GeometryMask` remains available in Canvas only.
-
-**Removed derived FX and their replacements:**
-
-| v3 FX | v4 Replacement |
-|---|---|
-| `Bloom` | `Phaser.Actions.AddEffectBloom()` |
-| `Shine` | `Phaser.Actions.AddEffectShine()` |
-| `Circle` | `Phaser.Actions.AddMaskShape()` |
-| `Gradient` | `Gradient` game object |
-
-**ColorMatrix change:**
-
-The `ColorMatrix` filter shifted its color management methods onto a `colorMatrix` property:
+Most v3 game code (Scenes, Sprites, Arcade Physics, Tweens, input, tilemaps, audio) runs unchanged. The breaks are in rendering. The most common fixes:
 
 ```js
-// v3
-colorMatrix.sepia();
+const sprite = this.add.sprite(this.scale.width / 2, this.scale.height / 2, 'player');
 
-// v4
-colorMatrix.colorMatrix.sepia();
+//  Filters and lighting are WebGL only
+if (this.renderer.type === Phaser.WEBGL)
+{
+    //  v3: sprite.preFX.addGlow(0xffff00, 4);
+    sprite.enableFilters();
+    sprite.filters.internal.addGlow(0xffff00, 4);
+
+    //  v3: sprite.setPipeline('Light2D');
+    this.lights.enable();
+    sprite.setLighting(true);
+}
+
+//  v3: sprite.setTintFill(0xffffff);
+sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+
+//  v3: new Phaser.Geom.Point(10, 20);
+const p = new Phaser.Math.Vector2(10, 20);
+
+//  v3: Phaser.Math.PI2. v3's Phaser.Math.TAU was PI / 2.
+const fullTurn = Phaser.Math.TAU;           //  Math.PI * 2 in v4
+const quarterTurn = Phaser.Math.PI_OVER_2;
 ```
 
-**Mask migration:**
+## Errors and symptoms
 
-```js
-// v3 - BitmapMask
-const mask = new Phaser.Display.Masks.BitmapMask(scene, maskObject);
-sprite.setMask(mask);
+| You see | Cause | Fix |
+| --- | --- | --- |
+| `setPipeline is not a function`, `setPostPipeline is not a function`, `renderer.pipelines` is undefined | Pipelines are gone | `setLighting(true)` for Light2D; filters for post effects; render nodes for custom rendering |
+| `preFX is undefined`, `postFX is undefined`, `Cannot read properties of undefined (reading 'addGlow')` | FX are gone | `enableFilters()`, then `filters.internal` (was preFX) or `filters.external` (was postFX) |
+| `Cannot read properties of null (reading 'internal')` | `filters` is `null` until `enableFilters()`, and always in Canvas | Call `enableFilters()`, and guard for Canvas |
+| `BitmapMask is not a constructor`, `createBitmapMask is not a function` | BitmapMask is gone | The Mask filter: `filters.internal.addMask()` or `filters.external.addMask()` |
+| Warning `setMask: This method is not supported in WebGL. Create a Mask filter instead.` | `setMask` and GeometryMask are Canvas only | The Mask filter, or a Stencil |
+| Console error ``setTintFill(color)` is removed as of Phaser 4``, then `Cannot read properties of undefined` | `setTintFill` only logs, and returns `undefined` | `setTint(color).setTintMode(Phaser.TintModes.FILL)` |
+| `Geom.Point is not a constructor` | Point is gone | `Phaser.Math.Vector2` |
+| `NaN` positions or angles | `Phaser.Math.PI2` is `undefined` | `Phaser.Math.TAU` |
+| Rotations four times too far | v3 code used `Math.TAU` meaning PI / 2 | `Phaser.Math.PI_OVER_2` |
+| `this.add.mesh is not a function`, `this.add.plane`, `this.load.obj` | Mesh, Plane and the OBJ loader are gone | `this.add.mesh2d` (4.2) for 2D meshes |
+| `group.children.iterate is not a function`, `group.children.entries.forEach is not a function` | `Phaser.Structs.Set` is gone; `children` is a native `Set` | `group.getChildren()`, `group.children.forEach()`, `group.contains()` |
+| `No DOM Container set in game config` | A DOMElement needs a DOM container | Game config `parent: 'game'` and `dom: { createContainer: true }` |
+| A Render Texture or Dynamic Texture stays blank | Draw calls are queued | Call `rt.render()` after drawing |
+| Compressed textures appear upside down | v4 uses GL texture orientation | Re-export them with "flip Y" |
 
-// v4 - Mask filter
-sprite.filters.internal.addMask(maskObject);
-```
-
----
-
-## 4. Tint System
-
-The tint system has been overhauled with a new API and additional blend modes.
-
-**Removed:**
-- `tintFill` property
-- `setTintFill()` method
-
-**Replacement:**
-- Use the new `tintMode` property or `setTintMode()` method to control tint blending.
-- `Phaser.TintModes` enumerates the available modes: `MULTIPLY`, `FILL`, `ADD`, `SCREEN`, `OVERLAY`, `HARD_LIGHT`.
-
-**How to convert your code:**
-
-```js
-// v3
-sprite.setTintFill(0xff0000);
-
-// v4
-sprite.setTint(0xff0000).setTintMode(Phaser.TintModes.FILL);
-```
-
-**Other tint changes:**
-- `tint` and `setTint()` now purely affect color settings. In v3, calling these would silently deactivate fill mode.
-- FILL mode now treats partial alpha correctly.
-- BitmapText tinting now works correctly.
-
----
-
-## 5. Camera System
-
-The camera matrix system has been rewritten. If you only use standard camera properties (`scrollX`, `scrollY`, `zoom`, `rotation`), your code should work without changes. However, if you access camera matrices directly, you must update your code.
-
-**What changed:**
+## Rendering, FX and masks
 
 | v3 | v4 |
-|---|---|
-| `Camera#matrix` = position + rotation + zoom | `Camera#matrix` = rotation + zoom + scroll (no position) |
-| Scroll appended separately | Scroll is part of `Camera#matrix` |
-| No equivalent | `Camera#matrixExternal` = position only |
-| No equivalent | `Camera#matrixCombined` = `matrix` * `matrixExternal` |
+| --- | --- |
+| `Pipeline`, `PostFXPipeline`, `renderer.pipelines` | Render nodes. Register custom ones with the `render.renderNodes` game config. See [custom-rendering](../custom-rendering/SKILL.md) |
+| `obj.preFX.addX()` | `obj.enableFilters()`, then `obj.filters.internal.addX()` |
+| `obj.postFX.addX()`, `camera.postFX.addX()` | `obj.filters.external.addX()`; Cameras have `filters` without `enableFilters()` |
+| FX Bloom, Shine, Circle | `Phaser.Actions.AddEffectBloom`, `AddEffectShine`, `AddMaskShape` |
+| FX Gradient | The Gradient Game Object, `this.add.gradient()` |
+| `colorMatrixFX.sepia()` | `filter.colorMatrix.sepia()`: the presets moved to the `colorMatrix` property |
+| Glow `quality` 0.1 (a fraction) | `quality` 10 (an integer); `scale` is a new argument before `knockout` |
+| `new Phaser.Display.Masks.BitmapMask(scene, obj)`, `setMask(bitmapMask)` | `obj.filters.internal.addMask(maskObjectOrTextureKey)` |
+| `setMask(geometryMask)` in WebGL | The Mask filter, or Stencil (4.2). GeometryMask still works in Canvas |
+| `camera.setMask()` in WebGL | `camera.filters.internal.addMask()`. Camera `setMask` works only in Canvas |
+| Direct `gl` calls | Use an `Extern` Game Object; raw `gl` calls desync the renderer's state |
+| `WebGLRenderer.textureIndexes`, `genericVertexBuffer`, `genericVertexData`, `WebGLAttribLocationWrapper` | Removed. Texture units are `renderer.glTextureUnits.unitIndices` |
 
-**If you manipulated scroll factors manually:**
-
-```js
-// v3
-spriteMatrix.e -= camera.scrollX * src.scrollFactorX;
-
-// v4
-TransformMatrix.copyWithScrollFactorFrom(matrix, scrollX, scrollY, scrollFactorX, scrollFactorY);
-```
-
-**Other camera changes:**
-- `GetCalcMatrix()` now takes an additional `ignoreCameraPosition` parameter.
-- `GetCalcMatrixResults` now includes a `matrixExternal` property.
-
----
-
-## 6. Texture Coordinates and GL Orientation
-
-Phaser v3 used top-left orientation for textures, which caused mismatches internally (framebuffers drawn upside-down, then flipped). Phaser v4 uses GL orientation throughout, where Y=0 is at the bottom.
-
-**Action required:**
-- If you use **compressed textures**, they must be re-compressed with the Y axis starting at the bottom and increasing upwards. This is usually available as a "flip Y" option in your texture compression software.
-- Standard image textures (PNG, JPG, etc.) are handled automatically -- no action needed.
-- If you write **custom shaders**, note that texture coordinates now use GL conventions where Y=0 is at the bottom of the image.
-
----
-
-## 7. DynamicTexture and RenderTexture
-
-In v3, `DynamicTexture` allowed you to define batches and perform intricate drawing operations directly. In v4, many of these complex methods have been removed in favor of using the standard rendering system, which handles batching automatically.
-
-**Breaking change:** `DynamicTexture` and `RenderTexture` must now call `render()` to execute all buffered drawing commands. Previously, draw commands were executed immediately.
-
-**New capabilities:**
-- `DynamicTexture#preserve()` keeps the command buffer for reuse after rendering, allowing you to re-render commands that draw changing game objects.
-- `DynamicTexture#callback()` inserts a callback to run during command buffer execution.
-- `DynamicTexture#capture` renders game objects more accurately than `draw`, capturing the current camera view.
-- `RenderTexture.renderMode` property: `"render"` (draw like an Image), `"redraw"` (update texture during render loop without drawing), or `"all"` (both). The `"redraw"` mode enables updating textures mid-render-loop for same-frame shader outputs.
-- `TextureManager#addDynamicTexture` now has a `forceEven` parameter.
-
----
-
-## 8. Shader API
-
-The `Shader` game object has been significantly rewritten. Existing v3 shaders will need to be updated.
-
-**What changed:**
-- The construction signature now takes a config object (`ShaderQuadConfig`) instead of individual parameters.
-- Shadertoy-style uniforms (resolution, time, etc.) are no longer set automatically. Encode them into your configuration if needed.
-- Texture coordinates now use GL conventions (Y=0 at bottom).
-- New `Shader#setUniform(name, value)` method for setting program uniforms individually.
-- New `Shader#renderImmediate` method for rendering outside the regular render loop.
-
----
-
-## 9. GLSL Loading
-
-The way Phaser loads GLSL code has changed:
-
-- GLSL code is no longer classified as "fragment" or "vertex" when loaded. Under the new system it could be either, or both. You load shaders separately and combine them when creating a Shader.
-- Custom templates have been replaced with `#pragma` preprocessor directives, which are valid GLSL and compatible with automated syntax checkers. The pragmas are removed before compilation.
-
----
-
-## 10. Lighting
-
-Lighting has been simplified and enhanced.
-
-**How to convert your code:**
+A v3 mask was placed in world space. A v4 external mask uses the mask object's place on screen, as v3 did. An internal mask is placed in the object's own space, from (0, 0) to its width and height. The mask object doesn't need to be on the display list.
 
 ```js
-// v3 - Pipeline-based lighting
-sprite.setPipeline('Light2D');
+const { width, height } = this.scale;
+const sprite = this.add.sprite(width / 2, height / 2, 'player');
 
-// v4 - Simple method call
-sprite.setLighting(true);
+//  v3: sprite.setMask(shape.createGeometryMask());
+//  v4, WebGL. this.make.graphics() doesn't add the Graphics to the display list.
+const circle = this.make.graphics().fillCircle(width / 2, height / 2, 100);
+
+if (this.renderer.type === Phaser.WEBGL)
+{
+    sprite.enableFilters();
+    sprite.filters.external.addMask(circle);
+}
 ```
 
-**Other lighting changes:**
-- Lighting is available on many game objects: BitmapText, Blitter, Graphics, Shape, Image, Sprite, Particles, SpriteGPULayer, Stamp, Text, TileSprite, Video, TilemapLayer, and TilemapGPULayer.
-- Objects can now cast **self-shadows** using a shader that simulates shadows from surface features based on texture brightness. Configurable game-wide or per-object.
-- Lights now have a `z` value to set height explicitly, replacing the implicit height based on game resolution from v3.
-- Note: lighting changes the shader, which breaks render batches.
-- You can also use the `ImageLight` filter for image-based lighting, but it is separate from the core lighting system.
+See [filters-and-postfx](../filters-and-postfx/SKILL.md) for filters and [masks-and-stencils](../masks-and-stencils/SKILL.md) for masks.
 
----
+## Tint
 
-## 11. TileSprite
+| v3 | v4 |
+| --- | --- |
+| `setTintFill(color)` | `setTint(color).setTintMode(Phaser.TintModes.FILL)`. `setTintFill` logs an error and returns `undefined` |
+| `tintFill = true` | `tintMode = Phaser.TintModes.FILL`. `tintFill` no longer exists, so setting it does nothing |
+| `setTint()` turned fill mode off | `setTint()` only sets colors; the mode is separate |
+| Two modes | `MULTIPLY`, `FILL`, `ADD`, `SCREEN`, `OVERLAY`, `HARD_LIGHT`, `MULTIPLY_TWO`, `MULTIPLY_ADD`. See [game-object-components](../game-object-components/SKILL.md) |
 
-TileSprite has been internally rewritten to use a new shader that manually controls texture coordinate wrapping instead of relying on WebGL texture wrapping parameters.
+FILL now respects partial alpha, and BitmapText tints work.
 
-**What changed:**
-- `TileSprite` no longer supports texture cropping.
-- TileSprite now assigns default dimensions to each dimension separately.
+## Lighting
 
-**New capabilities:**
-- TileSprite now supports **texture frames** within atlases and spritesheets (v3 could only repeat the entire texture file).
-- New `tileRotation` property allows rotating the repeating texture.
-- Works correctly with compressed textures, non-power-of-two textures, and DynamicTextures (all had issues in v3).
+| v3 | v4 |
+| --- | --- |
+| `obj.setPipeline('Light2D')` | `obj.setLighting(true)`. `this.lights.enable()` is still needed |
+| Light height from the game size | `this.lights.addLight(x, y, radius, rgb, intensity, z)`; `z` defaults to `radius * 0.1` |
 
----
+Lighting changes the shader, so it breaks batches. Self-shadowing and cone lights are new. See [lighting](../lighting/SKILL.md).
 
-## 12. Graphics and Shape
+## Geometry, math and data
 
-- `Graphics` has a new `pathDetailThreshold` property (also available as a game config option) that skips vertices within a certain distance of one another, improving performance on complex curves in small areas.
-- `Grid` shape has renamed properties: it now uses **stroke** instead of **outline**, matching the conventions of other Shape objects. Grid also has new controls for rendering gutters between cells and whether to draw outlines on the outside of the grid or just between cells.
-- `Rectangle` now supports rounded corners.
-
----
-
-## 13. Geometry: Point Replaced by Vector2
-
-The `Geom.Point` class and all related functions have been removed. Use `Vector2` instead.
-
-**Quick reference for method replacements:**
-
-| v3 (`Point`) | v4 (`Vector2` / `Math`) |
-|---|---|
-| `Point.Ceil` | `Vector2.ceil` |
-| `Point.Floor` | `Vector2.floor` |
-| `Point.Clone` | `Vector2.clone` |
+| v3 | v4 |
+| --- | --- |
+| `Phaser.Geom.Point` | `Phaser.Math.Vector2`. Every `Geom` shape's `getPoint`, `getPoints`, `getRandomPoint` and helpers return `Vector2` |
+| `Point.Ceil`, `Floor`, `Clone`, `Equals` | `vec.ceil()`, `floor()`, `clone()`, `equals()` |
 | `Point.CopyFrom(src, dest)` | `dest.copy(src)` |
-| `Point.Equals` | `Vector2.equals` |
-| `Point.GetCentroid` | `Math.GetCentroid` |
-| `Point.GetMagnitude` | `Vector2.length` |
-| `Point.GetMagnitudeSq` | `Vector2.lengthSq` |
-| `Point.Invert` | `Vector2.invert` |
-| `Point.Negative` | `Vector2.negate` |
-| `Point.SetMagnitude` | `Vector2.setLength` |
-| `Point.Project` | `Vector2.project` |
-| `Point.ProjectUnit` | `Vector2.projectUnit` |
-| `Point.Interpolate` | `Math.LinearXY` |
-| `Point.GetRectangleFromPoints` | `Math.GetVec2Bounds` |
+| `Point.GetMagnitude`, `GetMagnitudeSq`, `SetMagnitude` | `vec.length()`, `lengthSq()`, `setLength()` |
+| `Point.Invert`, `Negative` | `vec.invert()` (swaps x and y), `negate()` |
+| `Point.Project`, `ProjectUnit` | `vec.project()`, `projectUnit()` |
+| `Point.Interpolate` | `Phaser.Math.LinearXY` |
+| `Point.GetCentroid` | `Phaser.Math.GetCentroid` |
+| `Point.GetRectangleFromPoints` | `Phaser.Math.GetVec2Bounds` |
+| `instanceof Phaser.Geom.Point` | `instanceof Phaser.Math.Vector2` |
+| `Phaser.Math.PI2` | `Phaser.Math.TAU` (`Math.PI * 2`) |
+| `Phaser.Math.TAU` (was `Math.PI / 2`) | `Phaser.Math.PI_OVER_2` |
+| `Phaser.Math.SinCosTableGenerator` | Removed |
+| `Phaser.Structs.Set` | Native `Set`. `iterate`, `iterateLocal`, `entries` (the array), `contains` and `getArray` are gone |
 
-**All geometry classes now return Vector2 instead of Point:**
+`Phaser.Structs.Map` still exists, with `contains` and `setAll`. `Group.children`, `physics.world.bodies` and `staticBodies` are native Sets.
 
-The following classes and their static helper functions (`getPoint`, `getPoints`, `getRandomPoint`, `CircumferencePoint`, `Random`, etc.) all return `Vector2` instances:
+## Cameras
 
-- `Geom.Circle`
-- `Geom.Ellipse`
-- `Geom.Line`
-- `Geom.Polygon`
-- `Geom.Rectangle`
-- `Geom.Triangle`
+Only code which reads Camera matrices needs changes. `scrollX`, `scrollY`, `zoom` and `rotation` work as before.
 
-If you have code that checks `instanceof Phaser.Geom.Point`, update it to check for `Phaser.Math.Vector2`.
+| v3 | v4 |
+| --- | --- |
+| `camera.matrix`: position, rotation, zoom | `camera.matrix`: rotation, zoom and scroll, no position |
+| | `camera.matrixExternal`: the position; `camera.matrixCombined`: both |
+| `spriteMatrix.e -= camera.scrollX * src.scrollFactorX` | `matrix.copyWithScrollFactorFrom(cameraMatrix, scrollX, scrollY, scrollFactorX, scrollFactorY)`, an instance method of `TransformMatrix` |
+| `GetCalcMatrix(src, camera, parentMatrix)` | Has a fourth argument, `ignoreCameraPosition`; the results have `matrixExternal` |
 
----
+Camera follow `lerp` is frame-rate independent since 4.3. See [cameras](../cameras/SKILL.md).
 
-## 14. Math Constants
+## Textures, Dynamic Textures and Shaders
 
-| v3 | v4 | Notes |
-|---|---|---|
-| `Math.TAU` (was PI / 2) | `Math.TAU` (now PI * 2) | **Value changed!** This is now the correct mathematical tau. |
-| `Math.PI2` | Removed | Use `Math.TAU` instead. |
-| No equivalent | `Math.PI_OVER_2` | New constant for PI / 2 (what v3's `TAU` incorrectly was). |
+| v3 | v4 |
+| --- | --- |
+| Top-left texture orientation | GL orientation: y = 0 is the bottom. Re-export compressed textures with Y flipped. Check custom shaders' texture coordinates |
+| Dynamic Texture draws immediately | Draws are queued until `render()` |
+| `beginDraw`, `batchDraw`, `batchDrawFrame`, `endDraw`, `drawFrame` | Removed. Use `draw()`, `stamp()`, `capture()`, then `render()` |
+| | New: `preserve()`, `callback()`, `capture()`, `clear(x, y, width, height)`, Render Texture `setRenderMode()` |
+| `textures.generate()`, `Create.GenerateTexture`, palettes | Removed. Draw with Graphics and `generateTexture()`, or use a Dynamic Texture |
+| `this.add.shader(key, x, y, w, h)` with Shadertoy uniforms | `this.add.shader(config, x, y, width, height, textures)` with a `ShaderQuadConfig`. Uniforms like time and resolution aren't set for you; use `setupUniforms` or `setUniform(name, value)` |
+| `Shader#setTextures` added to the list | It replaces the list |
+| `this.load.glsl(key, url, 'fragment')` | `this.load.glsl(key, url)`: no shader type. Load fragment and vertex code separately and combine them in the Shader config |
+| Custom shader templates | `#pragma` directives |
 
-**Action required:** If you used `Math.TAU` in v3 expecting PI / 2, replace it with `Math.PI_OVER_2`. If you used `Math.PI2`, replace it with `Math.TAU`.
+See [render-textures](../render-textures/SKILL.md) and [custom-rendering](../custom-rendering/SKILL.md).
 
----
+## Game Objects
 
-## 15. Data Structures
+| v3 | v4 |
+| --- | --- |
+| `Mesh`, `Plane`, `Geom.Mesh`, OBJ files | Removed. `Mesh2D` (4.2) draws textured 2D triangles: `this.add.mesh2d(x, y, texture, vertices, indices)` |
+| TileSprite repeated the whole texture | TileSprite uses atlas frames, and has `tileRotation`. It can't be cropped |
+| Grid `outlineFillColor`, `outlineFillAlpha`, `setOutlineStyle()` | `strokeColor`, `strokeAlpha`, `setStrokeStyle()`, as on other Shapes. `setStrokeOutside()` strokes the outer edge |
+| Rectangle Shape had square corners | `setRounded(radius)` |
+| DOMElement failed quietly with no container | Throws without `dom: { createContainer: true }` and a `parent` |
 
-**`Phaser.Struct.Set`** has been replaced with a native JavaScript `Set`. Methods like `iterateLocal` are gone. Use standard `Set` methods (`forEach`, `has`, `add`, `delete`, etc.).
+From 4.3, WebGL draws Graphics and Shapes with signed distance fields. Edges are smoother, and the joins of stroked paths come to a point, so shapes look different from v3. `render: { sdfShapes: false }` draws with triangles again, and a miter limit of 1 (`shape.setMiterLimit(1)`, `this.add.graphics({ miterLimit: 1 })`) cuts the joins off. See [graphics-and-shapes](../graphics-and-shapes/SKILL.md).
 
-**`Phaser.Struct.Map`** has been replaced with a native JavaScript `Map`. Methods like `contains` and `setAll` are gone. Use standard `Map` methods (`has`, `get`, `set`, `delete`, etc.).
+## Removed
 
----
+- Plugins: Camera3D, Layer3D, and the Facebook Plugin detection constants. The Spine 3 and Spine 4 plugins in this repo aren't updated; use Esoteric Software's official Phaser Spine plugin.
+- The `phaser-ie9.js` entry point, and the legacy polyfills.
+- `TransformMatrix#setQuad`'s `roundPixels` argument, and `BatchHandlerConfig#createOwnVertexBuffer`.
 
-## 16. Round Pixels
+## Config and defaults
 
-The `roundPixels` game config option now defaults to `false` (it was `true` in v3). The behavior has also been refined:
+- `roundPixels` defaults to `false` (it was `true` in v3), and only rounds objects which are unrotated and unscaled. Each object has `vertexRoundMode`. See [phaser4-core](../phaser4-core/SKILL.md).
+- The Canvas renderer is deprecated: it has none of the v4 rendering features. WebGL draws only the NORMAL, ADD, MULTIPLY, SCREEN and ERASE blend modes; the Blend filter brings the Canvas blend modes to WebGL.
+- Since 4.3, `type: Phaser.AUTO` falls back to Canvas if the WebGL Renderer can't be created. Guard WebGL-only code.
 
-- `roundPixels` only operates when objects are axis-aligned and unscaled, preventing flicker on transforming objects.
-- For per-object control, use the new `GameObject#vertexRoundMode` property:
-  - `"off"` -- Never round.
-  - `"safe"` -- Round only when the transform is position-only (no scale/rotation).
-  - `"safeAuto"` (default) -- Like `"safe"`, but only when the camera has `roundPixels` enabled.
-  - `"full"` -- Always round (can cause wobble on rotated sprites, PS1-style).
-  - `"fullAuto"` -- Like `"full"`, but only when the camera has `roundPixels` enabled.
-- The `TransformMatrix#setQuad` `roundPixels` parameter has been removed.
+## Changed since 4.0
 
----
+v3 code running on 4.3 also meets these changes from 4.1 to 4.3:
 
-## 17. Removed Game Objects
+- `import Phaser from 'phaser'` works from 4.1, as does `import * as Phaser from 'phaser'`.
+- `Layer` is a true Game Object (4.1). From 4.3, `layer instanceof Phaser.Structs.List` is `false`, but it still has the List methods.
+- The Loader waits before each retry, `maxRetries` defaults to 5 (it was 2), and each file uses the `baseURL` the Loader had when the file was added (4.3).
+- A Timeline completes once its Tweens finish. `TweenChain.remove(tween)` is now `removeTween(tween)` (4.3).
+- `dragend` gives the same `dragX` and `dragY` as `drag` (4.3).
+- Matter `restingThresh` defaults changed, and `gravityScale` works again (4.3).
+- In Canvas, `DynamicTexture.draw(entries, x, y)` offsets each object by `x` and `y`, as WebGL does (4.3).
+- `Display.Color.GetColor32` returns an unsigned integer (4.3).
 
-- **`Mesh` and `Plane`** have been removed. These were limited 3D implementations; proper 3D support is planned for the future.
+The full lists are in [v4-new-features](../v4-new-features/SKILL.md) and the change logs.
 
----
+## Checklist
 
-## 18. Removed Plugins and Entry Points
-
-The following have been completely removed:
-
-- **Camera3D Plugin**
-- **Layer3D Plugin**
-- **Facebook Plugin** detection constants
-- **`phaser-ie9.js`** entry point (IE9 is no longer supported)
-
----
-
-## 19. Removed Utilities and Polyfills
-
-**`Create.GenerateTexture`** and all Create Palettes / the `create` folder have been removed. `TextureManager.generate` is also removed as a result.
-
-**`Math.SinCosTableGenerator`** has been removed.
-
-**All legacy polyfills removed:**
-- `Array.forEach`
-- `Array.isArray`
-- `AudioContextMonkeyPatch`
-- `console`
-- `Math.trunc`
-- `performance.now`
-- `requestAnimationFrame`
-- `Uint32Array`
-
-Modern browsers provide all of these natively.
-
----
-
-## 20. Spine Plugins
-
-The Spine 3 and Spine 4 plugins bundled with Phaser are no longer updated. Use the official Phaser Spine plugin created by Esoteric Software instead.
-
----
-
-## 21. Miscellaneous Breaking Changes
-
-- **`Shader#setTextures()`** now replaces the texture array rather than adding to it. If you were calling it multiple times to build up textures, call it once with the full array.
-- **`DOMElement`** now throws an error if it has no container. Ensure your DOM elements have a parent container.
-- **`GameObject#enableLighting`** can now be set even if the scene light manager is not enabled. The manager must still be enabled for lights to render, but the flag itself is no longer gated.
-- **Gamepad `Button` class** now accepts an `isPressed` parameter to initialize state correctly across scene transitions.
-- **`BatchHandlerConfig#createOwnVertexBuffer`** type property has been removed.
-- **`WebGLRenderer#genericVertexBuffer`** and **`#genericVertexData`** have been removed (freeing ~16MB RAM/VRAM).
-
----
-
-## Migration Checklist
-
-Use this checklist to track your migration progress:
-
-- [ ] Update `npm install phaser@4` (or equivalent)
-- [ ] Replace any custom WebGL pipelines with render nodes
-- [ ] Replace `BitmapMask` usage with the `Mask` filter
-- [ ] Replace removed FX (`Bloom`, `Shine`, `Circle`, `Gradient`) with their Action/GameObject equivalents
-- [ ] Update `ColorMatrix` calls (methods moved to `.colorMatrix` property)
-- [ ] Replace any `setTintFill()` calls with `setTint().setTintMode(Phaser.TintModes.FILL)`
-- [ ] Replace `Geom.Point` usage with `Vector2`
-- [ ] Update `Math.TAU` usage (now equals PI * 2, not PI / 2)
-- [ ] Replace `Math.PI2` with `Math.TAU`
-- [ ] Replace `Phaser.Struct.Set` with native `Set`
-- [ ] Replace `Phaser.Struct.Map` with native `Map`
-- [ ] Add `render()` calls to `DynamicTexture` / `RenderTexture` usage
-- [ ] Re-compress any compressed textures for new Y-axis orientation
-- [ ] Update any direct `Camera#matrix` access to use the new matrix system
-- [ ] Update `Shader` game objects to use new `ShaderQuadConfig` constructor
-- [ ] Update GLSL loading code (no fragment/vertex classification, `#pragma` directives)
-- [ ] Replace `sprite.setPipeline('Light2D')` with `sprite.setLighting(true)`
-- [ ] Update light height code to use new `z` property
-- [ ] Remove any `TileSprite` texture cropping code
-- [ ] Update `Grid` shape code (`outline` properties renamed to `stroke`)
-- [ ] Remove any `Mesh` or `Plane` usage
-- [ ] Replace any Phaser-bundled Spine plugin usage with the official Esoteric Software plugin
-- [ ] Remove any reliance on `Create.GenerateTexture` or `TextureManager.generate`
-- [ ] Test `roundPixels` behavior (now defaults to `false`)
-- [ ] Remove any usage of removed polyfills, plugins, or entry points
-- [ ] Verify custom shader texture coordinates (Y=0 is now at bottom)
+1. Search for `preFX`, `postFX`, `setPipeline`, `setPostPipeline`, `pipelines`, `BitmapMask`, `createBitmapMask` and `setMask`. Replace them with filters, `setLighting` or the Mask filter, behind a WebGL guard.
+2. Search for `setTintFill` and `tintFill`.
+3. Search for `Geom.Point`, `PI2` and `TAU`.
+4. Search for `Structs.Set`, `children.entries`, `children.iterate` and `.contains(` on Sets.
+5. Search for `Mesh`, `Plane`, `load.obj`, `textures.generate` and `GenerateTexture`.
+6. Add `render()` after Dynamic Texture and Render Texture drawing.
+7. Rewrite custom Shaders and pipelines. See [custom-rendering](../custom-rendering/SKILL.md).
+8. Check `roundPixels` and pixel art settings, and re-export compressed textures.
+9. Test in Canvas too if the config uses `Phaser.AUTO`.
