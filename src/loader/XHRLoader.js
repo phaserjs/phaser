@@ -11,13 +11,16 @@ var MergeXHRSettings = require('./MergeXHRSettings');
  * and starts the download of it. It uses the File's own XHRSettings and merges them
  * with the global XHRSettings object to set the xhr values before download.
  *
+ * If the XHRSettings have a `signal`, aborting it aborts the request, and the File fails.
+ * If the signal has already been aborted, the request isn't sent.
+ *
  * @function Phaser.Loader.XHRLoader
  * @since 3.0.0
  *
  * @param {Phaser.Loader.File} file - The File to download.
  * @param {Phaser.Types.Loader.XHRSettingsObject} globalXHRSettings - The global XHRSettings object.
  *
- * @return {XMLHttpRequest} The XHR object. For base64 files, `file.onBase64Load` is called directly and this function returns `undefined`.
+ * @return {XMLHttpRequest} The XHR object. For base64 files, `file.onBase64Load` is called directly and this function returns `undefined`. It also returns `undefined` if the `signal` has already been aborted.
  */
 var XHRLoader = function (file, globalXHRSettings)
 {
@@ -46,6 +49,15 @@ var XHRLoader = function (file, globalXHRSettings)
         }
 
         file.onBase64Load(fakeXHR);
+
+        return;
+    }
+
+    var signal = config.signal;
+
+    if (signal && signal.aborted)
+    {
+        file.onAbort();
 
         return;
     }
@@ -91,9 +103,26 @@ var XHRLoader = function (file, globalXHRSettings)
     xhr.onerror = file.onError.bind(file, xhr);
     xhr.onprogress = file.onProgress.bind(file);
     xhr.ontimeout = file.onError.bind(file, xhr);
+    xhr.onabort = file.onAbort.bind(file, xhr);
 
     //  This is the only standard method, the ones above are browser additions (maybe not universal?)
     // xhr.onreadystatechange
+
+    if (signal)
+    {
+        var onSignalAbort = function ()
+        {
+            xhr.abort();
+        };
+
+        signal.addEventListener('abort', onSignalAbort);
+
+        //  Fired once the request has finished, whether it loaded, failed or was aborted
+        xhr.onloadend = function ()
+        {
+            signal.removeEventListener('abort', onSignalAbort);
+        };
+    }
 
     xhr.send();
 

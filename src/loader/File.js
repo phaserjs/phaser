@@ -468,6 +468,24 @@ var File = new Class({
     },
 
     /**
+     * Called if the request for this file is aborted, such as by aborting the `signal` given
+     * in its XHR Settings. The file fails without being retried, and the Loader emits the
+     * `FILE_LOAD_ERROR` event for it, then moves on to the next file.
+     *
+     * @method Phaser.Loader.File#onAbort
+     * @since 4.3.0
+     *
+     * @param {XMLHttpRequest} [xhr] - The XMLHttpRequest that was aborted. It's `undefined` if the signal was aborted before the request was sent.
+     * @param {ProgressEvent} [event] - The DOM ProgressEvent of the abort.
+     */
+    onAbort: function (xhr, event)
+    {
+        this.resetXHR();
+
+        this.loader.nextFile(this, false, event);
+    },
+
+    /**
      * Called during the file load progress. Is sent a DOM ProgressEvent.
      *
      * @method Phaser.Loader.File#onProgress

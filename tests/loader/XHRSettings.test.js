@@ -177,11 +177,17 @@ describe('Phaser.Loader.XHRSettings', function ()
                 'password',
                 'requestedWith',
                 'responseType',
+                'signal',
                 'timeout',
                 'user',
                 'withCredentials'
             ].sort();
             expect(keys).toEqual(expected);
+        });
+
+        it('should have no signal by default', function ()
+        {
+            expect(XHRSettings().signal).toBeUndefined();
         });
     });
 

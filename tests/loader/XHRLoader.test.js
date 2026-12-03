@@ -19,7 +19,9 @@ describe('Phaser.Loader.XHRLoader', function ()
             onload: null,
             onerror: null,
             onprogress: null,
-            ontimeout: null
+            ontimeout: null,
+            onabort: null,
+            onloadend: null
         };
     }
 
@@ -45,6 +47,7 @@ describe('Phaser.Loader.XHRLoader', function ()
             onLoad: vi.fn(),
             onError: vi.fn(),
             onProgress: vi.fn(),
+            onAbort: vi.fn(),
             onBase64Load: vi.fn()
         };
 
@@ -83,7 +86,9 @@ describe('Phaser.Loader.XHRLoader', function ()
             path: '',
             baseURL: '',
             maxRetries: 2,
-            xhr: globalSettings
+            xhr: globalSettings,
+            nextFile: vi.fn(),
+            emit: vi.fn()
         };
         var fileConfig = {
             type: 'image',
@@ -619,6 +624,158 @@ describe('Phaser.Loader.XHRLoader', function ()
 
             var fakeXHR = file.onBase64Load.mock.calls[0][0];
             expect(fakeXHR).not.toHaveProperty('response');
+        });
+    });
+
+    describe('abort signal', function ()
+    {
+        //  A mock XHR which fires the abort and loadend events, as a browser does,
+        //  if it's aborted after being sent.
+        function makeAbortableXHR ()
+        {
+            var xhr = makeMockXHR();
+
+            xhr.sent = false;
+
+            xhr.send = vi.fn(function ()
+            {
+                xhr.sent = true;
+            });
+
+            xhr.abort = vi.fn(function ()
+            {
+                if (xhr.sent)
+                {
+                    xhr.sent = false;
+
+                    var event = { type: 'abort' };
+
+                    if (xhr.onabort) { xhr.onabort(event); }
+                    if (xhr.onloadend) { xhr.onloadend(event); }
+                }
+            });
+
+            return xhr;
+        }
+
+        beforeEach(function ()
+        {
+            mockXHR = makeAbortableXHR();
+            MockXMLHttpRequest = vi.fn(function () { return mockXHR; });
+            vi.stubGlobal('XMLHttpRequest', MockXMLHttpRequest);
+        });
+
+        it('should abort the request when the signal is aborted', function ()
+        {
+            var controller = new AbortController();
+            var file = makeFile();
+
+            file.xhrSettings.signal = controller.signal;
+
+            XHRLoader(file, makeGlobalXHRSettings());
+
+            expect(mockXHR.send).toHaveBeenCalledOnce();
+            expect(file.onAbort).not.toHaveBeenCalled();
+
+            controller.abort();
+
+            expect(mockXHR.abort).toHaveBeenCalledOnce();
+            expect(file.onAbort).toHaveBeenCalledOnce();
+            expect(file.onAbort.mock.calls[0][0]).toBe(mockXHR);
+        });
+
+        it('should use a signal from the global XHR settings', function ()
+        {
+            var controller = new AbortController();
+            var file = makeFile();
+            var globalSettings = makeGlobalXHRSettings();
+
+            globalSettings.signal = controller.signal;
+
+            XHRLoader(file, globalSettings);
+
+            controller.abort();
+
+            expect(file.onAbort).toHaveBeenCalledOnce();
+        });
+
+        it('should not send the request if the signal has already been aborted', function ()
+        {
+            var controller = new AbortController();
+            var file = makeFile();
+
+            controller.abort();
+
+            file.xhrSettings.signal = controller.signal;
+
+            var result = XHRLoader(file, makeGlobalXHRSettings());
+
+            expect(result).toBeUndefined();
+            expect(MockXMLHttpRequest).not.toHaveBeenCalled();
+            expect(file.onAbort).toHaveBeenCalledOnce();
+        });
+
+        it('should stop listening to the signal once the request has finished', function ()
+        {
+            var controller = new AbortController();
+            var file = makeFile();
+
+            file.xhrSettings.signal = controller.signal;
+
+            XHRLoader(file, makeGlobalXHRSettings());
+
+            //  The request loads
+            mockXHR.sent = false;
+            mockXHR.onloadend({ type: 'loadend' });
+
+            controller.abort();
+
+            expect(mockXHR.abort).not.toHaveBeenCalled();
+            expect(file.onAbort).not.toHaveBeenCalled();
+        });
+
+        it('should not change a request without a signal', function ()
+        {
+            var file = makeFile();
+
+            XHRLoader(file, makeGlobalXHRSettings());
+
+            expect(mockXHR.send).toHaveBeenCalledOnce();
+            expect(mockXHR.onloadend).toBeNull();
+        });
+
+        it('should fail a File without retrying it when its signal is aborted', function ()
+        {
+            var controller = new AbortController();
+            var file = makeActualFile(makeGlobalXHRSettings(), { signal: controller.signal });
+            var loader = file.loader;
+
+            expect(file.retryAttempts).toBe(2);
+
+            file.load();
+
+            controller.abort();
+
+            expect(loader.nextFile).toHaveBeenCalledOnce();
+            expect(loader.nextFile.mock.calls[0][0]).toBe(file);
+            expect(loader.nextFile.mock.calls[0][1]).toBe(false);
+            expect(loader.emit).not.toHaveBeenCalled();
+            expect(file.retryAttempts).toBe(2);
+        });
+
+        it('should fail a File without sending it when its signal has already been aborted', function ()
+        {
+            var controller = new AbortController();
+
+            controller.abort();
+
+            var file = makeActualFile(makeGlobalXHRSettings(), { signal: controller.signal });
+
+            file.load();
+
+            expect(MockXMLHttpRequest).not.toHaveBeenCalled();
+            expect(file.loader.nextFile).toHaveBeenCalledOnce();
+            expect(file.loader.nextFile.mock.calls[0][1]).toBe(false);
         });
     });
 });

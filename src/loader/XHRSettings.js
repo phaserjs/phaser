@@ -64,7 +64,10 @@ var XHRSettings = function (responseType, async, user, password, timeout, withCr
         overrideMimeType: undefined,
 
         //  withCredentials
-        withCredentials: withCredentials
+        withCredentials: withCredentials,
+
+        //  An AbortSignal which aborts the request
+        signal: undefined
 
     };
 };

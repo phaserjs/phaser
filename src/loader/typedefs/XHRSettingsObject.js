@@ -14,4 +14,5 @@
  * @property {(string|undefined)} [overrideMimeType] - Provide a custom mime-type to use instead of the default.
  * @property {boolean} [withCredentials=false] - The withCredentials property indicates whether cross-site Access-Control requests should be made using credentials such as cookies, authorization headers or TLS client certificates. Setting withCredentials has no effect on same-site requests.
  * @property {number} [maxRetries=5] - The number of times to retry the file load if it fails.
+ * @property {AbortSignal} [signal] - An AbortSignal, such as the `signal` of an `AbortController`. Aborting it aborts the request, and the file fails without being retried. Only files loaded with XHR use it, so it has no effect on audio loaded as HTML5 Audio, video, or images loaded when `imageLoadType` is `HTMLImageElement`.
  */
