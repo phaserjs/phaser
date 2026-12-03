@@ -44,6 +44,7 @@
  * @property {(number|Phaser.Types.GameObjects.World3D.ParticleRange3D)} [rotation=0] - The angle a particle is born turned to, in radians.
  * @property {(number|Phaser.Types.GameObjects.World3D.ParticleRange3D)} [spin=0] - How fast a particle spins, in radians a second.
  * @property {(string|Phaser.BlendModes|number)} [blendMode] - The blend mode the particles are drawn with. The default is `NORMAL`.
+ * @property {number} [glow=0] - How much the particles glow, from 0 to 1, when the world has a glow. See `World3D.setGlow`.
  * @property {boolean} [visible=true] - Are the particles drawn?
  * @property {boolean} [active=true] - Does time pass for the emitter?
  * @property {string} [name] - A name for the emitter.

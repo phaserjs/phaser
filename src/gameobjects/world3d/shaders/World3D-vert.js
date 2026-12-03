@@ -11,6 +11,13 @@
 //  its size and origin in the second, and the part of it which its frame
 //  covers, once trimmed, in the third.
 //
+//  The first byte of the flags of an instance holds three bits: it isn't lit,
+//  its texture repeats, and the GPU does the repeating. The second is how
+//  much it glows, and the fourth how much it reflects.
+//
+//  The tangent is the way the texture runs across the surface, for a normal
+//  map. Its fourth value is -1 where the texture is mirrored.
+//
 //  `uShadowMatrix` takes a position in the world to its place in the shadow
 //  map. The position is moved along the normal first, by `uShadowOffset`, so a
 //  surface doesn't shadow itself.
@@ -28,6 +35,7 @@ module.exports = [
     'attribute vec3 inNormal;',
     'attribute vec2 inTexCoord;',
     'attribute vec4 inColor;',
+    'attribute vec4 inTangent;',
     'attribute vec4 inRow0;',
     'attribute vec4 inRow1;',
     'attribute vec4 inRow2;',
@@ -37,7 +45,8 @@ module.exports = [
     'attribute vec4 inFlags;',
     'varying vec3 outWorldPosition;',
     'varying vec3 outNormal;',
-    'varying vec2 outTexCoord;',
+    'varying vec3 outTangent;',
+    'varying vec4 outTexCoord;',
     'varying vec4 outFrame;',
     'varying vec4 outTint;',
     'varying vec4 outFlags;',
@@ -46,6 +55,7 @@ module.exports = [
     '{',
     '    vec3 worldPosition;',
     '    vec3 normal;',
+    '    vec3 tangent;',
     '    if (uBillboard > 0.5)',
     '    {',
     '        vec2 point = inRow2.xy + inTexCoord * inRow2.zw;',
@@ -55,6 +65,7 @@ module.exports = [
     '        corner = vec2(corner.x * c - corner.y * s, corner.x * s + corner.y * c);',
     '        worldPosition = inRow0.xyz + uBillboardRight * corner.x + uBillboardUp * corner.y;',
     '        normal = uCameraPosition - inRow0.xyz;',
+    '        tangent = uBillboardRight;',
     '    }',
     '    else',
     '    {',
@@ -63,13 +74,19 @@ module.exports = [
     '        vec3 scaleSquared = inRow0.xyz * inRow0.xyz + inRow1.xyz * inRow1.xyz + inRow2.xyz * inRow2.xyz;',
     '        vec3 scaled = inNormal / max(scaleSquared, vec3(0.0000001));',
     '        normal = vec3(dot(inRow0.xyz, scaled), dot(inRow1.xyz, scaled), dot(inRow2.xyz, scaled));',
+    '        tangent = vec3(dot(inRow0.xyz, inTangent.xyz), dot(inRow1.xyz, inTangent.xyz), dot(inRow2.xyz, inTangent.xyz));',
     '    }',
     '    outWorldPosition = worldPosition;',
     '    outNormal = normal;',
-    '    outTexCoord = inTexCoord * inRepeatScroll.xy + inRepeatScroll.zw;',
+    '    outTangent = tangent;',
+    '    outTexCoord = vec4(inTexCoord * inRepeatScroll.xy + inRepeatScroll.zw, inFlags.y, inTangent.w);',
     '    outFrame = inFrame;',
     '    outTint = vec4(inTint.rgb * inTint.a, inTint.a) * vec4(inColor.rgb * inColor.a, inColor.a);',
-    '    outFlags = inFlags;',
+    '    float bits = floor(inFlags.x * 255.0 + 0.5);',
+    '    float wraps = floor(bits * 0.25);',
+    '    bits -= wraps * 4.0;',
+    '    float tiles = floor(bits * 0.5);',
+    '    outFlags = vec4(bits - tiles * 2.0, tiles, wraps, inFlags.w);',
     '    outShadowCoord = (uShadowMatrix * vec4(worldPosition + normal * (uShadowOffset / max(length(normal), 0.0001)), 1.0)).xyz;',
     '    gl_Position = uViewProjection * vec4(worldPosition, 1.0);',
     '}'

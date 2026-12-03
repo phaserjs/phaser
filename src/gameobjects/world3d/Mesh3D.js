@@ -6,6 +6,70 @@
 
 var BlendModes = require('../../renderer/BlendModes');
 var Class = require('../../utils/Class');
+var Vector3 = require('../../math/Vector3');
+
+//  What a mesh with no children holds in its `children` property. It is shared, and can't be added to.
+var NO_CHILDREN = Object.freeze([]);
+
+//  The matrix of a mesh which has no parent and no children, which is worked out when it's asked for, and not kept.
+var TEMP_MATRIX = new Float64Array(12);
+
+//  The inverse of the top left of a matrix.
+var TEMP_INVERSE = new Float64Array(9);
+
+var TEMP_POINT = new Vector3();
+
+/**
+ * Inverts the rotation and scale of a matrix: its first three columns, each
+ * multiplied by a size.
+ *
+ * @ignore
+ *
+ * @param {Float64Array} m - The matrix, as three rows of four.
+ * @param {number} w - What the first column is multiplied by.
+ * @param {number} h - What the second column is multiplied by.
+ * @param {number} d - What the third column is multiplied by.
+ * @param {Float64Array} out - The nine values of the inverse, in rows.
+ *
+ * @return {boolean} `false` if it can't be inverted, as when a scale is 0.
+ */
+var Invert = function (m, w, h, d, out)
+{
+    var a00 = m[0] * w;
+    var a01 = m[1] * h;
+    var a02 = m[2] * d;
+    var a10 = m[4] * w;
+    var a11 = m[5] * h;
+    var a12 = m[6] * d;
+    var a20 = m[8] * w;
+    var a21 = m[9] * h;
+    var a22 = m[10] * d;
+
+    var c0 = a11 * a22 - a12 * a21;
+    var c1 = a12 * a20 - a10 * a22;
+    var c2 = a10 * a21 - a11 * a20;
+
+    var det = a00 * c0 + a01 * c1 + a02 * c2;
+
+    if (det === 0 || isNaN(det))
+    {
+        return false;
+    }
+
+    det = 1 / det;
+
+    out[0] = c0 * det;
+    out[1] = (a02 * a21 - a01 * a22) * det;
+    out[2] = (a01 * a12 - a02 * a11) * det;
+    out[3] = c1 * det;
+    out[4] = (a00 * a22 - a02 * a20) * det;
+    out[5] = (a02 * a10 - a00 * a12) * det;
+    out[6] = c2 * det;
+    out[7] = (a01 * a20 - a00 * a21) * det;
+    out[8] = (a00 * a11 - a01 * a10) * det;
+
+    return true;
+};
 
 /**
  * @classdesc
@@ -22,6 +86,14 @@ var Class = require('../../utils/Class');
  * Meshes which share a geometry and a texture are drawn together in one draw
  * call, however many there are, and a mesh which doesn't change costs nothing
  * to draw again. To keep that speed, use frames of one texture atlas where you can.
+ *
+ * A mesh can be the parent of other meshes: give it children with `add`, and
+ * they move, turn and scale with it, as the turret of a tank does with its
+ * hull, and the barrel with the turret. The position, rotation and scale of
+ * a child are then measured from its parent. A mesh with no geometry, from
+ * `World3D.addContainer`, draws nothing, and is there to hold children.
+ * `getWorldPosition`, `getWorldPoint` and `getBounds` say where a mesh is in
+ * the world, whatever it is a child of.
  *
  * To move a mesh with a physics library, such as Crashcat, step the library
  * yourself, then give each mesh the position and quaternion of its body with
@@ -239,6 +311,59 @@ var Mesh3D = new Class({
          */
         this.sortDepth = 0;
 
+        /**
+         * The mesh this mesh is a child of, if any. It moves, turns and scales with its parent.
+         *
+         * Set it with the `add` method of the parent.
+         *
+         * @name Phaser.GameObjects.Mesh3D#parent
+         * @type {?Phaser.GameObjects.Mesh3D}
+         * @readonly
+         * @default null
+         * @since 4.3.0
+         */
+        this.parent = null;
+
+        /**
+         * The children of this mesh. Don't change this array: use `add` and `remove`.
+         *
+         * @name Phaser.GameObjects.Mesh3D#children
+         * @type {Phaser.GameObjects.Mesh3D[]}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.children = NO_CHILDREN;
+
+        /**
+         * How much this mesh glows, when its world has a glow. See `setGlow`.
+         *
+         * @name Phaser.GameObjects.Mesh3D#glow
+         * @type {number}
+         * @readonly
+         * @default 0
+         * @since 4.3.0
+         */
+        this.glow = 0;
+
+        /**
+         * Is this mesh a decal, drawn on top of the surface it lies on? See `World3D.addDecal`.
+         *
+         * @name Phaser.GameObjects.Mesh3D#decal
+         * @type {boolean}
+         * @readonly
+         * @default false
+         * @since 4.3.0
+         */
+        this.decal = false;
+
+        //  The matrix which takes this mesh to the world, as three rows of four,
+        //  without its size. It is only kept by a mesh with a parent or children.
+        this._matrix = null;
+        this._matrixDirty = true;
+
+        //  The cell of the culling grid this mesh was last put in.
+        this._cell = '';
+
         //  The transform. These are read and set through the properties below.
 
         this._x = x;
@@ -314,6 +439,659 @@ var Mesh3D = new Class({
     },
 
     /**
+     * Marks this mesh as moved, and so each of its children too.
+     *
+     * @method Phaser.GameObjects.Mesh3D#setMoved
+     * @private
+     * @since 4.3.0
+     */
+    setMoved: function ()
+    {
+        this._matrixDirty = true;
+
+        this.setDirty();
+
+        var children = this.children;
+
+        for (var i = 0; i < children.length; i++)
+        {
+            children[i].setMoved();
+        }
+    },
+
+    /**
+     * Gets the matrix which takes this mesh to the world, as three rows of
+     * four values: its position, rotation and scale, and those of its parents,
+     * but not its size.
+     *
+     * The matrix belongs to the mesh, or is shared, so read it and don't keep it.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getWorldMatrix
+     * @private
+     * @since 4.3.0
+     *
+     * @return {Float64Array} The matrix.
+     */
+    getWorldMatrix: function ()
+    {
+        var parent = this.parent;
+        var m = TEMP_MATRIX;
+
+        if (parent || this.children.length > 0)
+        {
+            m = this._matrix;
+
+            if (!m)
+            {
+                m = new Float64Array(12);
+
+                this._matrix = m;
+                this._matrixDirty = true;
+            }
+
+            if (!this._matrixDirty)
+            {
+                return m;
+            }
+
+            this._matrixDirty = false;
+        }
+
+        var x = this._qx;
+        var y = this._qy;
+        var z = this._qz;
+        var w = this._qw;
+
+        var x2 = x + x;
+        var y2 = y + y;
+        var z2 = z + z;
+
+        var xx = x * x2;
+        var xy = x * y2;
+        var xz = x * z2;
+        var yy = y * y2;
+        var yz = y * z2;
+        var zz = z * z2;
+        var wx = w * x2;
+        var wy = w * y2;
+        var wz = w * z2;
+
+        var sx = this._scaleX;
+        var sy = this._scaleY;
+        var sz = this._scaleZ;
+
+        m[0] = (1 - (yy + zz)) * sx;
+        m[1] = (xy - wz) * sy;
+        m[2] = (xz + wy) * sz;
+        m[3] = this._x;
+
+        m[4] = (xy + wz) * sx;
+        m[5] = (1 - (xx + zz)) * sy;
+        m[6] = (yz - wx) * sz;
+        m[7] = this._y;
+
+        m[8] = (xz - wy) * sx;
+        m[9] = (yz + wx) * sy;
+        m[10] = (1 - (xx + yy)) * sz;
+        m[11] = this._z;
+
+        if (parent)
+        {
+            var p = parent.getWorldMatrix();
+
+            for (var i = 0; i < 4; i++)
+            {
+                var a = m[i];
+                var b = m[4 + i];
+                var c = m[8 + i];
+
+                m[i] = p[0] * a + p[1] * b + p[2] * c;
+                m[4 + i] = p[4] * a + p[5] * b + p[6] * c;
+                m[8 + i] = p[8] * a + p[9] * b + p[10] * c;
+            }
+
+            m[3] += p[3];
+            m[7] += p[7];
+            m[11] += p[11];
+        }
+
+        return m;
+    },
+
+    /**
+     * Is this mesh seen? It is if it is visible, and each of its parents is.
+     *
+     * @method Phaser.GameObjects.Mesh3D#isShown
+     * @since 4.3.0
+     *
+     * @return {boolean} `true` if this mesh, and each of its parents, is visible.
+     */
+    isShown: function ()
+    {
+        if (!this._visible)
+        {
+            return false;
+        }
+
+        var mesh = this.parent;
+
+        while (mesh)
+        {
+            if (!mesh._visible)
+            {
+                return false;
+            }
+
+            mesh = mesh.parent;
+        }
+
+        return true;
+    },
+
+    /**
+     * Makes a mesh, or each of an array of them, a child of this mesh.
+     *
+     * A child moves, turns and scales with its parent, and is hidden when its
+     * parent is. Its position, rotation and scale are then measured from the
+     * parent: a child at 0, 1, 0 sits 1 unit above the middle of its parent,
+     * along the y axis of the parent, wherever that points. The size of the
+     * parent, from `setSize` or an `add` method of the world, doesn't change its
+     * children. Its scale does.
+     *
+     * A child can have children of its own, to any depth. A mesh has one
+     * parent: adding it to another takes it from the first. Destroying a
+     * parent destroys its children.
+     *
+     * A child keeps its own place in the batches of the world, so 1,000 tanks
+     * of five parts each are still five draw calls.
+     *
+     * @method Phaser.GameObjects.Mesh3D#add
+     * @since 4.3.0
+     *
+     * @param {(Phaser.GameObjects.Mesh3D|Phaser.GameObjects.Mesh3D[])} child - The mesh, or meshes, to add. Each must be in the same world as this mesh.
+     *
+     * @return {this} This mesh.
+     */
+    add: function (child)
+    {
+        if (Array.isArray(child))
+        {
+            for (var i = 0; i < child.length; i++)
+            {
+                this.add(child[i]);
+            }
+
+            return this;
+        }
+
+        if (!child || child === this || !this.world || child.world !== this.world || child.parent === this || child === this.world.sky)
+        {
+            return this;
+        }
+
+        //  A mesh can't be the child of one of its own children.
+        var mesh = this.parent;
+
+        while (mesh)
+        {
+            if (mesh === child)
+            {
+                return this;
+            }
+
+            mesh = mesh.parent;
+        }
+
+        if (child.parent)
+        {
+            child.parent.remove(child);
+        }
+
+        if (this.children === NO_CHILDREN)
+        {
+            this.children = [];
+        }
+
+        this.children.push(child);
+
+        child.parent = this;
+
+        child.setMoved();
+
+        return this;
+    },
+
+    /**
+     * Takes a child from this mesh. The child stays in the world, with no
+     * parent, so its position, rotation and scale are then measured from the world.
+     *
+     * To keep it where it is, read its `getWorldPosition` first, and set its position to that after.
+     *
+     * @method Phaser.GameObjects.Mesh3D#remove
+     * @since 4.3.0
+     *
+     * @param {Phaser.GameObjects.Mesh3D} child - The child to take from this mesh.
+     *
+     * @return {this} This mesh.
+     */
+    remove: function (child)
+    {
+        var index = this.children.indexOf(child);
+
+        if (index !== -1)
+        {
+            this.children.splice(index, 1);
+
+            if (this.children.length === 0)
+            {
+                this.children = NO_CHILDREN;
+            }
+
+            child.parent = null;
+
+            child.setMoved();
+        }
+
+        return this;
+    },
+
+    /**
+     * Gets the position of this mesh in the world, which isn't its `x`, `y` and `z` if it has a parent.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getWorldPosition
+     * @since 4.3.0
+     *
+     * @param {Phaser.Math.Vector3} [out] - A Vector3, or any object, to hold the result. If not given, a Vector3 is created.
+     *
+     * @return {Phaser.Math.Vector3} The position of this mesh in the world.
+     */
+    getWorldPosition: function (out)
+    {
+        return this.getWorldPoint(0, 0, 0, out);
+    },
+
+    /**
+     * Takes a point from the space of this mesh to the world: where a child at that position would be.
+     *
+     * Use it to find the end of a barrel, the tip of a wing, or a seat in a car.
+     * The size of the mesh isn't part of its space, so the end of a barrel
+     * which is 3 long, with its middle at the mesh, is at 0, 0, -1.5.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getWorldPoint
+     * @since 4.3.0
+     *
+     * @param {number} x - The x position of the point, in the space of this mesh.
+     * @param {number} y - The y position of the point, in the space of this mesh.
+     * @param {number} z - The z position of the point, in the space of this mesh.
+     * @param {Phaser.Math.Vector3} [out] - A Vector3, or any object, to hold the result. If not given, a Vector3 is created.
+     *
+     * @return {Phaser.Math.Vector3} The point, in the world.
+     */
+    getWorldPoint: function (x, y, z, out)
+    {
+        if (out === undefined) { out = new Vector3(); }
+
+        var m = this.getWorldMatrix();
+
+        out.x = m[0] * x + m[1] * y + m[2] * z + m[3];
+        out.y = m[4] * x + m[5] * y + m[6] * z + m[7];
+        out.z = m[8] * x + m[9] * y + m[10] * z + m[11];
+
+        return out;
+    },
+
+    /**
+     * Takes a point from the world to the space of this mesh: the position a
+     * child of this mesh would need, to be at that point. See `getWorldPoint`.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getLocalPoint
+     * @since 4.3.0
+     *
+     * @param {number} x - The x position of the point, in the world.
+     * @param {number} y - The y position of the point, in the world.
+     * @param {number} z - The z position of the point, in the world.
+     * @param {Phaser.Math.Vector3} [out] - A Vector3, or any object, to hold the result. If not given, a Vector3 is created.
+     *
+     * @return {Phaser.Math.Vector3} The point, in the space of this mesh.
+     */
+    getLocalPoint: function (x, y, z, out)
+    {
+        if (out === undefined) { out = new Vector3(); }
+
+        var m = this.getWorldMatrix();
+        var inverse = TEMP_INVERSE;
+
+        x -= m[3];
+        y -= m[7];
+        z -= m[11];
+
+        if (Invert(m, 1, 1, 1, inverse))
+        {
+            out.x = inverse[0] * x + inverse[1] * y + inverse[2] * z;
+            out.y = inverse[3] * x + inverse[4] * y + inverse[5] * z;
+            out.z = inverse[6] * x + inverse[7] * y + inverse[8] * z;
+        }
+        else
+        {
+            out.x = 0;
+            out.y = 0;
+            out.z = 0;
+        }
+
+        return out;
+    },
+
+    /**
+     * Gets the direction this mesh faces in the world, with a length of 1.
+     *
+     * A mesh faces along its own z axis, towards the negative, as the camera
+     * does. So a mesh with no rotation faces 0, 0, -1, and `lookAt` turns this
+     * direction towards a point.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getForward
+     * @since 4.3.0
+     *
+     * @param {Phaser.Math.Vector3} [out] - A Vector3, or any object, to hold the result. If not given, a Vector3 is created.
+     *
+     * @return {Phaser.Math.Vector3} The direction this mesh faces.
+     */
+    getForward: function (out)
+    {
+        if (out === undefined) { out = new Vector3(); }
+
+        var m = this.getWorldMatrix();
+
+        var x = -m[2];
+        var y = -m[6];
+        var z = -m[10];
+
+        var length = Math.sqrt(x * x + y * y + z * z) || 1;
+
+        out.x = x / length;
+        out.y = y / length;
+        out.z = z / length;
+
+        return out;
+    },
+
+    /**
+     * Turns this mesh to face a point in the world, by setting its rotation around its x and y axes.
+     *
+     * It faces along its own z axis, towards the negative. See `getForward`.
+     *
+     * @method Phaser.GameObjects.Mesh3D#lookAt
+     * @since 4.3.0
+     *
+     * @param {number} x - The x position to face, in the world.
+     * @param {number} y - The y position to face, in the world.
+     * @param {number} z - The z position to face, in the world.
+     *
+     * @return {this} This mesh.
+     */
+    lookAt: function (x, y, z)
+    {
+        if (this.parent)
+        {
+            //  The rotation of a child is measured from its parent.
+            var point = this.parent.getLocalPoint(x, y, z, TEMP_POINT);
+
+            x = point.x;
+            y = point.y;
+            z = point.z;
+        }
+
+        x -= this._x;
+        y -= this._y;
+        z -= this._z;
+
+        //  Straight up or down, it keeps facing along the z axis.
+        return this.setRotation(Math.atan2(y, Math.sqrt(x * x + z * z)), (x === 0 && z === 0) ? 0 : Math.atan2(-x, -z), 0);
+    },
+
+    /**
+     * Gets the bounds of this mesh in the world: a box, in line with the axes
+     * of the world, around its geometry, and around its children.
+     *
+     * Use it to find how big a model is, where its top is, or if two things may touch.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getBounds
+     * @since 4.3.0
+     *
+     * @param {Phaser.Types.GameObjects.World3D.Bounds3D} [out] - An object to hold the result. If not given, one is created.
+     * @param {boolean} [includeChildren=true] - Are the children of this mesh, and theirs, inside the bounds?
+     *
+     * @return {Phaser.Types.GameObjects.World3D.Bounds3D} The bounds of this mesh.
+     */
+    getBounds: function (out, includeChildren)
+    {
+        if (out === undefined) { out = {}; }
+        if (includeChildren === undefined) { includeChildren = true; }
+
+        out.minX = Infinity;
+        out.minY = Infinity;
+        out.minZ = Infinity;
+        out.maxX = -Infinity;
+        out.maxY = -Infinity;
+        out.maxZ = -Infinity;
+
+        this.expandBounds(out, includeChildren);
+
+        if (out.minX === Infinity)
+        {
+            //  It has nothing to draw, so its bounds are where it is.
+            var point = this.getWorldPosition(TEMP_POINT);
+
+            out.minX = point.x;
+            out.minY = point.y;
+            out.minZ = point.z;
+            out.maxX = point.x;
+            out.maxY = point.y;
+            out.maxZ = point.z;
+        }
+
+        return out;
+    },
+
+    /**
+     * Grows a bounds to hold this mesh.
+     *
+     * @method Phaser.GameObjects.Mesh3D#expandBounds
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.Types.GameObjects.World3D.Bounds3D} out - The bounds to grow.
+     * @param {boolean} includeChildren - Grow it to hold the children of this mesh too?
+     */
+    expandBounds: function (out, includeChildren)
+    {
+        var geometry = this.geometry;
+
+        if (geometry)
+        {
+            var m = this.getWorldMatrix();
+            var min = geometry.min;
+            var max = geometry.max;
+
+            //  The middle of the geometry, and half its size.
+            var cx = (min[0] + max[0]) * 0.5 * this._width;
+            var cy = (min[1] + max[1]) * 0.5 * this._height;
+            var cz = (min[2] + max[2]) * 0.5 * this._depth;
+
+            var hx = Math.abs((max[0] - min[0]) * 0.5 * this._width);
+            var hy = Math.abs((max[1] - min[1]) * 0.5 * this._height);
+            var hz = Math.abs((max[2] - min[2]) * 0.5 * this._depth);
+
+            var middle = m[0] * cx + m[1] * cy + m[2] * cz + m[3];
+            var half = Math.abs(m[0]) * hx + Math.abs(m[1]) * hy + Math.abs(m[2]) * hz;
+
+            out.minX = Math.min(out.minX, middle - half);
+            out.maxX = Math.max(out.maxX, middle + half);
+
+            middle = m[4] * cx + m[5] * cy + m[6] * cz + m[7];
+            half = Math.abs(m[4]) * hx + Math.abs(m[5]) * hy + Math.abs(m[6]) * hz;
+
+            out.minY = Math.min(out.minY, middle - half);
+            out.maxY = Math.max(out.maxY, middle + half);
+
+            middle = m[8] * cx + m[9] * cy + m[10] * cz + m[11];
+            half = Math.abs(m[8]) * hx + Math.abs(m[9]) * hy + Math.abs(m[10]) * hz;
+
+            out.minZ = Math.min(out.minZ, middle - half);
+            out.maxZ = Math.max(out.maxZ, middle + half);
+        }
+
+        if (includeChildren)
+        {
+            var children = this.children;
+
+            for (var i = 0; i < children.length; i++)
+            {
+                children[i].expandBounds(out, true);
+            }
+        }
+    },
+
+    /**
+     * How far this mesh reaches from its position in the world, at the most.
+     *
+     * @method Phaser.GameObjects.Mesh3D#getRadius
+     * @private
+     * @since 4.3.0
+     *
+     * @return {number} The radius of a sphere, around the position of this mesh, which holds all of it.
+     */
+    getRadius: function ()
+    {
+        var geometry = this.geometry;
+
+        if (!geometry)
+        {
+            return 0;
+        }
+
+        var m = this.getWorldMatrix();
+        var min = geometry.min;
+        var max = geometry.max;
+
+        //  The furthest corner of its geometry, along each of its axes.
+        var x = Math.max(Math.abs(min[0]), Math.abs(max[0])) * Math.abs(this._width);
+        var y = Math.max(Math.abs(min[1]), Math.abs(max[1])) * Math.abs(this._height);
+        var z = Math.max(Math.abs(min[2]), Math.abs(max[2])) * Math.abs(this._depth);
+
+        return x * Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]) +
+            y * Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]) +
+            z * Math.sqrt(m[2] * m[2] + m[6] * m[6] + m[10] * m[10]);
+    },
+
+    /**
+     * Makes a copy of this mesh, in the same world, with the same parent. Its
+     * children are copied too, and theirs, so one call copies a whole model.
+     *
+     * The copy shares the geometry and the texture, so it is drawn in the same draw call.
+     * Its `data` is the same object, and it has no `body`.
+     *
+     * @method Phaser.GameObjects.Mesh3D#clone
+     * @since 4.3.0
+     *
+     * @return {this} The copy, or `null` if this mesh has been removed from its world.
+     */
+    clone: function ()
+    {
+        var world = this.world;
+
+        if (!world)
+        {
+            return null;
+        }
+
+        var mesh = new this.constructor(world, this.geometry, this._x, this._y, this._z);
+
+        world.meshes.push(mesh);
+
+        mesh.copy(this);
+
+        if (this.parent)
+        {
+            this.parent.add(mesh);
+        }
+
+        var children = this.children;
+        var total = children.length;
+
+        for (var i = 0; i < total; i++)
+        {
+            //  The copy of a child starts as a child of this mesh.
+            mesh.add(children[i].clone());
+        }
+
+        return mesh;
+    },
+
+    /**
+     * Copies the rotation, scale, size, texture and look of another mesh to this one.
+     *
+     * @method Phaser.GameObjects.Mesh3D#copy
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.GameObjects.Mesh3D} source - The mesh to copy.
+     */
+    copy: function (source)
+    {
+        this.name = source.name;
+        this.data = source.data;
+
+        this.texture = source.texture;
+        this.frame = source.frame;
+
+        this.lighting = source.lighting;
+        this.doubleSided = source.doubleSided;
+        this.transparent = source.transparent;
+        this.reflection = source.reflection;
+        this.castShadow = source.castShadow;
+        this.blendMode = source.blendMode;
+        this.glow = source.glow;
+        this.decal = source.decal;
+
+        this._rotationX = source._rotationX;
+        this._rotationY = source._rotationY;
+        this._rotationZ = source._rotationZ;
+
+        this._qx = source._qx;
+        this._qy = source._qy;
+        this._qz = source._qz;
+        this._qw = source._qw;
+
+        this._scaleX = source._scaleX;
+        this._scaleY = source._scaleY;
+        this._scaleZ = source._scaleZ;
+
+        this._width = source._width;
+        this._height = source._height;
+        this._depth = source._depth;
+
+        this._source = source._source;
+
+        this._u = source._u;
+        this._v = source._v;
+        this._uw = source._uw;
+        this._vh = source._vh;
+
+        this._repeatX = source._repeatX;
+        this._repeatY = source._repeatY;
+        this._scrollX = source._scrollX;
+        this._scrollY = source._scrollY;
+
+        this._tint = source._tint;
+        this._alpha = source._alpha;
+        this._visible = source._visible;
+
+        this._matrixDirty = true;
+
+        this.setDirty(true);
+    },
+
+    /**
      * Sets the position of this mesh.
      *
      * @method Phaser.GameObjects.Mesh3D#setPosition
@@ -335,7 +1113,7 @@ var Mesh3D = new Class({
         this._y = y;
         this._z = z;
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -378,7 +1156,7 @@ var Mesh3D = new Class({
         this._qz = cx * cy * sz - sx * sy * cz;
         this._qw = cx * cy * cz + sx * sy * sz;
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -405,7 +1183,7 @@ var Mesh3D = new Class({
         this._qz = z;
         this._qw = w;
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -457,7 +1235,7 @@ var Mesh3D = new Class({
             }
         }
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -484,7 +1262,7 @@ var Mesh3D = new Class({
         this._scaleY = y;
         this._scaleZ = z;
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -716,7 +1494,7 @@ var Mesh3D = new Class({
     {
         this._visible = value;
 
-        this.setDirty();
+        this.setMoved();
 
         return this;
     },
@@ -827,6 +1605,68 @@ var Mesh3D = new Class({
     },
 
     /**
+     * Sets how much this mesh glows: how much of its color spreads past its
+     * edges, as light does from a lamp, a flame, lava or a laser bolt.
+     *
+     * The world must have a glow for it to show: call `World3D.setGlow`. A
+     * mesh which glows usually isn't lit, so call `setLighting(false)` too,
+     * or it only glows as brightly as its texture is drawn. What is in front
+     * of it hides its glow, as it hides the mesh.
+     *
+     * The amount can change every frame, to make a light flicker or pulse, at no cost.
+     *
+     * @method Phaser.GameObjects.Mesh3D#setGlow
+     * @since 4.3.0
+     *
+     * @param {number} [amount=1] - How much this mesh glows, from 0, for not at all, to 1.
+     *
+     * @return {this} This mesh.
+     */
+    setGlow: function (amount)
+    {
+        if (amount === undefined) { amount = 1; }
+
+        //  Meshes which glow are drawn in batches of their own.
+        var rebatch = ((this.glow > 0) !== (amount > 0));
+
+        this.glow = amount;
+
+        this.setDirty(rebatch);
+
+        return this;
+    },
+
+    /**
+     * Sets if this mesh is a decal: a mark on a surface, such as a scorch, a
+     * splash of blood, a bullet hole, a sign or a line on a road.
+     *
+     * A decal is drawn after the solid meshes of the world, on top of the
+     * surface it lies on, with no flicker where the two meet. Its texture
+     * can fade to nothing at its edges, and it needs no sorting, so decals
+     * which share a texture are one draw call, however many there are. It is
+     * lit, and shadowed, as the surface is. It casts no shadow.
+     *
+     * `World3D.addDecal` makes one, facing the way you give.
+     *
+     * @method Phaser.GameObjects.Mesh3D#setDecal
+     * @since 4.3.0
+     *
+     * @param {boolean} [value=true] - Is this mesh a decal?
+     *
+     * @return {this} This mesh.
+     */
+    setDecal: function (value)
+    {
+        if (value === undefined) { value = true; }
+
+        this.decal = value;
+
+        this.setDirty(true);
+
+        return this;
+    },
+
+    /**
      * Sets if this mesh casts a shadow.
      *
      * Shadows are cast by the directional light of the world, once they are
@@ -861,13 +1701,18 @@ var Mesh3D = new Class({
      * @method Phaser.GameObjects.Mesh3D#setBlendMode
      * @since 4.3.0
      *
-     * @param {Phaser.BlendModes} value - The blend mode: `NORMAL`, `ADD`, `MULTIPLY` or `SCREEN`.
+     * @param {(string|Phaser.BlendModes|number)} value - The blend mode, or its name: `NORMAL`, `ADD`, `MULTIPLY` or `SCREEN`.
      *
      * @return {this} This mesh.
      */
     setBlendMode: function (value)
     {
-        this.blendMode = value;
+        if (typeof value === 'string')
+        {
+            value = BlendModes[value.toUpperCase()];
+        }
+
+        this.blendMode = (value === undefined) ? BlendModes.NORMAL : value;
 
         this.setDirty(true);
 
@@ -914,13 +1759,42 @@ var Mesh3D = new Class({
      */
     writeInstance: function (f32, u32, offset)
     {
-        if (!this._visible)
+        var parent = this.parent;
+
+        if (!this._visible || (parent && !parent.isShown()))
         {
             //  All of its vertices land on one point, so nothing is drawn.
             for (var i = 0; i < 12; i++)
             {
                 f32[offset + i] = 0;
             }
+
+            return;
+        }
+
+        if (parent)
+        {
+            var m = this.getWorldMatrix();
+            var width = this._width;
+            var height = this._height;
+            var depth = this._depth;
+
+            f32[offset] = m[0] * width;
+            f32[offset + 1] = m[1] * height;
+            f32[offset + 2] = m[2] * depth;
+            f32[offset + 3] = m[3];
+
+            f32[offset + 4] = m[4] * width;
+            f32[offset + 5] = m[5] * height;
+            f32[offset + 6] = m[6] * depth;
+            f32[offset + 7] = m[7];
+
+            f32[offset + 8] = m[8] * width;
+            f32[offset + 9] = m[9] * height;
+            f32[offset + 10] = m[10] * depth;
+            f32[offset + 11] = m[11];
+
+            this.writeMaterial(f32, u32, offset);
 
             return;
         }
@@ -995,10 +1869,10 @@ var Mesh3D = new Class({
         //  The bytes are read as red, green, blue and alpha.
         u32[offset + 20] = ((alpha << 24) | ((tint & 0xff) << 16) | (tint & 0xff00) | ((tint >> 16) & 0xff)) >>> 0;
 
-        //  The first byte is 255 if the mesh isn't lit, and the second if its texture repeats.
+        //  The first byte holds three bits. The first is set if the mesh isn't lit, and the second if its texture repeats.
         var tiles = (this._repeatX !== 1 || this._repeatY !== 1 || this._scrollX !== 0 || this._scrollY !== 0);
 
-        //  The third is 255 if the frame is the whole of a texture which the GPU
+        //  The third is set if the frame is the whole of a texture which the GPU
         //  repeats, as it does one with a power of two size. The shader then leaves
         //  the repeating to the GPU, which is the only way mipmaps stay free of
         //  a seam where the texture repeats. 10497 is gl.REPEAT.
@@ -1009,10 +1883,11 @@ var Mesh3D = new Class({
             this._u === 0 && this._uw === 1 && (this._v === 0 || this._v === 1) && Math.abs(this._vh) === 1
         );
 
-        //  The fourth is how much the mesh reflects.
+        //  The second byte is how much the mesh glows, and the fourth how much it reflects.
+        var glow = Math.max(0, Math.min(255, Math.round(this.glow * 255)));
         var reflection = Math.max(0, Math.min(255, Math.round(this.reflection * 255)));
 
-        u32[offset + 21] = (((this.lighting) ? 0 : 0xff) | ((tiles) ? 0xff00 : 0) | ((wraps) ? 0xff0000 : 0) | (reflection << 24)) >>> 0;
+        u32[offset + 21] = (((this.lighting) ? 0 : 1) | ((tiles) ? 2 : 0) | ((wraps) ? 4 : 0) | (glow << 8) | (reflection << 24)) >>> 0;
     },
 
     /**
@@ -1028,76 +1903,63 @@ var Mesh3D = new Class({
      * @param {number} directionX - The x component of the direction of the ray.
      * @param {number} directionY - The y component of the direction of the ray.
      * @param {number} directionZ - The z component of the direction of the ray.
+     * @param {Phaser.Math.Vector3} [normal] - A Vector3, or any object, to hold the direction the face the ray met points in, with a length of 1. It is only set if the ray meets this mesh.
      *
      * @return {number} How far along the ray it meets this mesh, as a multiple of the length of the direction, or -1 if it misses.
      */
-    intersectRay: function (originX, originY, originZ, directionX, directionY, directionZ)
+    intersectRay: function (originX, originY, originZ, directionX, directionY, directionZ, normal)
     {
-        if (!this._visible)
+        var geometry = this.geometry;
+
+        if (!geometry || !this.isShown())
         {
             return -1;
         }
 
-        //  Move the ray into the space of the geometry: undo the position,
-        //  then the rotation, with the inverse of the quaternion, then the scale.
+        //  Move the ray into the space of the geometry, with the inverse of the matrix of the mesh.
 
-        var px = originX - this._x;
-        var py = originY - this._y;
-        var pz = originZ - this._z;
+        var m = this.getWorldMatrix();
+        var inverse = TEMP_INVERSE;
 
-        var qx = -this._qx;
-        var qy = -this._qy;
-        var qz = -this._qz;
-        var qw = this._qw;
+        if (!Invert(m, this._width, this._height, this._depth, inverse))
+        {
+            return -1;
+        }
 
-        var sx = this._scaleX * this._width;
-        var sy = this._scaleY * this._height;
-        var sz = this._scaleZ * this._depth;
+        var px = originX - m[3];
+        var py = originY - m[7];
+        var pz = originZ - m[11];
 
-        //  Rotating v by q is v + 2 * cross(q, cross(q, v) + w * v).
-
-        var cx = qy * pz - qz * py + qw * px;
-        var cy = qz * px - qx * pz + qw * py;
-        var cz = qx * py - qy * px + qw * pz;
-
-        var ox = (px + 2 * (qy * cz - qz * cy)) / sx;
-        var oy = (py + 2 * (qz * cx - qx * cz)) / sy;
-        var oz = (pz + 2 * (qx * cy - qy * cx)) / sz;
-
-        cx = qy * directionZ - qz * directionY + qw * directionX;
-        cy = qz * directionX - qx * directionZ + qw * directionY;
-        cz = qx * directionY - qy * directionX + qw * directionZ;
-
-        var dx = (directionX + 2 * (qy * cz - qz * cy)) / sx;
-        var dy = (directionY + 2 * (qz * cx - qx * cz)) / sy;
-        var dz = (directionZ + 2 * (qx * cy - qy * cx)) / sz;
-
-        var min = this.geometry.min;
-        var max = this.geometry.max;
+        var min = geometry.min;
+        var max = geometry.max;
 
         var near = 0;
         var far = Infinity;
-
-        var origin = [ ox, oy, oz ];
-        var direction = [ dx, dy, dz ];
+        var axis = -1;
+        var side = 1;
 
         for (var i = 0; i < 3; i++)
         {
+            var row = i * 3;
+            var origin = inverse[row] * px + inverse[row + 1] * py + inverse[row + 2] * pz;
+            var direction = inverse[row] * directionX + inverse[row + 1] * directionY + inverse[row + 2] * directionZ;
+
             //  A flat geometry is given a little thickness, so a ray can meet it.
             var low = min[i];
             var high = Math.max(max[i], low + 0.0001);
 
-            if (direction[i] === 0)
+            if (direction === 0)
             {
-                if (origin[i] < low || origin[i] > high)
+                if (origin < low || origin > high)
                 {
                     return -1;
                 }
             }
             else
             {
-                var t1 = (low - origin[i]) / direction[i];
-                var t2 = (high - origin[i]) / direction[i];
+                var t1 = (low - origin) / direction;
+                var t2 = (high - origin) / direction;
+                var entered = -1;
 
                 if (t1 > t2)
                 {
@@ -1105,9 +1967,17 @@ var Mesh3D = new Class({
 
                     t1 = t2;
                     t2 = swap;
+
+                    entered = 1;
                 }
 
-                if (t1 > near) { near = t1; }
+                if (t1 > near)
+                {
+                    near = t1;
+                    axis = i;
+                    side = entered;
+                }
+
                 if (t2 < far) { far = t2; }
 
                 if (near > far)
@@ -1117,17 +1987,52 @@ var Mesh3D = new Class({
             }
         }
 
+        if (normal)
+        {
+            var nx = -directionX;
+            var ny = -directionY;
+            var nz = -directionZ;
+
+            if (axis !== -1)
+            {
+                //  A normal is turned by the transpose of the inverse: here, a row of it.
+                nx = inverse[axis * 3] * side;
+                ny = inverse[axis * 3 + 1] * side;
+                nz = inverse[axis * 3 + 2] * side;
+            }
+
+            var length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+
+            normal.x = nx / length;
+            normal.y = ny / length;
+            normal.z = nz / length;
+        }
+
         return near;
     },
 
     /**
-     * Removes this mesh from its world, and destroys it.
+     * Removes this mesh from its world, and destroys it, and each of its children.
      *
      * @method Phaser.GameObjects.Mesh3D#destroy
      * @since 4.3.0
      */
     destroy: function ()
     {
+        var children = this.children;
+
+        while (children.length > 0)
+        {
+            children[children.length - 1].destroy();
+
+            children = this.children;
+        }
+
+        if (this.parent)
+        {
+            this.parent.remove(this);
+        }
+
         if (this.world)
         {
             this.world.remove(this);
@@ -1159,7 +2064,7 @@ var Mesh3D = new Class({
         {
             this._x = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1182,7 +2087,7 @@ var Mesh3D = new Class({
         {
             this._y = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1205,7 +2110,7 @@ var Mesh3D = new Class({
         {
             this._z = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1292,7 +2197,7 @@ var Mesh3D = new Class({
         {
             this._scaleX = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1316,7 +2221,7 @@ var Mesh3D = new Class({
         {
             this._scaleY = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1340,7 +2245,7 @@ var Mesh3D = new Class({
         {
             this._scaleZ = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },
@@ -1484,7 +2389,7 @@ var Mesh3D = new Class({
         {
             this._visible = value;
 
-            this.setDirty();
+            this.setMoved();
         }
 
     },

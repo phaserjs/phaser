@@ -423,11 +423,65 @@ var ParticleEmitter3D = new Class({
         //  How far the camera is from this emitter, for sorting.
         this.sortDepth = 0;
 
+        /**
+         * The mesh this emitter follows, if any. See `startFollow`.
+         *
+         * @name Phaser.GameObjects.ParticleEmitter3D#follow
+         * @type {?Phaser.GameObjects.Mesh3D}
+         * @readonly
+         * @default null
+         * @since 4.3.0
+         */
+        this.follow = null;
+
+        /**
+         * Where this emitter is, in the space of the mesh it follows, along the x axis.
+         *
+         * @name Phaser.GameObjects.ParticleEmitter3D#followX
+         * @type {number}
+         * @default 0
+         * @since 4.3.0
+         */
+        this.followX = 0;
+
+        /**
+         * Where this emitter is, in the space of the mesh it follows, along the y axis.
+         *
+         * @name Phaser.GameObjects.ParticleEmitter3D#followY
+         * @type {number}
+         * @default 0
+         * @since 4.3.0
+         */
+        this.followY = 0;
+
+        /**
+         * Where this emitter is, in the space of the mesh it follows, along the z axis.
+         *
+         * @name Phaser.GameObjects.ParticleEmitter3D#followZ
+         * @type {number}
+         * @default 0
+         * @since 4.3.0
+         */
+        this.followZ = 0;
+
+        /**
+         * How much the particles of this emitter glow, when its world has a glow. See `World3D.setGlow`.
+         *
+         * @name Phaser.GameObjects.ParticleEmitter3D#glow
+         * @type {number}
+         * @default 0
+         * @since 4.3.0
+         */
+        this.glow = GetValue(config, 'glow', 0);
+
         //  The next particle to write, the particles which have changed, and the time since the last emission.
         this._next = 0;
         this._dirtyStart = Infinity;
         this._dirtyEnd = -1;
         this._counter = 0;
+
+        //  The time which has passed, but hasn't been used yet, while it follows a mesh.
+        this._delta = 0;
 
         this._colorStart = [ 1, 1, 1, 1 ];
         this._colorEnd = [ 1, 1, 1, 1 ];
@@ -436,6 +490,80 @@ var ParticleEmitter3D = new Class({
         this._textures = [ null ];
 
         this.setTexture(texture, GetValue(config, 'frame', null));
+    },
+
+    /**
+     * Makes this emitter follow a mesh: it is moved to the mesh each frame, and
+     * its particles are born along the way the mesh went, so a fast rocket
+     * leaves a trail with no gaps.
+     *
+     * The offset is in the space of the mesh, so it turns and scales with it,
+     * as a child of the mesh would: an offset of 0, 0, 2 is 2 units behind the mesh.
+     * The directions the particles are born in don't turn with the mesh.
+     *
+     * The emitter stops following if the mesh is destroyed.
+     *
+     * @method Phaser.GameObjects.ParticleEmitter3D#startFollow
+     * @since 4.3.0
+     *
+     * @param {Phaser.GameObjects.Mesh3D} mesh - The mesh to follow.
+     * @param {number} [offsetX=0] - Where the emitter is, in the space of the mesh, along the x axis.
+     * @param {number} [offsetY=0] - Where the emitter is, in the space of the mesh, along the y axis.
+     * @param {number} [offsetZ=0] - Where the emitter is, in the space of the mesh, along the z axis.
+     *
+     * @return {this} This emitter.
+     */
+    startFollow: function (mesh, offsetX, offsetY, offsetZ)
+    {
+        if (offsetX === undefined) { offsetX = 0; }
+        if (offsetY === undefined) { offsetY = 0; }
+        if (offsetZ === undefined) { offsetZ = 0; }
+
+        this.follow = mesh;
+        this.followX = offsetX;
+        this.followY = offsetY;
+        this.followZ = offsetZ;
+
+        if (mesh && mesh.world)
+        {
+            mesh.getWorldPoint(offsetX, offsetY, offsetZ, this);
+        }
+
+        return this;
+    },
+
+    /**
+     * Stops this emitter from following a mesh. It stays where it is.
+     *
+     * @method Phaser.GameObjects.ParticleEmitter3D#stopFollow
+     * @since 4.3.0
+     *
+     * @return {this} This emitter.
+     */
+    stopFollow: function ()
+    {
+        this.follow = null;
+
+        return this;
+    },
+
+    /**
+     * Sets how much the particles of this emitter glow, when its world has a glow. See `World3D.setGlow`.
+     *
+     * @method Phaser.GameObjects.ParticleEmitter3D#setGlow
+     * @since 4.3.0
+     *
+     * @param {number} [amount=1] - How much they glow, from 0, for not at all, to 1.
+     *
+     * @return {this} This emitter.
+     */
+    setGlow: function (amount)
+    {
+        if (amount === undefined) { amount = 1; }
+
+        this.glow = amount;
+
+        return this;
     },
 
     /**
@@ -732,16 +860,57 @@ var ParticleEmitter3D = new Class({
     },
 
     /**
-     * Moves the time of this emitter on, and emits the particles which are due.
+     * Updates this emitter. The world calls this each frame.
      *
-     * The world calls this each frame.
+     * An emitter which follows a mesh waits until the world is about to be
+     * drawn, so its particles are born where the mesh has moved to in this frame.
      *
      * @method Phaser.GameObjects.ParticleEmitter3D#update
      * @since 4.3.0
      *
-     * @param {number} delta - The delta time, in ms, elapsed since the last frame.
+     * @param {number} delta - The time since the last frame, in ms.
      */
     update: function (delta)
+    {
+        if (this.follow)
+        {
+            this._delta += delta;
+        }
+        else
+        {
+            this.step(delta);
+        }
+    },
+
+    /**
+     * Updates this emitter with the time it has been waiting to use. The world calls this before it draws.
+     *
+     * @method Phaser.GameObjects.ParticleEmitter3D#lateUpdate
+     * @private
+     * @since 4.3.0
+     */
+    lateUpdate: function ()
+    {
+        var delta = this._delta;
+
+        if (delta > 0)
+        {
+            this._delta = 0;
+
+            this.step(delta);
+        }
+    },
+
+    /**
+     * Moves time on for this emitter, and emits the particles which are due.
+     *
+     * @method Phaser.GameObjects.ParticleEmitter3D#step
+     * @private
+     * @since 4.3.0
+     *
+     * @param {number} delta - The time which has passed, in ms.
+     */
+    step: function (delta)
     {
         if (!this.active)
         {
@@ -754,6 +923,29 @@ var ParticleEmitter3D = new Class({
         {
             this.rebase();
         }
+
+        //  Where it was, and how far it has come since, if it follows a mesh.
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var mesh = this.follow;
+
+        if (mesh)
+        {
+            if (mesh.world)
+            {
+                mesh.getWorldPoint(this.followX, this.followY, this.followZ, this);
+            }
+            else
+            {
+                //  The mesh has been destroyed.
+                this.follow = null;
+            }
+        }
+
+        x -= this.x;
+        y -= this.y;
+        z -= this.z;
 
         if (!this.emitting || this.frequency < 0)
         {
@@ -781,8 +973,11 @@ var ParticleEmitter3D = new Class({
         {
             this._counter -= frequency;
 
-            //  Each emission is born when it was due, not all at the end of the frame.
-            this.emitParticle(this.quantity, this.x, this.y, this.z, this._counter / 1000);
+            //  Each emission is born when it was due, not all at the end of the
+            //  frame, and where the emitter was then.
+            var back = (delta > 0) ? Math.min(1, this._counter / delta) : 0;
+
+            this.emitParticle(this.quantity, this.x + x * back, this.y + y * back, this.z + z * back, this._counter / 1000);
         }
     },
 
@@ -887,6 +1082,7 @@ var ParticleEmitter3D = new Class({
         SetColor(this._colorEnd, tint.end, alpha.end);
 
         program.setUniform('uTime', this.time);
+        program.setUniform('uGlow', this.glow);
         program.setUniform('uSize', this._size);
         program.setUniform('uGravity', this._gravity);
         program.setUniform('uColorStart', this._colorStart);
@@ -951,6 +1147,7 @@ var ParticleEmitter3D = new Class({
         this.vao = null;
         this.layout = null;
         this.data = null;
+        this.follow = null;
         this.frames = null;
         this.texture = null;
         this.world = null;

@@ -7,7 +7,18 @@
 //  The fragment shader of the World3D Game Object.
 //
 //  `LIGHT_COUNT` is defined by the World3D, which compiles one program
-//  for each number of lights it draws with.
+//  for each number of lights it draws with. `SPOT_LIGHTS` is defined too if
+//  one of them is a spot light. `uLightSpot` then holds the direction each
+//  shines in, with a length of 1 over the part of its cone which fades, and
+//  the cosine of the edge of the cone, times that length. A point light has
+//  no direction, and an edge of -1, which lights everything.
+//
+//  The texture coordinate also holds how much the mesh glows, and the sign
+//  of its tangent. With `uGlowPass` set, only the glow of a mesh is drawn,
+//  which the World3D then blurs and adds to the world.
+//
+//  `uNormalMap` is the strength of the normal map of the texture, or 0 if it
+//  has none. A normal map has red to the right and green to the top.
 //
 //  The flags of a mesh are: x, it isn't lit. y, its texture repeats. z, the
 //  GPU does the repeating. w, how much it reflects.
@@ -34,6 +45,7 @@ module.exports = [
     'uniform sampler2D uMainSampler;',
     'uniform sampler2D uEnvSampler;',
     'uniform sampler2D uShadowSampler;',
+    'uniform sampler2D uNormalSampler;',
     'uniform vec3 uCameraPosition;',
     'uniform vec3 uAmbientColor;',
     'uniform vec3 uSunDirection;',
@@ -45,13 +57,19 @@ module.exports = [
     'uniform vec3 uShadow;',
     'uniform float uShadowPass;',
     'uniform float uAlphaTest;',
+    'uniform float uNormalMap;',
+    'uniform float uGlowPass;',
     '#if LIGHT_COUNT > 0',
     'uniform vec4 uLightPosition[LIGHT_COUNT];',
     'uniform vec3 uLightColor[LIGHT_COUNT];',
+    '#ifdef SPOT_LIGHTS',
+    'uniform vec4 uLightSpot[LIGHT_COUNT];',
+    '#endif',
     '#endif',
     'varying vec3 outWorldPosition;',
     'varying vec3 outNormal;',
-    'varying vec2 outTexCoord;',
+    'varying vec3 outTangent;',
+    'varying vec4 outTexCoord;',
     'varying vec4 outFrame;',
     'varying vec4 outTint;',
     'varying vec4 outFlags;',
@@ -66,9 +84,9 @@ module.exports = [
     '}',
     'void main ()',
     '{',
-    '    vec2 texCoord = mix(clamp(outTexCoord, 0.0, 1.0), fract(outTexCoord), outFlags.y);',
-    '    texCoord = mix(texCoord, outTexCoord, outFlags.z);',
-    '    vec4 color = texture2D(uMainSampler, outFrame.xy + texCoord * outFrame.zw) * outTint;',
+    '    vec2 texCoord = mix(clamp(outTexCoord.xy, 0.0, 1.0), fract(outTexCoord.xy), outFlags.y);',
+    '    texCoord = outFrame.xy + mix(texCoord, outTexCoord.xy, outFlags.z) * outFrame.zw;',
+    '    vec4 color = texture2D(uMainSampler, texCoord) * outTint;',
     '    if (color.a < uAlphaTest)',
     '    {',
     '        discard;',
@@ -79,10 +97,23 @@ module.exports = [
     '        gl_FragColor = bytes - bytes.yzww * vec4(0.00392157, 0.00392157, 0.00392157, 0.0);',
     '        return;',
     '    }',
+    '    if (uGlowPass > 0.5)',
+    '    {',
+    '        float haze = clamp((distance(outWorldPosition, uCameraPosition) - uFogRange.x) * uFogRange.y, 0.0, 1.0);',
+    '        gl_FragColor = color * (outTexCoord.z * (1.0 - haze));',
+    '        return;',
+    '    }',
     '    vec3 normal = normalize(outNormal);',
     '    if (!gl_FrontFacing)',
     '    {',
     '        normal = -normal;',
+    '    }',
+    '    if (uNormalMap > 0.0)',
+    '    {',
+    '        vec3 bump = texture2D(uNormalSampler, texCoord).xyz * 2.0 - 1.0;',
+    '        vec3 tangent = normalize(outTangent - normal * dot(normal, outTangent));',
+    '        vec3 bitangent = cross(normal, tangent) * sign(outTexCoord.w);',
+    '        normal = normalize(tangent * (bump.x * uNormalMap) + bitangent * (bump.y * uNormalMap) + normal * bump.z);',
     '    }',
     '    vec3 view = normalize(outWorldPosition - uCameraPosition);',
     '    float shine = outFlags.w;',
@@ -116,6 +147,10 @@ module.exports = [
     '        float falloff = max(1.0 - range / uLightPosition[i].w, 0.0);',
     '        float facing = max(dot(normal, toLight / range), 0.0);',
     '        falloff *= falloff;',
+    '#ifdef SPOT_LIGHTS',
+    '        float cone = clamp(dot(toLight / range, -uLightSpot[i].xyz) - uLightSpot[i].w, 0.0, 1.0);',
+    '        falloff *= cone * cone * (3.0 - 2.0 * cone);',
+    '#endif',
     '        light += uLightColor[i] * (falloff * facing);',
     '        if (shine > 0.0)',
     '        {',

@@ -638,4 +638,413 @@ describe('Phaser.GameObjects.World3D', function ()
             expect(world.camera).toBeNull();
         });
     });
+
+    describe('addSpotLight', function ()
+    {
+        it('should add a light which is a spot light', function ()
+        {
+            var light = world.addSpotLight(1, 2, 3, 20, 0xff0000, 2, 0.6, 0.3);
+
+            expect(world.lights).toEqual([ light ]);
+            expect(light.x).toBe(1);
+            expect(light.y).toBe(2);
+            expect(light.z).toBe(3);
+            expect(light.radius).toBe(20);
+            expect(light.color).toBe(0xff0000);
+            expect(light.intensity).toBe(2);
+            expect(light.spot).toBe(true);
+            expect(light.cone).toBe(0.6);
+            expect(light.softness).toBe(0.3);
+        });
+
+        it('should use the default cone', function ()
+        {
+            var light = world.addSpotLight();
+
+            expect(light.spot).toBe(true);
+            expect(light.cone).toBe(0.8);
+            expect(light.softness).toBe(0.5);
+        });
+    });
+
+    describe('a light which follows a mesh', function ()
+    {
+        it('should move to the mesh when it starts to follow it', function ()
+        {
+            var mesh = world.addMesh(10, 20, 30, 'box');
+            var light = world.addLight(0, 0, 0);
+
+            expect(light.startFollow(mesh)).toBe(light);
+            expect(light.follow).toBe(mesh);
+            expect(light.x).toBeCloseTo(10);
+            expect(light.y).toBeCloseTo(20);
+            expect(light.z).toBeCloseTo(30);
+        });
+
+        it('should stay at an offset, in the space of the mesh', function ()
+        {
+            var mesh = world.addMesh(10, 0, 0, 'box').setRotation(0, Math.PI, 0);
+            var light = world.addLight(0, 0, 0).startFollow(mesh, 1, 2, 3);
+
+            expect(light.followX).toBe(1);
+            expect(light.followY).toBe(2);
+            expect(light.followZ).toBe(3);
+
+            //  The mesh has made half a turn, so the offset is turned too.
+            expect(light.x).toBeCloseTo(9);
+            expect(light.y).toBeCloseTo(2);
+            expect(light.z).toBeCloseTo(-3);
+        });
+
+        it('should stop following', function ()
+        {
+            var mesh = world.addMesh(10, 20, 30, 'box');
+            var light = world.addLight(0, 0, 0).startFollow(mesh);
+
+            expect(light.stopFollow()).toBe(light);
+            expect(light.follow).toBeNull();
+
+            //  It stays where it was.
+            expect(light.x).toBeCloseTo(10);
+        });
+
+        it('should aim in the space of the mesh it follows', function ()
+        {
+            var mesh = world.addMesh(10, 0, 0, 'box');
+            var light = world.addSpotLight().startFollow(mesh, 0, 1, 0);
+
+            //  From 10, 1, 0 to 10, 1, -5 is straight ahead of the mesh.
+            light.lookAt(10, 1, -5);
+
+            expect(light.directionX).toBeCloseTo(0);
+            expect(light.directionY).toBeCloseTo(0);
+            expect(light.directionZ).toBeCloseTo(-5);
+        });
+    });
+
+    describe('addContainer', function ()
+    {
+        it('should add a mesh which has no geometry', function ()
+        {
+            var container = world.addContainer(1, 2, 3);
+
+            expect(world.meshes).toEqual([ container ]);
+            expect(container.geometry).toBeNull();
+            expect(container.x).toBe(1);
+            expect(container.y).toBe(2);
+            expect(container.z).toBe(3);
+        });
+
+        it('should take its children', function ()
+        {
+            var a = world.addMesh(0, 0, 0, 'box');
+            var b = world.addMesh(0, 0, 0, 'box');
+            var container = world.addContainer(0, 0, 0, [ a, b ]);
+
+            expect(container.children).toEqual([ a, b ]);
+            expect(a.parent).toBe(container);
+        });
+
+        it('should not be met by a ray', function ()
+        {
+            world.addContainer(0, 0, 0);
+
+            var ray = { origin: new helper.Phaser.Math.Vector3(0, 0, 5), direction: new helper.Phaser.Math.Vector3(0, 0, -1) };
+
+            expect(world.raycast(ray)).toBeNull();
+        });
+    });
+
+    describe('remove', function ()
+    {
+        it('should remove the children of a mesh with it', function ()
+        {
+            var other = world.addMesh(0, 0, 0, 'box');
+            var parent = world.addContainer(0, 0, 0);
+            var child = world.addMesh(0, 0, 0, 'box');
+
+            parent.add(child);
+
+            world.remove(parent);
+
+            expect(world.meshes).toEqual([ other ]);
+        });
+    });
+
+    describe('createLathe, createExtrude and createFlatGeometry', function ()
+    {
+        it('should keep a lathe under its key', function ()
+        {
+            var geometry = world.createLathe('vase', [ 0, 0, 1, 0, 1, 2 ], 8);
+
+            expect(world.getGeometry('vase')).toBe(geometry);
+            expect(world.addMesh(0, 0, 0, 'vase').geometry).toBe(geometry);
+        });
+
+        it('should keep an extruded shape under its key', function ()
+        {
+            var geometry = world.createExtrude('ramp', [ 0, 0, 4, 0, 4, 2 ], 3);
+
+            expect(world.getGeometry('ramp')).toBe(geometry);
+            expect(geometry.indexCount).toBe(24);
+        });
+
+        it('should make a flat copy of a geometry, from the geometry or its key', function ()
+        {
+            var sphere = world.getGeometry('sphere8');
+            var fromKey = world.createFlatGeometry('faceted', 'sphere8');
+            var fromGeometry = world.createFlatGeometry('faceted2', sphere);
+
+            expect(world.getGeometry('faceted')).toBe(fromKey);
+            expect(fromKey.vertexCount).toBe(sphere.indexCount);
+            expect(fromGeometry.vertexCount).toBe(sphere.indexCount);
+        });
+    });
+
+    describe('getGeometry with flat shapes', function ()
+    {
+        it('should make the flat form of a shape from its key', function ()
+        {
+            var smooth = world.getGeometry('sphere8');
+            var flat = world.getGeometry('sphere8flat');
+
+            expect(flat).not.toBe(smooth);
+            expect(flat.vertexCount).toBe(smooth.indexCount);
+            expect(world.getGeometry('sphere8flat')).toBe(flat);
+        });
+
+        it('should make flat cylinders and cones', function ()
+        {
+            var cylinder = world.getGeometry('cylinder8flat');
+            var cone = world.getGeometry('cone8flat');
+
+            expect(cylinder.vertexCount).toBe(cylinder.indexCount);
+            expect(cone.vertexCount).toBe(cone.indexCount);
+        });
+    });
+
+    describe('addBox with frames', function ()
+    {
+        beforeEach(function ()
+        {
+            var texture = scene.textures.createCanvas('atlas', 64, 64);
+
+            texture.add('a', 0, 0, 0, 32, 32);
+            texture.add('b', 0, 32, 0, 32, 32);
+            texture.add('c', 0, 0, 32, 32, 32);
+        });
+
+        it('should make a box with a frame for each face', function ()
+        {
+            var box = world.addBox(0, 0, 0, 2, 2, 2, 'atlas', [ 'a', 'b', 'c', 'a', 'b', 'c' ]);
+
+            expect(box.texture.key).toBe('atlas');
+            expect(box.geometry).not.toBe(world.getGeometry('box'));
+            expect(box.geometry.vertexCount).toBe(24);
+            expect(box.width).toBe(2);
+        });
+
+        it('should take three frames, for the top, the bottom and the sides', function ()
+        {
+            var box = world.addBox(0, 0, 0, 1, 1, 1, 'atlas', [ 'a', 'b', 'c' ]);
+            var f32 = new Float32Array(box.geometry.vertexData);
+
+            for (var i = 0; i < 24; i++)
+            {
+                var o = i * 10;
+                var u = f32[o + 6];
+                var v = f32[o + 7];
+
+                //  The texture coordinates of a frame run up from the bottom of the texture, as its `v0` and `v1` do.
+                if (f32[o + 4] === 1)
+                {
+                    //  The top shows frame a, which is the top left quarter.
+                    expect(u).toBeLessThanOrEqual(0.5);
+                    expect(v).toBeGreaterThanOrEqual(0.5);
+                }
+                else if (f32[o + 4] === -1)
+                {
+                    //  The bottom shows frame b, which is the top right quarter.
+                    expect(u).toBeGreaterThanOrEqual(0.5);
+                    expect(v).toBeGreaterThanOrEqual(0.5);
+                }
+                else
+                {
+                    //  The sides show frame c, which is the bottom left quarter.
+                    expect(u).toBeLessThanOrEqual(0.5);
+                    expect(v).toBeLessThanOrEqual(0.5);
+                }
+            }
+        });
+
+        it('should share a geometry between boxes with the same frames', function ()
+        {
+            var first = world.addBox(0, 0, 0, 1, 1, 1, 'atlas', [ 'a', 'b', 'c' ]);
+            var second = world.addBox(5, 0, 0, 2, 2, 2, 'atlas', [ 'a', 'b', 'c' ]);
+            var third = world.addBox(5, 0, 0, 2, 2, 2, 'atlas', [ 'c', 'b', 'a' ]);
+
+            expect(second.geometry).toBe(first.geometry);
+            expect(third.geometry).not.toBe(first.geometry);
+        });
+    });
+
+    describe('addTerrain', function ()
+    {
+        it('should make a terrain from rows of heights', function ()
+        {
+            var terrain = world.addTerrain(0, 0, 0, 20, 5, 10, [ [ 0, 0, 0 ], [ 0, 1, 0 ] ]);
+
+            expect(terrain).toBeInstanceOf(helper.Phaser.GameObjects.Terrain3D);
+            expect(world.meshes).toEqual([ terrain ]);
+            expect(terrain.columns).toBe(3);
+            expect(terrain.rows).toBe(2);
+            expect(terrain.width).toBe(20);
+            expect(terrain.height).toBe(5);
+            expect(terrain.depth).toBe(10);
+            expect(terrain.geometry.vertexCount).toBe(6);
+        });
+    });
+
+    describe('addDecal', function ()
+    {
+        it('should add a quad which is a decal', function ()
+        {
+            var decal = world.addDecal(1, 2, 3, 0, 1, 0, 4);
+
+            expect(world.meshes).toEqual([ decal ]);
+            expect(decal.decal).toBe(true);
+            expect(decal.geometry).toBe(world.getGeometry('quad'));
+            expect(decal.x).toBe(1);
+            expect(decal.y).toBe(2);
+            expect(decal.z).toBe(3);
+            expect(decal.width).toBe(4);
+            expect(decal.height).toBe(4);
+        });
+
+        it('should lie on a floor by default', function ()
+        {
+            var decal = world.addDecal(0, 0, 0);
+
+            //  A quad faces along its z axis, so the decal has turned that to point up: its own forward points down.
+            var forward = decal.getForward();
+
+            expect(forward.x).toBeCloseTo(0);
+            expect(forward.y).toBeCloseTo(-1);
+            expect(forward.z).toBeCloseTo(0);
+        });
+
+        it('should face the way the surface does', function ()
+        {
+            var wall = world.addDecal(0, 0, 0, 1, 0, 0).getForward();
+
+            expect(wall.x).toBeCloseTo(-1);
+            expect(wall.y).toBeCloseTo(0);
+            expect(wall.z).toBeCloseTo(0);
+
+            var slope = world.addDecal(0, 0, 0, 0, 3, 4).getForward();
+
+            expect(slope.x).toBeCloseTo(0);
+            expect(slope.y).toBeCloseTo(-0.6);
+            expect(slope.z).toBeCloseTo(-0.8);
+        });
+
+        it('should not cast a shadow', function ()
+        {
+            expect(world.addDecal(0, 0, 0).castShadow).toBe(false);
+        });
+    });
+
+    describe('raycast with a normal', function ()
+    {
+        it('should give the direction the face it met points in', function ()
+        {
+            world.addBox(0, 0, 0, 2, 2, 2);
+
+            var ray = { origin: new helper.Phaser.Math.Vector3(0, 5, 0), direction: new helper.Phaser.Math.Vector3(0, -1, 0) };
+            var hit = world.raycast(ray);
+
+            expect(hit.y).toBeCloseTo(1);
+            expect(hit.normalX).toBeCloseTo(0);
+            expect(hit.normalY).toBeCloseTo(1);
+            expect(hit.normalZ).toBeCloseTo(0);
+        });
+
+        it('should give what addDecal needs', function ()
+        {
+            world.addBox(0, 0, -5, 10, 10, 1);
+
+            var ray = { origin: new helper.Phaser.Math.Vector3(1, 2, 5), direction: new helper.Phaser.Math.Vector3(0, 0, -1) };
+            var hit = world.raycast(ray);
+            var decal = world.addDecal(hit.x, hit.y, hit.z, hit.normalX, hit.normalY, hit.normalZ);
+
+            expect(decal.z).toBeCloseTo(-4.5);
+            expect(decal.getForward().z).toBeCloseTo(-1);
+        });
+    });
+
+    describe('setCulling', function ()
+    {
+        it('should be off by default', function ()
+        {
+            expect(world.cullSize).toBe(0);
+            expect(world.culledBatches).toBe(0);
+        });
+
+        it('should set the size of the cells', function ()
+        {
+            expect(world.setCulling(40)).toBe(world);
+            expect(world.cullSize).toBe(40);
+
+            world.setCulling();
+
+            expect(world.cullSize).toBe(0);
+        });
+    });
+
+    describe('setGlow', function ()
+    {
+        it('should have no glow by default', function ()
+        {
+            expect(world.glowStrength).toBe(0);
+        });
+
+        it('should set the strength, size and resolution of the glow', function ()
+        {
+            expect(world.setGlow(3, 1.5, 0.5)).toBe(world);
+            expect(world.glowStrength).toBe(3);
+            expect(world.glowSize).toBe(1.5);
+            expect(world.glowResolution).toBe(0.5);
+        });
+
+        it('should have defaults', function ()
+        {
+            world.setGlow();
+
+            expect(world.glowStrength).toBe(2);
+            expect(world.glowSize).toBe(1);
+            expect(world.glowResolution).toBe(0.25);
+        });
+
+        it('should turn the glow off with clearGlow', function ()
+        {
+            world.setGlow();
+
+            expect(world.clearGlow()).toBe(world);
+            expect(world.glowStrength).toBe(0);
+        });
+    });
+
+    describe('createFollowControl', function ()
+    {
+        it('should make a control for the camera of the world', function ()
+        {
+            var mesh = world.addMesh(0, 0, 0, 'box');
+            var control = world.createFollowControl({ target: mesh });
+
+            expect(control).toBeInstanceOf(helper.Phaser.GameObjects.FollowControl3D);
+            expect(control.camera).toBe(world.camera);
+            expect(control.target).toBe(mesh);
+            expect(world.controls.indexOf(control)).not.toBe(-1);
+        });
+    });
 });

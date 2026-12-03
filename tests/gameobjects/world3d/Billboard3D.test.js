@@ -215,4 +215,51 @@ describe('Phaser.GameObjects.Billboard3D', function ()
             expect(function () { world.preUpdate(0, 16); }).not.toThrow();
         });
     });
+
+    describe('as a child', function ()
+    {
+        it('should move with its parent', function ()
+        {
+            var parent = world.addContainer(10, 0, 0);
+            var billboard = world.addBillboard(0, 2, 0, '__WHITE');
+
+            parent.add(billboard);
+
+            var position = billboard.getWorldPosition();
+
+            expect(position.x).toBeCloseTo(10);
+            expect(position.y).toBeCloseTo(2);
+            expect(position.z).toBeCloseTo(0);
+        });
+
+        it('should be copied by clone, as a billboard', function ()
+        {
+            var billboard = world.addBillboard(1, 2, 3, '__WHITE').setSize(4, 5);
+            var copy = billboard.clone();
+
+            expect(copy.constructor).toBe(billboard.constructor);
+            expect(copy.width).toBe(4);
+            expect(copy.height).toBe(5);
+            expect(copy.x).toBe(1);
+        });
+
+        it('should have bounds which stand on its origin', function ()
+        {
+            var bounds = world.addBillboard(0, 0, 0, '__WHITE').setSize(2, 4).getBounds();
+
+            //  Its origin is the middle of its bottom edge, by default.
+            expect(bounds.minX).toBeCloseTo(-1);
+            expect(bounds.maxX).toBeCloseTo(1);
+            expect(bounds.minY).toBeCloseTo(0);
+            expect(bounds.maxY).toBeCloseTo(4);
+        });
+
+        it('should have bounds around its middle when its origin is there', function ()
+        {
+            var bounds = world.addBillboard(0, 0, 0, '__WHITE').setSize(2, 4).setOrigin(0.5, 0.5).getBounds();
+
+            expect(bounds.minY).toBeCloseTo(-2);
+            expect(bounds.maxY).toBeCloseTo(2);
+        });
+    });
 });

@@ -9,4 +9,7 @@
  * @property {number} x - The x position at which it met them.
  * @property {number} y - The y position at which it met them.
  * @property {number} z - The z position at which it met them.
+ * @property {number} normalX - The x component of the direction the face it met points in, which has a length of 1.
+ * @property {number} normalY - The y component of the direction the face it met points in.
+ * @property {number} normalZ - The z component of the direction the face it met points in.
  */

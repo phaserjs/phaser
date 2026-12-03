@@ -336,15 +336,32 @@ var Billboard3D = new Class({
     {
         var frame = this.frame;
         var visible = this._visible;
+        var scale = 1;
 
-        f32[offset] = this._x;
-        f32[offset + 1] = this._y;
-        f32[offset + 2] = this._z;
+        if (this.parent)
+        {
+            //  A child is drawn where its parent puts it, and grows with it.
+            var m = this.getWorldMatrix();
+
+            f32[offset] = m[3];
+            f32[offset + 1] = m[7];
+            f32[offset + 2] = m[11];
+
+            visible = this.isShown();
+            scale = this.getParentScale();
+        }
+        else
+        {
+            f32[offset] = this._x;
+            f32[offset + 1] = this._y;
+            f32[offset + 2] = this._z;
+        }
+
         f32[offset + 3] = this._rotation;
 
         //  With no size, all of its vertices land on one point, so nothing is drawn.
-        f32[offset + 4] = (visible) ? this._width * this._scaleX : 0;
-        f32[offset + 5] = (visible) ? this._height * this._scaleY : 0;
+        f32[offset + 4] = (visible) ? this._width * this._scaleX * scale : 0;
+        f32[offset + 5] = (visible) ? this._height * this._scaleY * scale : 0;
         f32[offset + 6] = this._originX;
         f32[offset + 7] = this._originY;
 
@@ -370,7 +387,31 @@ var Billboard3D = new Class({
     },
 
     /**
-     * Tests a ray against the bounds of this billboard: a sphere around it.
+     * How much the parents of this billboard scale it: the scale they give to
+     * their y axis, or 1 if it has no parent.
+     *
+     * @method Phaser.GameObjects.Billboard3D#getParentScale
+     * @private
+     * @since 4.3.0
+     *
+     * @return {number} The scale.
+     */
+    getParentScale: function ()
+    {
+        var parent = this.parent;
+
+        if (!parent)
+        {
+            return 1;
+        }
+
+        var m = parent.getWorldMatrix();
+
+        return Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]);
+    },
+
+    /**
+     * Tests a ray against the bounds of this billboard: a sphere around its middle.
      *
      * @method Phaser.GameObjects.Billboard3D#intersectRay
      * @since 4.3.0
@@ -381,24 +422,28 @@ var Billboard3D = new Class({
      * @param {number} directionX - The x component of the direction of the ray.
      * @param {number} directionY - The y component of the direction of the ray.
      * @param {number} directionZ - The z component of the direction of the ray.
+     * @param {Phaser.Math.Vector3} [normal] - A Vector3, or any object, to hold the direction the billboard faces where the ray met it, which is back along the ray. It is only set if the ray meets this billboard.
      *
      * @return {number} How far along the ray it meets this billboard, as a multiple of the length of the direction, or -1 if it misses.
      */
-    intersectRay: function (originX, originY, originZ, directionX, directionY, directionZ)
+    intersectRay: function (originX, originY, originZ, directionX, directionY, directionZ, normal)
     {
-        if (!this._visible)
+        if (!this.isShown())
         {
             return -1;
         }
 
-        var width = this._width * this._scaleX;
-        var height = this._height * this._scaleY;
+        var scale = this.getParentScale();
+        var width = this._width * this._scaleX * scale;
+        var height = this._height * this._scaleY * scale;
         var radius = Math.max(width, height) * 0.5;
 
+        var m = this.getWorldMatrix();
+
         //  From the middle of the billboard to the start of the ray.
-        var x = originX - this._x;
-        var y = originY - (this._y + (this._originY - 0.5) * height);
-        var z = originZ - this._z;
+        var x = originX - m[3];
+        var y = originY - (m[7] + (this._originY - 0.5) * height);
+        var z = originZ - m[11];
 
         var a = directionX * directionX + directionY * directionY + directionZ * directionZ;
         var b = 2 * (x * directionX + y * directionY + z * directionZ);
@@ -419,7 +464,98 @@ var Billboard3D = new Class({
             return -1;
         }
 
+        if (normal)
+        {
+            var length = Math.sqrt(a);
+
+            normal.x = -directionX / length;
+            normal.y = -directionY / length;
+            normal.z = -directionZ / length;
+        }
+
         return Math.max(0, (-b - root) / (2 * a));
+    },
+
+    /**
+     * How far this billboard reaches from its position in the world, at the most.
+     *
+     * @method Phaser.GameObjects.Billboard3D#getRadius
+     * @private
+     * @since 4.3.0
+     *
+     * @return {number} The radius of a sphere, around the position of this billboard, which holds all of it.
+     */
+    getRadius: function ()
+    {
+        var scale = this.getParentScale();
+
+        return (Math.abs(this._width * this._scaleX) + Math.abs(this._height * this._scaleY)) * scale;
+    },
+
+    /**
+     * Grows a bounds to hold this billboard, whichever way it turns.
+     *
+     * @method Phaser.GameObjects.Billboard3D#expandBounds
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.Types.GameObjects.World3D.Bounds3D} out - The bounds to grow.
+     * @param {boolean} includeChildren - Grow it to hold the children of this billboard too?
+     */
+    expandBounds: function (out, includeChildren)
+    {
+        var scale = this.getParentScale();
+        var width = Math.abs(this._width * this._scaleX * scale);
+        var height = Math.abs(this._height * this._scaleY * scale);
+
+        var m = this.getWorldMatrix();
+
+        var x = m[3];
+        var y = m[7];
+        var z = m[11];
+
+        //  How far it reaches to each side, at the most, as it turns around its origin.
+        var half = width * Math.max(this._originX, 1 - this._originX);
+
+        out.minX = Math.min(out.minX, x - half);
+        out.maxX = Math.max(out.maxX, x + half);
+        out.minY = Math.min(out.minY, y + (this._originY - 1) * height);
+        out.maxY = Math.max(out.maxY, y + this._originY * height);
+        out.minZ = Math.min(out.minZ, z - half);
+        out.maxZ = Math.max(out.maxZ, z + half);
+
+        if (includeChildren)
+        {
+            var children = this.children;
+
+            for (var i = 0; i < children.length; i++)
+            {
+                children[i].expandBounds(out, true);
+            }
+        }
+    },
+
+    /**
+     * Copies the look of another billboard to this one. An animation it is playing isn't copied.
+     *
+     * @method Phaser.GameObjects.Billboard3D#copy
+     * @private
+     * @since 4.3.0
+     *
+     * @param {Phaser.GameObjects.Billboard3D} source - The billboard to copy.
+     */
+    copy: function (source)
+    {
+        this.upright = source.upright;
+        this.unitsPerPixel = source.unitsPerPixel;
+
+        this._rotation = source._rotation;
+        this._originX = source._originX;
+        this._originY = source._originY;
+        this._flipX = source._flipX;
+        this._flipY = source._flipY;
+
+        Mesh3D.prototype.copy.call(this, source);
     },
 
     /**

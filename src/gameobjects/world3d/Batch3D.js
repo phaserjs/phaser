@@ -121,6 +121,70 @@ var Batch3D = new Class({
         this.blendMode = mesh.blendMode;
 
         /**
+         * Do the meshes in this batch glow?
+         *
+         * @name Phaser.GameObjects.Batch3D#glow
+         * @type {boolean}
+         * @since 4.3.0
+         */
+        this.glow = (mesh.glow > 0);
+
+        /**
+         * Are the meshes in this batch decals, which are drawn on top of the surfaces they lie on?
+         *
+         * @name Phaser.GameObjects.Batch3D#decal
+         * @type {boolean}
+         * @since 4.3.0
+         */
+        this.decal = mesh.decal;
+
+        /**
+         * The normal map of the texture of this batch, if it has one.
+         *
+         * @name Phaser.GameObjects.Batch3D#normalSource
+         * @type {?Phaser.Textures.TextureSource}
+         * @since 4.3.0
+         */
+        this.normalSource = mesh.frame.texture.dataSource[mesh.frame.sourceIndex] || null;
+
+        /**
+         * Is this batch one cell of the culling grid of the world? If so, it
+         * isn't drawn when that cell is out of sight.
+         *
+         * @name Phaser.GameObjects.Batch3D#cull
+         * @type {boolean}
+         * @since 4.3.0
+         */
+        this.cull = false;
+
+        /**
+         * The middle of the cell of this batch, as `x, y, z` values.
+         *
+         * @name Phaser.GameObjects.Batch3D#center
+         * @type {number[]}
+         * @since 4.3.0
+         */
+        this.center = [ 0, 0, 0 ];
+
+        /**
+         * How far a mesh of this batch reaches from the middle of its cell, at the most.
+         *
+         * @name Phaser.GameObjects.Batch3D#radius
+         * @type {number}
+         * @since 4.3.0
+         */
+        this.radius = 0;
+
+        /**
+         * Was this batch out of sight of the camera when the world was last drawn?
+         *
+         * @name Phaser.GameObjects.Batch3D#culled
+         * @type {boolean}
+         * @since 4.3.0
+         */
+        this.culled = false;
+
+        /**
          * The meshes in this batch, in the order of their instances.
          *
          * @name Phaser.GameObjects.Batch3D#meshes
@@ -381,6 +445,7 @@ var Batch3D = new Class({
         this.meshes = null;
         this.geometry = null;
         this.source = null;
+        this.normalSource = null;
         this.world = null;
     }
 

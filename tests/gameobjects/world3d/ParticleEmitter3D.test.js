@@ -392,4 +392,62 @@ describe('Phaser.GameObjects.ParticleEmitter3D', function ()
 
         expect(second.world).toBe(null);
     });
+
+    describe('following a mesh', function ()
+    {
+        it('should not follow, or glow, by default', function ()
+        {
+            var emitter = world.addParticles(0, 0, 0, '__WHITE');
+
+            expect(emitter.follow).toBeNull();
+            expect(emitter.glow).toBe(0);
+        });
+
+        it('should start and stop following a mesh', function ()
+        {
+            var mesh = world.addMesh(10, 20, 30, 'box');
+            var emitter = world.addParticles(0, 0, 0, '__WHITE');
+
+            expect(emitter.startFollow(mesh, 1, 2, 3)).toBe(emitter);
+            expect(emitter.follow).toBe(mesh);
+            expect(emitter.followX).toBe(1);
+            expect(emitter.followY).toBe(2);
+            expect(emitter.followZ).toBe(3);
+
+            expect(emitter.stopFollow()).toBe(emitter);
+            expect(emitter.follow).toBeNull();
+        });
+
+        it('should have no offset unless one is given', function ()
+        {
+            var mesh = world.addMesh(10, 20, 30, 'box');
+            var emitter = world.addParticles(0, 0, 0, '__WHITE').startFollow(mesh);
+
+            expect(emitter.followX).toBe(0);
+            expect(emitter.followY).toBe(0);
+            expect(emitter.followZ).toBe(0);
+        });
+    });
+
+    describe('setGlow', function ()
+    {
+        it('should take a glow from its config', function ()
+        {
+            var emitter = world.addParticles(0, 0, 0, '__WHITE', { glow: 0.6 });
+
+            expect(emitter.glow).toBe(0.6);
+        });
+
+        it('should set how much the particles glow', function ()
+        {
+            var emitter = world.addParticles(0, 0, 0, '__WHITE');
+
+            expect(emitter.setGlow(0.4)).toBe(emitter);
+            expect(emitter.glow).toBe(0.4);
+
+            emitter.setGlow();
+
+            expect(emitter.glow).toBe(1);
+        });
+    });
 });
