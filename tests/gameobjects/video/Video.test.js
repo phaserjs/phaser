@@ -1,0 +1,247 @@
+var Video = require('../../../src/gameobjects/video/Video');
+var Events = require('../../../src/gameobjects/events');
+
+//  Calls the Video methods on a mock, rather than a real Video, so they can be
+//  tested without a Scene, a renderer or a browser.
+
+function createSecurityError ()
+{
+    var error = new Error('The video element contains cross-origin data, and may not be loaded.');
+
+    error.name = 'SecurityError';
+
+    return error;
+}
+
+function createMockVideo (options)
+{
+    if (options === undefined) { options = {}; }
+
+    var emitted = [];
+
+    var element = {
+        currentSrc: ('currentSrc' in options) ? options.currentSrc : 'https://cdn.example.test/pumpkins.mp4',
+        paused: false,
+        muted: true,
+        loop: false,
+        pause: vi.fn(),
+        requestVideoFrameCallback: vi.fn(function () { return 1; })
+    };
+
+    var mock = {
+        video: element,
+        videoTexture: null,
+        videoTextureSource: null,
+        glFlipY: true,
+        frameReady: false,
+        isStalled: true,
+        metadata: null,
+        _key: 'pumpkins',
+        _codePaused: false,
+        _codeMuted: false,
+        _lastUpdate: 0,
+        _playingMarker: false,
+        _getFrame: false,
+        _rfvCallbackId: 0,
+        emitted: emitted,
+        scene: {
+            sys: {
+                textures: {
+                    create: options.create || vi.fn()
+                }
+            }
+        },
+        emit: function (event)
+        {
+            emitted.push({ event: event, args: Array.prototype.slice.call(arguments, 1) });
+        },
+        stop: vi.fn(),
+        setTexture: vi.fn(),
+        setSizeToFrame: vi.fn(),
+        updateDisplayOrigin: vi.fn(),
+        removeEventHandlers: vi.fn(),
+        requestVideoFrame: Video.prototype.requestVideoFrame,
+        textureErrorHandler: Video.prototype.textureErrorHandler
+    };
+
+    return mock;
+}
+
+function createMockTexture ()
+{
+    var source = {
+        source: null,
+        width: 0,
+        height: 0,
+        setFlipY: vi.fn(),
+        update: vi.fn()
+    };
+
+    var frame = { setSize: vi.fn() };
+
+    return {
+        source: [ source ],
+        add: vi.fn(),
+        get: vi.fn(function () { return frame; })
+    };
+}
+
+function eventNames (mock)
+{
+    return mock.emitted.map(function (entry) { return entry.event; });
+}
+
+var metadata = { width: 320, height: 240, mediaTime: 0.5 };
+
+describe('Video', function ()
+{
+    var warn;
+
+    beforeEach(function ()
+    {
+        warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+    });
+
+    afterEach(function ()
+    {
+        warn.mockRestore();
+    });
+
+    describe('requestVideoFrame', function ()
+    {
+        it('should make the texture from the first frame and request the next frame', function ()
+        {
+            var texture = createMockTexture();
+            var mock = createMockVideo({ create: vi.fn(function () { return texture; }) });
+
+            mock.requestVideoFrame(0, metadata);
+
+            expect(mock.scene.sys.textures.create).toHaveBeenCalledWith('pumpkins', mock.video, 320, 240);
+            expect(mock.videoTexture).toBe(texture);
+            expect(eventNames(mock)).toEqual([ Events.VIDEO_TEXTURE, Events.VIDEO_CREATED, Events.VIDEO_PLAY ]);
+            expect(mock.video.requestVideoFrameCallback).toHaveBeenCalledTimes(1);
+            expect(mock.stop).not.toHaveBeenCalled();
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('should stop, warn and emit VIDEO_ERROR if the first frame of a cross-origin video can\'t be made into a texture', function ()
+        {
+            var error = createSecurityError();
+            var mock = createMockVideo({ create: vi.fn(function () { throw error; }) });
+
+            expect(function ()
+            {
+                mock.requestVideoFrame(0, metadata);
+            }).not.toThrow();
+
+            expect(mock.stop).toHaveBeenCalledWith(false);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toContain('https://cdn.example.test/pumpkins.mp4');
+            expect(warn.mock.calls[0][0]).toContain('setCORS');
+
+            expect(eventNames(mock)).toEqual([ Events.VIDEO_ERROR ]);
+            expect(mock.emitted[0].args[0]).toBe(mock);
+            expect(mock.emitted[0].args[1]).toBe(error);
+        });
+
+        it('should not request another frame after a cross-origin error', function ()
+        {
+            var mock = createMockVideo({ create: vi.fn(function () { throw createSecurityError(); }) });
+
+            mock.requestVideoFrame(0, metadata);
+
+            expect(mock.video.requestVideoFrameCallback).not.toHaveBeenCalled();
+            expect(mock.frameReady).toBe(false);
+            expect(mock.isStalled).toBe(true);
+        });
+
+        it('should handle a cross-origin error when updating an existing texture', function ()
+        {
+            var texture = createMockTexture();
+            var mock = createMockVideo();
+            var error = createSecurityError();
+
+            texture.source[0].source = mock.video;
+            texture.source[0].update = vi.fn(function () { throw error; });
+
+            mock.videoTexture = texture;
+            mock.videoTextureSource = texture.source[0];
+
+            mock.requestVideoFrame(0, metadata);
+
+            expect(mock.stop).toHaveBeenCalledWith(false);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(eventNames(mock)).toEqual([ Events.VIDEO_ERROR ]);
+            expect(mock.emitted[0].args[1]).toBe(error);
+            expect(mock.video.requestVideoFrameCallback).not.toHaveBeenCalled();
+        });
+
+        it('should throw any other error', function ()
+        {
+            var mock = createMockVideo({ create: vi.fn(function () { throw new TypeError('Something else'); }) });
+
+            expect(function ()
+            {
+                mock.requestVideoFrame(0, metadata);
+            }).toThrow('Something else');
+
+            expect(mock.stop).not.toHaveBeenCalled();
+            expect(warn).not.toHaveBeenCalled();
+            expect(mock.emitted.length).toBe(0);
+        });
+
+        it('should do nothing if the video element has gone', function ()
+        {
+            var mock = createMockVideo();
+
+            mock.video = null;
+
+            mock.requestVideoFrame(0, metadata);
+
+            expect(mock.scene.sys.textures.create).not.toHaveBeenCalled();
+            expect(mock.emitted.length).toBe(0);
+        });
+    });
+
+    describe('textureErrorHandler', function ()
+    {
+        it('should name the texture key if the video has no source URL', function ()
+        {
+            var mock = createMockVideo({ currentSrc: '' });
+
+            mock.textureErrorHandler(createSecurityError());
+
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toContain('Video pumpkins ');
+        });
+
+        it('should work if the video element has gone', function ()
+        {
+            var mock = createMockVideo();
+
+            mock.video = null;
+
+            expect(function ()
+            {
+                mock.textureErrorHandler(createSecurityError());
+            }).not.toThrow();
+
+            expect(mock.stop).toHaveBeenCalledWith(false);
+            expect(eventNames(mock)).toEqual([ Events.VIDEO_ERROR ]);
+        });
+
+        it('should throw an error which isn\'t a SecurityError', function ()
+        {
+            var mock = createMockVideo();
+            var error = new RangeError('Out of range');
+
+            expect(function ()
+            {
+                mock.textureErrorHandler(error);
+            }).toThrow(error);
+
+            expect(mock.stop).not.toHaveBeenCalled();
+            expect(mock.emitted.length).toBe(0);
+        });
+    });
+});

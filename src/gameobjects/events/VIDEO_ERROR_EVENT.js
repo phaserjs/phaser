@@ -9,6 +9,9 @@
  *
  * This event is dispatched when a Video tries to play a source that does not exist, or is the wrong file type.
  *
+ * It is also dispatched when the WebGL Renderer can't copy a frame of the video to its texture, because the
+ * video is from another domain and wasn't loaded with CORS. The error is then a `SecurityError`.
+ *
  * Listen for it from a Video Game Object instance using `Video.on('error', listener)`.
  *
  * @event Phaser.GameObjects.Events#VIDEO_ERROR
