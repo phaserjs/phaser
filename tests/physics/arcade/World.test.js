@@ -1025,6 +1025,42 @@ describe('Phaser.Physics.Arcade.World', function ()
 
             expect(obj.x).toBeCloseTo(30);
         });
+
+        it('should use the padding for y if paddingY is not given', function ()
+        {
+            var world = createWorld();
+            // bounds: 0 to 600, padding: 10 => effective range [-10, 610)
+            // Wrap(650, -10, 610): range=620, (650+10)%620=40, -10+40=30
+            var obj = { x: 400, y: 650 };
+
+            world.wrapObject(obj, 10);
+
+            expect(obj.y).toBeCloseTo(30);
+        });
+
+        it('should use paddingY for the top and bottom, and padding for the left and right', function ()
+        {
+            var world = createWorld();
+            // x: padding 50 => range [-50, 850), Wrap(900, -50, 850) = -50 + (950 % 900) = 0
+            // y: paddingY 20 => range [-20, 620), Wrap(640, -20, 620) = -20 + (660 % 640) = 0
+            var obj = { x: 900, y: 640 };
+
+            world.wrapObject(obj, 50, 20);
+
+            expect(obj.x).toBeCloseTo(0);
+            expect(obj.y).toBeCloseTo(0);
+        });
+
+        it('should not wrap an object inside the padding on y', function ()
+        {
+            var world = createWorld();
+            var obj = { x: 400, y: 615 };
+
+            world.wrapObject(obj, 0, 20);
+
+            expect(obj.x).toBe(400);
+            expect(obj.y).toBe(615);
+        });
     });
 
     describe('wrapArray', function ()
@@ -1041,6 +1077,71 @@ describe('Phaser.Physics.Arcade.World', function ()
 
             expect(objects[0].x).toBeCloseTo(50);
             expect(objects[1].y).toBeCloseTo(50);
+        });
+
+        it('should pass padding and paddingY to each object', function ()
+        {
+            var world = createWorld();
+            var objects = [
+                { x: 900, y: 640 },
+                { x: -60, y: -30 }
+            ];
+
+            world.wrapArray(objects, 50, 20);
+
+            expect(objects[0].x).toBeCloseTo(0);
+            expect(objects[0].y).toBeCloseTo(0);
+            // Wrap(-60, -50, 850) = 840, Wrap(-30, -20, 620) = 610
+            expect(objects[1].x).toBeCloseTo(840);
+            expect(objects[1].y).toBeCloseTo(610);
+        });
+    });
+
+    describe('wrap', function ()
+    {
+        it('should pass padding and paddingY to an object', function ()
+        {
+            var world = createWorld();
+            var obj = { x: 900, y: 640 };
+
+            world.wrap(obj, 50, 20);
+
+            expect(obj.x).toBeCloseTo(0);
+            expect(obj.y).toBeCloseTo(0);
+        });
+
+        it('should pass padding and paddingY to an array of objects', function ()
+        {
+            var world = createWorld();
+            var objects = [ { x: 900, y: 640 } ];
+
+            world.wrap(objects, 50, 20);
+
+            expect(objects[0].x).toBeCloseTo(0);
+            expect(objects[0].y).toBeCloseTo(0);
+        });
+
+        it('should pass padding and paddingY to the children of a Group', function ()
+        {
+            var world = createWorld();
+            var child = { x: 900, y: 640 };
+            var group = { getChildren: function () { return [ child ]; } };
+
+            world.wrap(group, 50, 20);
+
+            expect(child.x).toBeCloseTo(0);
+            expect(child.y).toBeCloseTo(0);
+        });
+
+        it('should pass padding and paddingY to a Game Object with a body', function ()
+        {
+            var world = createWorld();
+            var obj = { x: 900, y: 640, body: {} };
+
+            world.wrap(obj, 50, 20);
+
+            expect(obj.x).toBeCloseTo(0);
+            expect(obj.y).toBeCloseTo(0);
         });
     });
 

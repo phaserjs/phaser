@@ -2581,29 +2581,34 @@ var World = new Class({
      *
      * If the object is outside any boundary edge (left, top, right, bottom), it will be moved to the same offset from the opposite edge (the interior).
      *
+     * The padding is added to each boundary edge, so an object can move fully off one edge before it appears at the other.
+     * If you set it from the size of the object, such as half of its width, pass half of its height as `paddingY`,
+     * so an object which isn't square wraps in the same way on both axes.
+     *
      * @method Phaser.Physics.Arcade.World#wrap
      * @since 3.3.0
      *
      * @param {any} object - A Game Object, a Group, an object with `x` and `y` coordinates, or an array of such objects.
-     * @param {number} [padding=0] - An amount added to each boundary edge during the operation.
+     * @param {number} [padding=0] - An amount added to the left and right boundary edges during the operation, and to the top and bottom edges if `paddingY` isn't given.
+     * @param {number} [paddingY=padding] - An amount added to the top and bottom boundary edges during the operation.
      */
-    wrap: function (object, padding)
+    wrap: function (object, padding, paddingY)
     {
         if (object.body)
         {
-            this.wrapObject(object, padding);
+            this.wrapObject(object, padding, paddingY);
         }
         else if (object.getChildren)
         {
-            this.wrapArray(object.getChildren(), padding);
+            this.wrapArray(object.getChildren(), padding, paddingY);
         }
         else if (Array.isArray(object))
         {
-            this.wrapArray(object, padding);
+            this.wrapArray(object, padding, paddingY);
         }
         else
         {
-            this.wrapObject(object, padding);
+            this.wrapObject(object, padding, paddingY);
         }
     },
 
@@ -2614,13 +2619,14 @@ var World = new Class({
      * @since 3.3.0
      *
      * @param {Array.<*>} objects - An array of objects to be wrapped.
-     * @param {number} [padding=0] - An amount added to the boundary.
+     * @param {number} [padding=0] - An amount added to the left and right of the boundary, and to the top and bottom if `paddingY` isn't given.
+     * @param {number} [paddingY=padding] - An amount added to the top and bottom of the boundary.
      */
-    wrapArray: function (objects, padding)
+    wrapArray: function (objects, padding, paddingY)
     {
         for (var i = 0; i < objects.length; i++)
         {
-            this.wrapObject(objects[i], padding);
+            this.wrapObject(objects[i], padding, paddingY);
         }
     },
 
@@ -2631,14 +2637,16 @@ var World = new Class({
      * @since 3.3.0
      *
      * @param {*} object - A Game Object, a Physics Body, or any object with `x` and `y` coordinates
-     * @param {number} [padding=0] - An amount added to the boundary.
+     * @param {number} [padding=0] - An amount added to the left and right of the boundary, and to the top and bottom if `paddingY` isn't given.
+     * @param {number} [paddingY=padding] - An amount added to the top and bottom of the boundary.
      */
-    wrapObject: function (object, padding)
+    wrapObject: function (object, padding, paddingY)
     {
         if (padding === undefined) { padding = 0; }
+        if (paddingY === undefined) { paddingY = padding; }
 
         object.x = Wrap(object.x, this.bounds.left - padding, this.bounds.right + padding);
-        object.y = Wrap(object.y, this.bounds.top - padding, this.bounds.bottom + padding);
+        object.y = Wrap(object.y, this.bounds.top - paddingY, this.bounds.bottom + paddingY);
     },
 
     /**
