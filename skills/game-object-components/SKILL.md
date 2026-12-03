@@ -1,478 +1,193 @@
 ---
 name: game-object-components
-description: "Use this skill when working with Phaser 4 game object components and the mixin system. Covers Transform, Alpha, Tint, Origin, Depth, Flip, Mask, GetBounds, Lighting, and other shared component behaviors. Triggers on: component, mixin, transform, mask, bounds, lighting."
+description: "The components shared by Phaser 4 Game Objects, and which Game Object has which: Alpha, BlendMode, CleanAlpha, Depth, Flip, Origin, ScrollFactor, Size, Texture, Crop, Tint, Transform, Visible, Mask, Lighting and the rest. Owns the tint modes table (MULTIPLY, FILL, ADD, SCREEN, OVERLAY, HARD_LIGHT, MULTIPLY_TWO, MULTIPLY_ADD, with setTint2) and the component matrix. Also vertexRoundMode and isDestroyed. Use when tinting or flashing a sprite white, fading, ordering with depth, setting an origin, resizing, cropping, pinning a HUD with scroll factor, or checking whether a Game Object has a method. In v4 setTintFill is gone, setTint doesn't change the mode, and setMask is Canvas only. Triggers on: component, mixin, tint, setTintMode, flash white, alpha, blend mode, depth, origin, scroll factor, crop, cleanAlpha, vertexRoundMode."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 -- Game Object Components Reference
+# Game Object components
 
-> Component mixins that provide shared behavior to all Game Objects: Alpha, BlendMode, Depth, Flip, GetBounds, Lighting, Mask, Origin, ScrollFactor, Size, Texture, TextureCrop, Tint, Transform, Visible, PathFollower, RenderNodes, RenderSteps, Filters, FilterList.
+The mixins that give Game Objects their shared properties and methods, which Game Object has which, and the tint modes.
 
-## Quick Start
+Source: `src/gameobjects/components/`, `src/gameobjects/GameObject.js`, `src/renderer/TintModes.js`, `src/renderer/webgl/shaders/src/ApplyTint.glsl`. Related: [sprites-and-images](../sprites-and-images/SKILL.md), [filters-and-postfx](../filters-and-postfx/SKILL.md), [masks-and-stencils](../masks-and-stencils/SKILL.md), [lighting](../lighting/SKILL.md), [custom-rendering](../custom-rendering/SKILL.md).
+
+## Quick start
 
 ```js
-// Every Game Object gets its component methods via mixins.
-// Just call them directly on any game object:
-const sprite = this.add.sprite(400, 300, 'hero');
+const { width, height } = this.scale;
+const hero = this.add.sprite(width / 2, height / 2, 'hero');
 
-sprite.setAlpha(0.5);                          // Alpha
-sprite.setBlendMode(Phaser.BlendModes.ADD);    // BlendMode
-sprite.setDepth(10);                           // Depth
-sprite.setFlip(true, false);                   // Flip
-sprite.setOrigin(0, 0);                        // Origin
-sprite.setScrollFactor(0);                     // ScrollFactor (HUD)
-sprite.setDisplaySize(64, 64);                 // Size
-sprite.setTexture('hero', 'walk-1');           // Texture
-sprite.setTint(0xff0000);                      // Tint
-sprite.setPosition(100, 200);                  // Transform
-sprite.setVisible(false);                      // Visible
-sprite.setScale(2);                            // Transform
-sprite.setAngle(45);                           // Transform
+hero.setOrigin(0.5, 1).setDepth(10).setAlpha(0.8).setScale(2);
+hero.setTint(0xff8080);                            //  MULTIPLY is the default mode
 
-// Per-corner alpha (WebGL only)
-sprite.setAlpha(1, 0.5, 0.5, 1);
+//  Flash white when hit, then restore
+hero.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+this.time.delayedCall(100, () => hero.clearTint());
 
-// Crop a texture region
-sprite.setCrop(0, 0, 32, 32);
+//  A HUD element which ignores the Camera scroll
+this.add.text(16, 16, 'Score: 0').setScrollFactor(0);
 
-// Enable WebGL filters (post-processing)
-sprite.enableFilters();
-sprite.filters.internal.addBlur(1, 2, 2, 1);
-
-// Lighting (WebGL only, v4 feature)
-sprite.setLighting(true);
+//  Per-corner alpha and filters are WebGL only
+if (this.renderer.type === Phaser.WEBGL)
+{
+    hero.setAlpha(1, 1, 0, 0);
+    hero.enableFilters();
+    hero.filters.internal.addGlow(0xffff00);
+}
 ```
 
-## Core Concepts
+## How components work
 
-### The Mixin System
+- A component is a plain object of properties and methods. `Phaser.Class` copies it onto the class prototype through the `Mixins` array. Getters and setters are copied as accessors.
+- Every Game Object has `Filters` and `RenderSteps`, from the `GameObject` base class. The rest depend on the class: see the matrix.
+- Setters return `this`, so they chain.
+- `renderFlags` (default 15) holds four bits: Visible (1), Alpha (2), Transform (4, the scale) and Texture (8). The object isn't drawn, and takes no input, unless all four are set. So `visible = false`, `alpha = 0`, a `scaleX` or `scaleY` of 0, or a frame with no width or height each turn it off.
+- `Phaser.Class.mixin(MyClass, [ Phaser.GameObjects.Components.ElapseTimer ])` adds components to your own ES6 class. It works, but isn't in the TypeScript types.
 
-Phaser uses `Phaser.Class` with a `Mixins` array to compose Game Objects from reusable component objects. Each component is a plain JS object whose properties and methods are copied onto the class prototype. This is NOT prototypal inheritance -- it is property copying at class definition time.
+## Component matrix
+
+Every Game Object also has Filters and RenderSteps.
+
+| Game Object | Components |
+| --- | --- |
+| Image, Sprite, RenderTexture, Stamp, ArcadeImage, ArcadeSprite, MatterImage, MatterSprite | Alpha, BlendMode, Depth, Flip, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Size, TextureCrop, Tint, Transform, Visible. The physics versions add their body components |
+| PathFollower | The Sprite set, plus PathFollower |
+| Text | Alpha, BlendMode, ComputedSize, Crop, Depth, Flip, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Tint, Transform, Visible |
+| BitmapText, DynamicBitmapText | Alpha, BlendMode, Depth, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Texture, Tint, Transform, Visible |
+| TileSprite | Alpha, BlendMode, ComputedSize, Depth, Flip, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Texture, Tint, Transform, Visible |
+| Video | The TileSprite set, with TextureCrop in place of Texture |
+| NineSlice | AlphaSingle, BlendMode, Depth, GetBounds, Mask, Origin, RenderNodes, ScrollFactor, Texture, Transform, Visible. Own `tint`, `tintMode`, `setTint(color)`, `setTintMode()` |
+| Graphics | AlphaSingle, BlendMode, CleanAlpha, Depth, Lighting, Mask, RenderNodes, ScrollFactor, Transform, Visible |
+| Arc, Curve, Ellipse, Grid, IsoBox, IsoTriangle, Line, Polygon, Rectangle, Star, Triangle | AlphaSingle, BlendMode, CleanAlpha, Depth, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Transform, Visible |
+| Container, CustomContext | AlphaSingle, BlendMode, ComputedSize, Depth, Mask, Transform, Visible |
+| Stencil | The Container set, plus StencilModifier |
+| StencilReference | StencilModifier, Visible |
+| Layer | AlphaSingle, BlendMode, Depth, Mask, Visible, and the `Structs.List` methods |
+| Blitter | Alpha, BlendMode, Depth, Lighting, Mask, RenderNodes, ScrollFactor, Size, Texture, Transform, Visible. Each Bob has `setTint(color)` |
+| ParticleEmitter | AlphaSingle, BlendMode, Depth, Lighting, Mask, RenderNodes, ScrollFactor, Texture, Transform, Visible. Own `tintMode` |
+| Rope | AlphaSingle, BlendMode, Depth, Flip, Mask, RenderNodes, ScrollFactor, Size, Texture, Transform, Visible. Own `colors`, `alphas`, `tintMode` |
+| Mesh2D | AlphaSingle, BlendMode, ComputedSize, Depth, Flip, GetBounds, Lighting, Origin, RenderNodes, ScrollFactor, TextureCrop, Transform, Visible. Own `tint`, `tint2`, `tintMode` |
+| SpriteGPULayer | Alpha, BlendMode, Depth, ElapseTimer, Lighting, RenderNodes, TextureCrop, Visible |
+| TilemapLayer, TilemapGPULayer | Alpha, BlendMode, ComputedSize, Depth, ElapseTimer, Flip, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Transform, Visible |
+| Shader, Gradient, Noise, NoiseCell2D/3D/4D, NoiseSimplex2D/3D | BlendMode, ComputedSize, Depth, GetBounds, Origin, ScrollFactor, Transform, Visible |
+| Extern | Alpha, BlendMode, Depth, Flip, Origin, ScrollFactor, Size, Texture, Tint, Transform, Visible |
+| DOMElement | AlphaSingle, BlendMode, Depth, Origin, ScrollFactor, Transform, Visible |
+| PointLight | AlphaSingle, BlendMode, Depth, Mask, RenderNodes, ScrollFactor, Transform, Visible |
+| CaptureFrame | BlendMode, Depth, RenderNodes, Visible |
+| Zone | Depth, GetBounds, Origin, ScrollFactor, Transform, Visible |
+
+Each class lists its mixins in its own file, such as `src/gameobjects/sprite/Sprite.js`.
+
+## Tint
+
+Tint is WebGL only. The tint color and the tint mode are separate: `setTint` sets colors, `setTintMode` sets the mode.
+
+| Mode | Value | Result, per pixel |
+| --- | --- | --- |
+| `Phaser.TintModes.MULTIPLY` | 0 | `texture * tint`. The default |
+| `FILL` | 1 | `tint`, keeping the texture's alpha. Use it to flash a sprite |
+| `ADD` | 2 | `texture + tint` |
+| `SCREEN` | 4 | `1 - (1 - texture) * (1 - tint)`: lightens |
+| `OVERLAY` | 5 | Darkens dark areas and lightens light ones, by the texture |
+| `HARD_LIGHT` | 6 | Overlay with tint and texture swapped |
+| `MULTIPLY_TWO` (4.2) | 7 | `texture * tint + (1 - texture) * tint2`: tint colors the light parts, `tint2` the dark parts |
+| `MULTIPLY_ADD` (4.3) | 8 | `texture * tint + tint2`, like a Flash color transform |
+
+There's no mode 3. The two-color modes use the secondary tint, `tint2`.
+
+| Member | Notes |
+| --- | --- |
+| `setTint(topLeft, topRight, bottomLeft, bottomRight)` | Default `0xffffff`. One argument sets all four corners. Doesn't change the mode |
+| `setTint2(topLeft, topRight, bottomLeft, bottomRight)` | 4.2. Default `0x000000`. Only the two-color modes use it |
+| `setTintMode(mode)` | A `Phaser.TintModes` value |
+| `tint` | Gets `tintTopLeft`; setting it sets all four corners |
+| `tintTopLeft` ... `tintBottomRight` | Default `0xffffff` |
+| `tint2TopLeft` ... `tint2BottomRight` | Default `0x000000`. There's no `tint2` shortcut on the Tint component |
+| `tintMode` | Default `Phaser.TintModes.MULTIPLY` |
+| `clearTint()` | Sets the tint to `0xffffff`, `tint2` to `0x000000` and the mode to MULTIPLY |
+| `isTinted` | `true` if any corner of `tint` isn't white, any corner of `tint2` isn't black, or the mode isn't MULTIPLY |
 
 ```js
-// How Phaser defines Sprite internally:
-var Sprite = new Class({
-    Extends: GameObject,
-    Mixins: [
-        Components.Alpha,
-        Components.BlendMode,
-        Components.Depth,
-        Components.Flip,
-        Components.GetBounds,
-        Components.Lighting,
-        Components.Mask,
-        Components.Origin,
-        Components.RenderNodes,
-        Components.ScrollFactor,
-        Components.Size,
-        Components.TextureCrop,
-        Components.Tint,
-        Components.Transform,
-        Components.Visible,
-        SpriteRender
-    ],
-    initialize: function Sprite (scene, x, y, texture, frame) { /* ... */ }
-});
+//  Fire: yellow highlights, dark red shadows
+sprite.setTint(0xffff00).setTint2(0x800000).setTintMode(Phaser.TintModes.MULTIPLY_TWO);
+
+//  Negative image
+sprite.setTint(0x000000).setTint2(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY_TWO);
 ```
 
-### Key Rules
+Game Objects with their own tint API:
+- `Mesh2D`: `tint`, `tint2`, `tintMode`, `setTint(color)`, `setTint2(color)`, `setTintMode()`, `clearTint()`, and `isTinted()`, a method.
+- `NineSlice`: `setTint(color)` and `setTintMode()`, with no `tint2`.
+- Tilemaps: each `Tile` has `tint`, `tint2` and `tintMode`. `TilemapLayer.setTint`, `setTint2` and `setTintMode` take a color and a tile area. A TilemapGPULayer can't tint tiles.
+- `ParticleEmitter` has `tintMode`; the color comes from the emitter's `tint` config. Particles have no `tint2`.
+- `Group.setTint()` tints every child.
 
-1. Components are mixed in at class creation, not per-instance.
-2. Most setter methods return `this` for chaining: `sprite.setAlpha(0.5).setDepth(10).setPosition(100, 200)`.
-3. Many properties use getters/setters internally (e.g., `alpha`, `depth`, `visible`, `scale`, `rotation`). Setting `alpha = 0` or `scale = 0` clears render flags, skipping rendering.
-4. `renderFlags` is a bitmask: bit 0 = visible, bit 1 = alpha, bit 2 = scale, bit 3 = texture. All bits must be set for the object to render.
-5. **Alpha vs AlphaSingle**: `Alpha` supports per-corner alpha (WebGL), `AlphaSingle` only supports a single global alpha. Containers use `AlphaSingle`.
-6. **Texture vs TextureCrop**: `TextureCrop` extends `Texture` with `setCrop()` support. Sprites and Images use `TextureCrop`; some objects use plain `Texture`.
-7. **Filters and RenderSteps** are v4-only, WebGL-only systems for post-processing.
+## Components with v4 changes or traps
 
-## Complete Component Reference
+**Alpha and AlphaSingle.** `Alpha` has per-corner alpha: `setAlpha(topLeft, topRight, bottomLeft, bottomRight)`, WebGL only. `AlphaSingle` has one value. A Container's alpha multiplies into its children.
 
-### Alpha
-
-Provides per-corner transparency. Used by Sprite, Image, Text, and most renderable objects.
-
-| Member | Type | Description |
-|---|---|---|
-| `alpha` | number (get/set) | Global alpha 0-1. Setting this also sets all four corners. Setting to 0 disables rendering. Default: `1` |
-| `alphaTopLeft` | number (get/set) | Top-left corner alpha. WebGL only. |
-| `alphaTopRight` | number (get/set) | Top-right corner alpha. WebGL only. |
-| `alphaBottomLeft` | number (get/set) | Bottom-left corner alpha. WebGL only. |
-| `alphaBottomRight` | number (get/set) | Bottom-right corner alpha. WebGL only. |
-| `setAlpha(topLeft?, topRight?, bottomLeft?, bottomRight?)` | method | Set alpha. One arg = uniform. Four args = per-corner (WebGL). Returns `this`. |
-| `clearAlpha()` | method | Resets alpha to 1. Returns `this`. |
-
-### AlphaSingle
-
-Simplified alpha with no per-corner support. Used by Container.
-
-| Member | Type | Description |
-|---|---|---|
-| `alpha` | number (get/set) | Alpha 0-1. Default: `1` |
-| `setAlpha(value?)` | method | Set alpha. Returns `this`. |
-| `clearAlpha()` | method | Resets alpha to 1. Returns `this`. |
-
-### BlendMode
-
-Controls how pixels are composited during rendering.
-
-| Member | Type | Description |
-|---|---|---|
-| `blendMode` | number/string (get/set) | Current blend mode. Accepts `Phaser.BlendModes` const, string, or integer. |
-| `setBlendMode(value)` | method | Set the blend mode. Returns `this`. |
-
-WebGL blend modes: `NORMAL`, `ADD`, `MULTIPLY`, `SCREEN`, `ERASE`. Canvas supports additional browser-dependent modes.
-
-### Depth
-
-Controls rendering order (z-index). Higher depth renders on top.
-
-| Member | Type | Description |
-|---|---|---|
-| `depth` | number (get/set) | Depth value. Setting it queues a depth sort. Default: `0` |
-| `setDepth(value)` | method | Set depth. Returns `this`. |
-| `setToTop()` | method | Move to top of display list (no depth change). Returns `this`. |
-| `setToBack()` | method | Move to back of display list. Returns `this`. |
-| `setAbove(gameObject)` | method | Move above another Game Object in display list. Returns `this`. |
-| `setBelow(gameObject)` | method | Move below another Game Object in display list. Returns `this`. |
-
-### Flip
-
-Visual mirroring without affecting physics bodies.
-
-| Member | Type | Description |
-|---|---|---|
-| `flipX` | boolean | Horizontal flip state. Default: `false` |
-| `flipY` | boolean | Vertical flip state. Default: `false` |
-| `setFlipX(value)` | method | Set horizontal flip. Returns `this`. |
-| `setFlipY(value)` | method | Set vertical flip. Returns `this`. |
-| `setFlip(x, y)` | method | Set both flip states. Returns `this`. |
-| `toggleFlipX()` | method | Toggle horizontal flip. Returns `this`. |
-| `toggleFlipY()` | method | Toggle vertical flip. Returns `this`. |
-| `resetFlip()` | method | Reset both to false. Returns `this`. |
-
-### GetBounds
-
-Calculate positions and bounding rectangles regardless of origin.
-
-| Member | Type | Description |
-|---|---|---|
-| `getCenter(output?, includeParent?)` | method | Center coordinate. Returns `Vector2Like`. |
-| `getTopLeft(output?, includeParent?)` | method | Top-left coordinate. Returns `Vector2Like`. |
-| `getTopCenter(output?, includeParent?)` | method | Top-center coordinate. Returns `Vector2Like`. |
-| `getTopRight(output?, includeParent?)` | method | Top-right coordinate. Returns `Vector2Like`. |
-| `getLeftCenter(output?, includeParent?)` | method | Left-center coordinate. Returns `Vector2Like`. |
-| `getRightCenter(output?, includeParent?)` | method | Right-center coordinate. Returns `Vector2Like`. |
-| `getBottomLeft(output?, includeParent?)` | method | Bottom-left coordinate. Returns `Vector2Like`. |
-| `getBottomCenter(output?, includeParent?)` | method | Bottom-center coordinate. Returns `Vector2Like`. |
-| `getBottomRight(output?, includeParent?)` | method | Bottom-right coordinate. Returns `Vector2Like`. |
-| `getBounds(output?)` | method | Full bounding rectangle. Returns `Rectangle`. |
-
-Set `includeParent = true` to factor in parent Container transforms.
-
-### Lighting (v4, WebGL only)
-
-Enables light-based rendering with the Phaser 4 lighting system.
-
-| Member | Type | Description |
-|---|---|---|
-| `lighting` | boolean | Whether to use lighting. Default: `false` |
-| `selfShadow` | object | `{ enabled, penumbra, diffuseFlatThreshold }`. Self-shadow settings. |
-| `setLighting(enable)` | method | Enable/disable lighting. Returns `this`. |
-| `setSelfShadow(enabled?, penumbra?, diffuseFlatThreshold?)` | method | Configure self-shadow. Pass `null` for enabled to use game config default. Returns `this`. |
-
-### Mask (Canvas only in v4)
-
-Geometry masking for Canvas renderer. In WebGL, use `Filters.addMask()` instead.
-
-| Member | Type | Description |
-|---|---|---|
-| `mask` | GeometryMask | The current mask, or null. |
-| `setMask(mask)` | method | Apply a GeometryMask. Canvas only. In WebGL, logs a warning. Returns `this`. |
-| `clearMask(destroyMask?)` | method | Remove the mask. Pass `true` to also destroy it. Returns `this`. |
-| `createGeometryMask(graphics?)` | method | Create a GeometryMask from a Graphics/Shape object. Returns `GeometryMask`. |
-
-### Origin
-
-Controls the anchor point for position, rotation, and scale. Normalized 0-1.
-
-| Member | Type | Description |
-|---|---|---|
-| `originX` | number | Horizontal origin. Default: `0.5` (center) |
-| `originY` | number | Vertical origin. Default: `0.5` (center) |
-| `displayOriginX` | number (get/set) | Origin in pixels. Setting recalculates `originX`. |
-| `displayOriginY` | number (get/set) | Origin in pixels. Setting recalculates `originY`. |
-| `setOrigin(x?, y?)` | method | Set origin (normalized). `y` defaults to `x`. Default: `0.5`. Returns `this`. |
-| `setOriginFromFrame()` | method | Set origin from texture Frame pivot. Returns `this`. |
-| `setDisplayOrigin(x?, y?)` | method | Set origin in pixels. Returns `this`. |
-| `updateDisplayOrigin()` | method | Recalculate display origin cache. Returns `this`. |
-
-### ScrollFactor
-
-Controls how camera scrolling affects the object's rendered position.
-
-| Member | Type | Description |
-|---|---|---|
-| `scrollFactorX` | number | Horizontal scroll factor. Default: `1` |
-| `scrollFactorY` | number | Vertical scroll factor. Default: `1` |
-| `setScrollFactor(x, y?)` | method | Set scroll factor. `y` defaults to `x`. Returns `this`. |
-
-Key values: `0` = fixed to camera (HUD element), `1` = moves with camera, `0.5` = parallax half-speed.
-
-### Size
-
-Manages native and display dimensions.
-
-| Member | Type | Description |
-|---|---|---|
-| `width` | number | Native (un-scaled) width. |
-| `height` | number | Native (un-scaled) height. |
-| `displayWidth` | number (get/set) | Scaled width. Setting adjusts `scaleX`. |
-| `displayHeight` | number (get/set) | Scaled height. Setting adjusts `scaleY`. |
-| `setSize(width, height)` | method | Set native size. Does NOT affect rendered size. Returns `this`. |
-| `setDisplaySize(width, height)` | method | Set rendered size (adjusts scale). Returns `this`. |
-| `setSizeToFrame(frame?)` | method | Set size from a texture Frame. Returns `this`. |
-
-### Texture
-
-Gets and sets the texture and frame for rendering.
-
-| Member | Type | Description |
-|---|---|---|
-| `texture` | Phaser.Textures.Texture | The current Texture. |
-| `frame` | Phaser.Textures.Frame | The current Frame. |
-| `setTexture(key, frame?, updateSize?, updateOrigin?)` | method | Set texture by key. Returns `this`. |
-| `setFrame(frame, updateSize?, updateOrigin?)` | method | Set frame by name, index, or Frame instance. Updates size and origin by default. Returns `this`. |
-
-### TextureCrop
-
-Extends Texture with cropping support. Used by Sprite and Image.
-
-| Member | Type | Description |
-|---|---|---|
-| `texture` | Phaser.Textures.Texture | The current Texture. |
-| `frame` | Phaser.Textures.Frame | The current Frame. |
-| `isCropped` | boolean | Whether cropping is active. |
-| `setTexture(key, frame?)` | method | Set texture by key. Returns `this`. |
-| `setFrame(frame, updateSize?, updateOrigin?)` | method | Set frame. Also updates crop UVs if cropped. Returns `this`. |
-| `setCrop(x?, y?, width?, height?)` | method | Set crop rectangle. Pass no args to clear. Accepts a `Rectangle` as first arg. Returns `this`. |
-
-### Tint (WebGL only)
-
-Applies color tinting to the texture via per-corner vertex colors.
-
-| Member | Type | Description |
-|---|---|---|
-| `tint` | number (get/set) | Uniform tint color (reads `tintTopLeft`). Default: `0xffffff` |
-| `tintTopLeft` | number | Top-left vertex tint. Default: `0xffffff` |
-| `tintTopRight` | number | Top-right vertex tint. Default: `0xffffff` |
-| `tintBottomLeft` | number | Bottom-left vertex tint. Default: `0xffffff` |
-| `tintBottomRight` | number | Bottom-right vertex tint. Default: `0xffffff` |
-| `tintMode` | number | Tint blend mode. Default: `Phaser.TintModes.MULTIPLY` |
-| `isTinted` | boolean (readonly) | True if any tint or mode is set. |
-| `setTint(topLeft?, topRight?, bottomLeft?, bottomRight?)` | method | Set tint colors. One arg = uniform. Returns `this`. |
-| `setTintMode(mode)` | method | Set tint mode (v4). Modes: `MULTIPLY`, `FILL`, `ADD`, `SCREEN`, `OVERLAY`, `HARD_LIGHT`. Returns `this`. |
-| `clearTint()` | method | Reset to white + MULTIPLY. Returns `this`. |
-
-**v4 change**: `setTintFill()` is removed. Use `setTint(color).setTintMode(Phaser.TintModes.FILL)` instead.
-
-### Transform
-
-Position, scale, rotation, and coordinate transforms.
-
-| Member | Type | Description |
-|---|---|---|
-| `x` | number | X position. Default: `0` |
-| `y` | number | Y position. Default: `0` |
-| `z` | number | Z position (NOT rendering order; use `depth`). Default: `0` |
-| `w` | number | W position. Default: `0` |
-| `scale` | number (get/set) | Uniform scale. Get returns average of scaleX and scaleY. |
-| `scaleX` | number (get/set) | Horizontal scale. Default: `1` |
-| `scaleY` | number (get/set) | Vertical scale. Default: `1` |
-| `angle` | number (get/set) | Rotation in degrees (clockwise, 0 = right). |
-| `rotation` | number (get/set) | Rotation in radians. |
-| `setPosition(x?, y?, z?, w?)` | method | Set position. `y` defaults to `x`. Returns `this`. |
-| `copyPosition(source)` | method | Copy x/y/z/w from a Vector-like object. Returns `this`. |
-| `setRandomPosition(x?, y?, width?, height?)` | method | Randomize position within area. Returns `this`. |
-| `setRotation(radians?)` | method | Set rotation in radians. Returns `this`. |
-| `setAngle(degrees?)` | method | Set rotation in degrees. Returns `this`. |
-| `setScale(x?, y?)` | method | Set scale. `y` defaults to `x`. Returns `this`. |
-| `setX(value?)` | method | Set x. Returns `this`. |
-| `setY(value?)` | method | Set y. Returns `this`. |
-| `setZ(value?)` | method | Set z. Returns `this`. |
-| `setW(value?)` | method | Set w. Returns `this`. |
-| `getLocalTransformMatrix(tempMatrix?)` | method | Get local transform matrix. Returns `TransformMatrix`. |
-| `getWorldTransformMatrix(tempMatrix?, parentMatrix?)` | method | Get world transform including parent Containers. Returns `TransformMatrix`. |
-| `getLocalPoint(x, y, point?, camera?)` | method | Convert world coords to local space. Returns `Vector2`. |
-| `getWorldPoint(point?, tempMatrix?, parentMatrix?)` | method | Get world position factoring parent containers. Returns `Vector2`. |
-| `getParentRotation()` | method | Sum of all parent container rotations in radians. |
-
-### Visible
-
-Controls whether the Game Object renders. Invisible objects still run update logic.
-
-| Member | Type | Description |
-|---|---|---|
-| `visible` | boolean (get/set) | Visibility state. Default: `true` |
-| `setVisible(value)` | method | Set visibility. Returns `this`. |
-
-### PathFollower
-
-Manages following a `Phaser.Curves.Path` using an internal tween.
-
-| Member | Type | Description |
-|---|---|---|
-| `path` | Phaser.Curves.Path | The Path being followed. |
-| `rotateToPath` | boolean | Auto-rotate to face path direction. Default: `false` |
-| `pathRotationOffset` | number | Rotation offset in degrees when `rotateToPath` is true. |
-| `pathOffset` | Vector2 | Position offset from path coordinates. |
-| `pathVector` | Vector2 | Current point on the path. |
-| `pathDelta` | Vector2 | Distance traveled since last update. |
-| `pathTween` | Tween | The tween driving path movement. |
-| `setPath(path, config?)` | method | Set a new Path. Returns `this`. |
-| `setRotateToPath(value, offset?)` | method | Enable auto-rotation. Returns `this`. |
-| `isFollowing()` | method | Returns `true` if actively following. |
-| `startFollow(config?, startAt?)` | method | Start following. `config` can be duration (number) or PathConfig. Returns `this`. |
-| `pauseFollow()` | method | Pause movement. Returns `this`. |
-| `resumeFollow()` | method | Resume movement. Returns `this`. |
-| `stopFollow()` | method | Stop following. Returns `this`. |
-
-### RenderNodes, RenderSteps, Filters, FilterList (v4, WebGL only)
-
-For RenderNodes, RenderSteps, and FilterList details, see the [filters-and-postfx skill](../filters-and-postfx/SKILL.md) and [references/REFERENCE.md](references/REFERENCE.md).
-
-Key points: Call `enableFilters()` on game objects before accessing `filters`. Cameras have filters by default. Use `filters.internal` for object-local effects and `filters.external` for screen-space effects.
-
-For a full component-to-game-object matrix, see [references/REFERENCE.md](references/REFERENCE.md).
-
-## Factory Registration and Display List
-
-### Custom Game Object Factory Registration
-
-Register custom game objects on the factory so they can be created via `this.add.myObject()`:
+**CleanAlpha** (4.3, Graphics and Shapes). Normally each fill and stroke gets the object's alpha, so overlaps show darker. `setCleanAlpha()` draws the object at alpha 1 to a Camera-sized texture, then fades that texture. It calls `enableFilters()`, so it's WebGL only. It costs a draw call and a full-Camera pass for each object while its alpha is below 1, so use it only where the overlaps show.
 
 ```js
-class LaserBeam extends Phaser.GameObjects.Sprite {
-    constructor(scene, x, y) {
-        super(scene, x, y, 'laser');
-    }
+const ring = this.add.circle(200, 200, 80, 0x3366ff).setStrokeStyle(8, 0xffffff);
+
+if (this.renderer.type === Phaser.WEBGL)
+{
+    ring.setCleanAlpha();
 }
 
-Phaser.GameObjects.GameObjectFactory.register('laserBeam', function (x, y) {
-    const beam = new LaserBeam(this.scene, x, y);
-    this.displayList.add(beam);
-    return beam;
-});
-
-// Now usable in any scene:
-const laser = this.add.laserBeam(100, 200);
+ring.setAlpha(0.5);
 ```
 
-### Factory (this.add) vs Creator (this.make)
+**BlendMode.** WebGL draws `NORMAL`, `ADD`, `MULTIPLY`, `SCREEN` and `ERASE`. Any other `Phaser.BlendModes` value draws as NORMAL in WebGL; use the Blend filter for them. Canvas has the full set.
 
-`this.add` creates the object AND adds it to the display list. `this.make` creates the object but does NOT add it -- useful for off-screen preparation or deferred display.
+**Origin.** The default is 0.5, 0.5. Text, BitmapText, DynamicBitmapText and tilemap layers default to 0, 0. Graphics, Container, Layer, Blitter, Rope, SpriteGPULayer, CaptureFrame and PointLight have no Origin: they draw from their `x` and `y`.
 
-```js
-// Added to display list immediately
-const visible = this.add.sprite(100, 100, 'hero');
+**Size and ComputedSize.** `setSize()` changes the size used for bounds, input and physics, not what is drawn. `setDisplaySize()` and `displayWidth` / `displayHeight` change the scale. Size also has `setSizeToFrame()`. ComputedSize has no frame.
 
-// Created but NOT on the display list
-const offscreen = this.make.sprite({ key: 'hero', x: 100, y: 100 });
+**Texture, TextureCrop and Crop.** `setCrop(x, y, width, height)`, or `setCrop()` to clear it, is on objects with TextureCrop, and on Text through Crop. TileSprite, BitmapText, NineSlice and others have plain Texture, so they can't be cropped.
 
-// Add it later when ready
-this.add.existing(offscreen);
-```
+**Depth.** `setDepth()` sorts the display list. `setToTop()`, `setToBack()`, `setAbove(obj)` and `setBelow(obj)` move the object in its list without changing `depth`, so they only order objects of the same depth.
 
-### GetAdvancedValue for Flexible Config
+**Transform.** `z` and `w` aren't draw order; use `depth`. `getWorldTransformMatrix()`, `getWorldPoint()` and `getLocalPoint(x, y)` include parent Containers.
 
-`GetAdvancedValue` resolves static values, random arrays, randInt/Float ranges, and callbacks from config objects:
+**Mask.** Canvas only. In WebGL, `setMask()` logs a warning and does nothing. See [masks-and-stencils](../masks-and-stencils/SKILL.md).
 
-```js
-// Static value
-{ speed: 100 }
+**Lighting.** `setLighting(true)`, `setSelfShadow()`. WebGL only. See [lighting](../lighting/SKILL.md).
 
-// Random from array
-{ speed: [100, 200, 300] }
+**Filters, RenderSteps and RenderNodes.** `enableFilters()`, then `filters.internal` / `filters.external`. See [filters-and-postfx](../filters-and-postfx/SKILL.md). `addRenderStep()` and `setRenderNodeRole()` are in [custom-rendering](../custom-rendering/SKILL.md).
 
-// Random integer range
-{ speed: { randInt: [50, 150] } }
+**StencilModifier.** The stencil settings of Stencil and StencilReference. See [masks-and-stencils](../masks-and-stencils/SKILL.md).
 
-// Random float range
-{ speed: { randFloat: [0.5, 1.5] } }
+**ElapseTimer.** A clock for shader animation on SpriteGPULayer and the tilemap layers: `timeElapsed`, `setTimerPaused()`, `resetTimer()`, `setTimerResetPeriod()` (default one hour).
 
-// Callback
-{ speed: function () { return Math.random() * 100; } }
-```
+**PathFollower.** See [curves-and-paths](../curves-and-paths/SKILL.md).
 
-### Display List Ordering
+## Game Object members
 
-Objects added later render on top of earlier objects. Control ordering with:
+These are on every Game Object, not in a component:
 
-```js
-// Depth-based ordering (higher = on top, triggers sort)
-sprite.setDepth(10);
+- `vertexRoundMode`, `setVertexRoundMode(mode)`: when the WebGL renderer rounds vertices to whole pixels. `'safeAuto'` (default) rounds only when the object is only translated, not scaled or rotated, and the Camera has `roundPixels`. `'safe'` ignores the Camera; `'fullAuto'` always rounds when the Camera has `roundPixels`; `'full'` always rounds; `'off'` never does. Objects placed edge to edge, such as background tiles, should all use the same mode, such as `'fullAuto'`, or thin gaps show as the Camera moves. Override `willRoundVertices(camera, onlyTranslated)` for your own rule.
+- `isDestroyed` (4.0): `true` once `destroy()` has started. Check it in delayed callbacks and Tween callbacks.
+- `ignoreDestroy`: when `true`, `destroy()` does nothing, so the object can outlive its Scene. You manage its references.
+- `cameraFilter`: a bitmask of Camera ids which skip the object. Set it with `camera.ignore(obj)`.
 
-// Display list position (no depth change)
-sprite.setToTop();
-sprite.setToBack();
-sprite.setAbove(otherSprite);
-sprite.setBelow(otherSprite);
-```
+## this.add and this.make
 
-When both `depth` and display list position are used, `depth` takes priority after the next sort pass.
+`this.add.x()` creates and adds to the Scene. `this.make.x(config)` builds from a config object, and adds to the display list unless the config has `add: false` or the second argument is `false`. Some creators differ:
+
+- `this.make.graphics()` and `this.make.captureFrame()` only add with `add: true`.
+- `this.make.zone()` never adds.
+- `this.make.spriteGPULayer(config, addToScene)` only adds when `addToScene` is `true`.
+
+`this.add.existing(obj)` adds a built object, and puts it on the update list too if it has `preUpdate`, which a Sprite needs to animate.
 
 ## Gotchas
 
-1. **alpha=0 prevents rendering entirely**: Setting `alpha` to 0 clears a render flag bit. The object is not drawn at all, not merely transparent. Same applies to `scale = 0` and `visible = false`.
-
-2. **Flip does not affect physics**: Flipping is rendering-only. Physics bodies remain unchanged. Account for this in collision code.
-
-3. **ScrollFactor and physics**: Physics collisions use world position. A scroll factor other than 1 offsets where the texture renders but not where the body is. For HUD elements with scroll factor 0, avoid adding physics bodies.
-
-4. **depth vs display list order**: `setDepth()` queues a sort and is the primary z-ordering tool. `setToTop()`, `setAbove()`, etc. reorder the display list without changing `depth`. If you mix both, `depth` takes priority after the next sort.
-
-5. **Mask component is Canvas-only in v4**: For WebGL masking, use `enableFilters()` then `filters.internal.addMask()`. The `setMask()` method logs a warning in WebGL.
-
-6. **setTintFill is removed in v4**: Use `setTint(color).setTintMode(Phaser.TintModes.FILL)` instead.
-
-7. **Tint modes in v4**: Tint mode is now separate from tint color. Available modes: `MULTIPLY` (default), `FILL`, `ADD`, `SCREEN`, `OVERLAY`, `HARD_LIGHT`.
-
-8. **displayWidth/displayHeight adjusts scale**: Setting `displayWidth` or `displayHeight` modifies `scaleX`/`scaleY`. It does NOT change `width`/`height`.
-
-9. **setSize vs setDisplaySize**: `setSize()` changes internal dimensions (used for frames, physics). `setDisplaySize()` changes the rendered size by adjusting scale.
-
-10. **Origin default is 0.5**: All Game Objects default to center origin. Use `setOrigin(0, 0)` for top-left positioning. Text and BitmapText instead default to top-left positioning.
-
-11. **Transform.z is NOT depth**: The `z` property on Transform is for custom use. Rendering order is controlled by `depth` (Depth component) or display list position.
-
-12. **Filters are expensive**: Each object with active filters requires extra draw calls. Use `renderFilters = false` to temporarily disable. Internal filters are cheaper than external.
-
-## Source File Map
-
-| File | Description |
-|---|---|
-| `src/gameobjects/components/index.js` | Component registry, exports all components |
-| `src/gameobjects/components/Alpha.js` | Per-corner alpha mixin |
-| `src/gameobjects/components/AlphaSingle.js` | Single-value alpha mixin |
-| `src/gameobjects/components/BlendMode.js` | Blend mode mixin |
-| `src/gameobjects/components/Depth.js` | Depth/z-order mixin |
-| `src/gameobjects/components/Flip.js` | Visual flip mixin |
-| `src/gameobjects/components/GetBounds.js` | Bounds calculation mixin |
-| `src/gameobjects/components/Lighting.js` | v4 lighting mixin |
-| `src/gameobjects/components/Mask.js` | Canvas geometry mask mixin |
-| `src/gameobjects/components/Origin.js` | Origin/anchor mixin |
-| `src/gameobjects/components/ScrollFactor.js` | Camera scroll factor mixin |
-| `src/gameobjects/components/Size.js` | Dimensions mixin |
-| `src/gameobjects/components/Texture.js` | Texture/frame assignment mixin |
-| `src/gameobjects/components/TextureCrop.js` | Texture with crop support mixin |
-| `src/gameobjects/components/Tint.js` | Vertex color tinting mixin |
-| `src/gameobjects/components/Transform.js` | Position/scale/rotation mixin |
-| `src/gameobjects/components/Visible.js` | Visibility mixin |
-| `src/gameobjects/components/PathFollower.js` | Path-following mixin |
-| `src/gameobjects/components/RenderNodes.js` | v4 WebGL render node mixin |
-| `src/gameobjects/components/RenderSteps.js` | v4 WebGL render step mixin |
-| `src/gameobjects/components/Filters.js` | v4 WebGL filter system mixin |
-| `src/gameobjects/components/FilterList.js` | v4 filter list class (add effects) |
-| `src/gameobjects/components/TransformMatrix.js` | 2D transform matrix utility |
-
----
-
-**Related skills**: `sprites-and-images.md`, `custom-game-objects.md`
+- `setTintFill(color)` logs an error and returns `undefined`, so a chain after it throws. `tintFill` doesn't exist. Use `setTint(color).setTintMode(Phaser.TintModes.FILL)`.
+- `setTint()` doesn't reset the mode. After a FILL flash, `clearTint()` or `setTintMode(Phaser.TintModes.MULTIPLY)`.
+- Tint does nothing in Canvas.
+- BitmapText and DynamicBitmapText have `setTint2`, but draw the secondary tint as black.
+- `alpha = 0` and `visible = false` both stop drawing and input, but the object still updates, and its physics body still collides. For an invisible input area, use a Zone.
+- Flip and scroll factor don't move a physics body.
+- `setOrigin()` with no arguments sets 0.5, not 0.
