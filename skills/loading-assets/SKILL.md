@@ -1,474 +1,266 @@
 ---
 name: loading-assets
-description: "Use this skill when loading assets in Phaser 4. Covers the Loader plugin, loading images, spritesheets, atlases, audio, JSON, tilemaps, bitmap fonts, and tracking load progress. Triggers on: preload, this.load, asset loading, spritesheet, atlas, load progress."
+description: "Load files with the Phaser 4 Loader (this.load): images, spritesheets, atlases (JSON, XML, multiatlas, Aseprite, compact atlasPCT), compressed textures, audio, video, JSON, tilemaps, fonts and packs. Covers preload vs this.load.start(), setBaseURL/setPath/setPrefix and the loader config, progress events, retries, aborting with an AbortSignal (4.3), CORS and the caches. Use when making a loading screen or progress bar, a preloader Scene, loading levels on demand, or when a file fails to load or a texture from another domain shows nothing. Corrects old habits: maxRetries is 5 with backoff, a duplicate key is skipped silently, listeners use Phaser.Loader.Events constants. Triggers on: preload, this.load, spritesheet, atlas, asset pack, loading screen, progress bar, loaderror, CORS, AbortController, this.cache."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
 # Loading Assets
-> The Phaser Loader (`this.load`) handles fetching all external content: images, audio, JSON, tilemaps, atlases, fonts, scripts, and more. Assets are queued in `preload()`, loaded in parallel, and placed into global caches accessible by every Scene.
 
-**Key source paths:** `src/loader/LoaderPlugin.js`, `src/loader/File.js`, `src/loader/filetypes/`, `src/loader/events/`
-**Related skills:** ../game-setup-and-config/SKILL.md, ../scenes/SKILL.md, ../sprites-and-images/SKILL.md
+The Loader (`this.load`) queues files, downloads them in parallel, and puts them into global caches that every Scene shares.
 
-## Quick Start
+Source: `src/loader/LoaderPlugin.js`, `src/loader/File.js`, `src/loader/filetypes/`, `src/loader/events/`, `src/cache/CacheManager.js`. Related: [scenes](../scenes/SKILL.md), [audio-and-sound](../audio-and-sound/SKILL.md), [animations](../animations/SKILL.md), [text-and-bitmaptext](../text-and-bitmaptext/SKILL.md), [game-setup-and-config](../game-setup-and-config/SKILL.md).
+
+## Quick start
 
 ```js
-class GameScene extends Phaser.Scene {
-    preload() {
-        this.load.image('logo', 'assets/logo.png');
+class Game extends Phaser.Scene
+{
+    preload ()
+    {
+        this.load.setPath('assets/');
+        this.load.image('sky', 'sky.png');
+        this.load.spritesheet('dude', 'dude.png', { frameWidth: 32, frameHeight: 48 });
+        this.load.atlas('ui', 'ui.png', 'ui.json');
+        this.load.audio('jump', [ 'jump.ogg', 'jump.mp3' ]);
     }
 
-    create() {
-        this.add.image(400, 300, 'logo');
+    create ()
+    {
+        //  Everything queued in preload is ready here
+        this.add.image(this.scale.width / 2, this.scale.height / 2, 'sky');
     }
 }
 ```
 
-Assets loaded in `preload()` are guaranteed to be ready when `create()` runs. The Loader starts automatically during the preload phase.
+The Loader starts by itself after `preload()`. Anywhere else, you must start it (see below).
 
-## Core Concepts
+## File types
 
-### The Preload Pattern
+Every method also takes a config object (`{ key, url, ... }`) or an array of them. A relative URL gets `baseURL + path` in front.
 
-Every Scene can define a `preload()` method. The Loader automatically starts when `preload()` completes and waits for all queued files to finish before calling `create()`.
+| Method | Notes |
+| --- | --- |
+| `image(key, url)` | `url` can be `[ texture, normalMap ]` for lighting |
+| `spritesheet(key, url, { frameWidth, frameHeight, startFrame, endFrame, margin, spacing })` | Fixed-size frames, by index |
+| `atlas(key, textureURL, atlasURL)` | JSON Hash or Array (TexturePacker). `atlasXML`, `unityAtlas` for other formats |
+| `multiatlas(key, atlasURL, path, baseURL)` | One JSON, many images |
+| `atlasPCT(key, atlasURL, path, baseURL)` | Phaser Compact Texture atlas (`.pct`), one or more pages |
+| `aseprite(key, textureURL, atlasURL)` | Then `this.anims.createFromAseprite(key)`, see [animations](../animations/SKILL.md) |
+| `texture(key, { ASTC, ETC, S3TC, ..., IMG })` | Compressed textures. WebGL only |
+| `svg(key, url, { width, height, scale })` | Rasterised to a texture |
+| `audio(key, urls, config)` / `audioSprite(key, jsonURL, audioURLs)` | See [audio-and-sound](../audio-and-sound/SKILL.md) |
+| `video(key, urls, noAudio)` | Only picks a playable URL: the Video Game Object streams it later |
+| `json(key, url, dataKey)`, `xml`, `text`, `binary`, `html`, `css` | `dataKey` keeps one property, such as `'level1.enemies'` |
+| `tilemapTiledJSON(key, url)`, `tilemapCSV`, `tilemapImpact` | `tilemapImpact` is JSON too |
+| `bitmapFont(key, textureURL, fontDataURL)` | XML font data only |
+| `font(key, url, format, descriptors)` | Web font through the FontFace API. `format` defaults to `'truetype'` |
+| `glsl(key, url)` | Shader source into `this.cache.shader`, see [custom-rendering](../custom-rendering/SKILL.md) |
+| `animation(key, url)` | JSON passed to `this.anims.fromJSON` |
+| `pack(key, url)`, `script`, `scripts`, `plugin`, `scenePlugin`, `sceneFile`, `htmlTexture` | |
+
+Use `spritesheet` for a grid of same-sized frames, and `atlas` for packed frames with names.
+
+## URLs, keys and the loader config
 
 ```js
-preload() {
-    // Queue files - they don't load immediately
-    this.load.image('sky', 'assets/sky.png');
-    this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
-    this.load.audio('jump', 'assets/jump.mp3');
-}
+this.load.setBaseURL('https://cdn.example.com/');   //  before the path
+this.load.setPath('levels/1/');                      //  before each relative URL
+this.load.setPrefix('L1.');                          //  before each key, not the URL
 
-create() {
-    // All assets above are now available
-    this.add.image(400, 300, 'sky');
-    this.add.sprite(100, 450, 'dude');
-    this.sound.play('jump');
-}
+//  Loads https://cdn.example.com/levels/1/boss.png, cached as 'L1.boss'
+this.load.image('boss', 'boss.png');
 ```
 
-### Loading Outside of Preload
+- Each setting applies to the files added after it, so set it first. Since 4.3 this includes the base URL: a file keeps the base URL the Loader had when the file was added.
+- Absolute URLs (`http://`, `https://`, `//`, `data:`, `blob:`) skip the path and base URL.
+- `setPath` and `setBaseURL` add the trailing `/`. If you set `this.load.path` directly, add it yourself.
+- With no URL, the key and the default extension make one: `this.load.image('logo')` loads `logo.png`.
+- The Loader is reset each time its Scene starts, back to the Scene's or game's loader config.
 
-If you call `this.load` methods outside of `preload()` (for example, in `create()` or in response to a user action), you must manually start the Loader:
+The defaults for every Scene go in the game config:
 
 ```js
-create() {
-    this.load.image('extra', 'assets/extra.png');
-    this.load.once('complete', () => {
-        this.add.image(400, 300, 'extra');
+new Phaser.Game({
+    width: 1024,
+    height: 768,
+    loader: {
+        baseURL: 'https://cdn.example.com/',
+        path: 'assets/',
+        prefix: '',                  //  4.3: the game config key prefix
+        crossOrigin: 'anonymous',
+        maxParallelDownloads: 32,    //  6 on Android
+        maxRetries: 5,
+        imageLoadType: 'XHR'         //  or 'HTMLImageElement'
+    }
+});
+```
+
+A Scene can override these with a `loader` object in its own Scene config. `src/core/typedefs/LoaderConfig.js` lists every key.
+
+## Progress and events
+
+Events are emitted by `this.load`. Its listeners are removed when the Scene shuts down, so you don't need to remove them.
+
+```js
+preload ()
+{
+    const { width, height } = this.scale;
+    const bar = this.add.graphics();
+
+    this.load.on(Phaser.Loader.Events.PROGRESS, (value) =>
+    {
+        bar.clear();
+        bar.fillStyle(0xffffff);
+        bar.fillRect(width / 4, height / 2 - 15, (width / 2) * value, 30);
     });
+
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file) =>
+    {
+        console.warn('Failed:', file.key, file.src);
+    });
+
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => bar.destroy());
+
+    this.load.image('sky', 'assets/sky.png');
+}
+```
+
+| Constant | String | Arguments |
+| --- | --- | --- |
+| `START` | `'start'` | `(loader)` |
+| `ADD` | `'addfile'` | `(key, type, loader, file)` |
+| `PROGRESS` | `'progress'` | `(value)`, 0 to 1. It can go down if files are added while loading |
+| `FILE_PROGRESS` | `'fileprogress'` | `(file, percent)`, XHR files only |
+| `FILE_LOAD` | `'load'` | `(file)`, downloaded but not yet processed |
+| `FILE_LOAD_RETRY` | `'loadretry'` | `(file, event, retries)` (4.3) |
+| `FILE_LOAD_ERROR` | `'loaderror'` | `(file, event)`, after the last retry |
+| `FILE_COMPLETE` | `'filecomplete'` | `(key, type, data)`, processed and cached |
+| `FILE_KEY_COMPLETE` | `'filecomplete-'` | Add `type + '-' + key`, such as `'filecomplete-image-sky'` |
+| `POST_PROCESS` | `'postprocess'` | `(loader)` |
+| `COMPLETE` | `'complete'` | `(loader, totalComplete, totalFailed)` |
+
+The Scene's own `update()` doesn't run until `create()` has.
+
+## Loading outside preload
+
+```js
+loadLevel (n)
+{
+    this.load.json(`level${n}`, `assets/level${n}.json`);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.buildLevel(n));
     this.load.start();
 }
 ```
 
-### URL Resolution: baseURL, path, and prefix
+- Without `start()` nothing loads. If the Loader is already running, `start()` does nothing, and the new files join the current load.
+- To add files that depend on another, listen for its key event during the load: `this.load.once(Phaser.Loader.Events.FILE_KEY_COMPLETE + 'json-level1', (key, type, data) => this.load.image(data.images))`.
 
-The final URL for a file is resolved as: `baseURL + path + filename`. These can be set via the game config or at runtime.
+## Packs
 
-```js
-preload() {
-    // Set base URL (prepended to all relative paths)
-    this.load.setBaseURL('https://cdn.example.com/');
-
-    // Set path (prepended after baseURL, before filename)
-    this.load.setPath('assets/images/');
-
-    // Set key prefix (prepended to the cache key, not the URL)
-    this.load.setPrefix('LEVEL1.');
-
-    // Loads from: https://cdn.example.com/assets/images/hero.png
-    // Cached with key: LEVEL1.hero
-    this.load.image('hero', 'hero.png');
-
-    // Absolute URLs bypass the path/baseURL
-    this.load.image('cloud', 'https://other-server.com/cloud.png');
-}
-```
-
-These can also be set in the game config:
-
-```js
-const config = {
-    loader: {
-        baseURL: 'https://cdn.example.com/',
-        path: 'assets/',
-        prefix: '',
-        maxParallelDownloads: 32,
-        crossOrigin: 'anonymous',
-        responseType: '',
-        async: true,
-        timeout: 0,
-        maxRetries: 2,
-        imageLoadType: 'XHR' // or 'HTMLImageElement'
-    }
-};
-```
-
-### Global Caches
-
-Assets are stored in global game-level caches, not per-Scene. An image loaded in one Scene is available in every other Scene. Textures go into `game.textures` (the Texture Manager). Other data goes into `game.cache` sub-caches (e.g., `game.cache.json`, `game.cache.audio`, `game.cache.xml`).
-
-### Load Events
-
-The Loader emits events throughout the loading lifecycle. Use these for progress bars and loading screens.
-
-```js
-preload() {
-    this.load.on('progress', (value) => {
-        // value is 0 to 1
-        console.log(`Loading: ${Math.round(value * 100)}%`);
-    });
-
-    this.load.on('complete', () => {
-        console.log('All assets loaded');
-    });
-
-    this.load.on('loaderror', (file) => {
-        console.warn('Failed to load:', file.key);
-    });
-
-    this.load.image('bg', 'assets/bg.png');
-}
-```
-
-## Common Patterns
-
-### Loading Images and Sprite Sheets
-
-```js
-preload() {
-    // Single image
-    this.load.image('star', 'assets/star.png');
-
-    // Image with normal map (pass URL array: [texture, normalMap])
-    this.load.image('brick', ['assets/brick.png', 'assets/brick_n.png']);
-
-    // Sprite sheet (fixed frame sizes)
-    this.load.spritesheet('explosion', 'assets/explosion.png', {
-        frameWidth: 64,
-        frameHeight: 64,
-        startFrame: 0,
-        endFrame: 23,
-        margin: 0,
-        spacing: 0
-    });
-
-    // SVG (optionally rasterize at a specific size)
-    this.load.svg('logo', 'assets/logo.svg', { width: 400, height: 400 });
-}
-```
-
-### Loading Audio
-
-```js
-preload() {
-    // Single file
-    this.load.audio('bgm', 'assets/music.mp3');
-
-    // Multiple formats for cross-browser support
-    this.load.audio('bgm', ['assets/music.ogg', 'assets/music.mp3']);
-
-    // Audio sprite (JSON defines named regions within a single audio file)
-    this.load.audioSprite('sfx', 'assets/sfx.json', [
-        'assets/sfx.ogg',
-        'assets/sfx.mp3'
-    ]);
-}
-```
-
-### Loading JSON and Tilemaps
-
-```js
-preload() {
-    // JSON data (stored in this.cache.json)
-    this.load.json('levelData', 'assets/level1.json');
-
-    // JSON with a dataKey to extract a sub-object
-    this.load.json('enemies', 'assets/data.json', 'enemies');
-
-    // Tiled tilemap (JSON format exported from Tiled)
-    this.load.tilemapTiledJSON('map', 'assets/map.json');
-
-    // CSV tilemap
-    this.load.tilemapCSV('csvmap', 'assets/level.csv');
-
-    // Impact tilemap
-    this.load.tilemapImpact('impactmap', 'assets/level.js');
-}
-
-create() {
-    const data = this.cache.json.get('levelData');
-    const map = this.make.tilemap({ key: 'map' });
-}
-```
-
-### Loading Atlases
-
-```js
-preload() {
-    // JSON atlas (e.g., TexturePacker JSON Hash/Array)
-    this.load.atlas('sprites', 'assets/sprites.png', 'assets/sprites.json');
-
-    // XML atlas (e.g., Starling/Sparrow format)
-    this.load.atlasXML('ui', 'assets/ui.png', 'assets/ui.xml');
-
-    // Multi-atlas (atlas split across multiple textures)
-    this.load.multiatlas('world', 'assets/world.json', 'assets/');
-
-    // Unity texture atlas format
-    this.load.unityAtlas('chars', 'assets/chars.png', 'assets/chars.txt');
-
-    // Aseprite atlas
-    this.load.aseprite('knight', 'assets/knight.png', 'assets/knight.json');
-}
-
-create() {
-    this.add.sprite(400, 300, 'sprites', 'walk_01');
-}
-```
-
-### Loading Bitmap Fonts
-
-```js
-preload() {
-    // Requires both a texture and XML/JSON font data file
-    this.load.bitmapFont('pixels', 'assets/font.png', 'assets/font.xml');
-}
-
-create() {
-    this.add.bitmapText(100, 100, 'pixels', 'Hello World', 32);
-}
-```
-
-### Loading Video
-
-```js
-preload() {
-    // Load a video file. Third arg: noAudio flag (default false)
-    this.load.video('intro', 'assets/intro.mp4');
-
-    // Load without audio track
-    this.load.video('bg_loop', 'assets/loop.mp4', true);
-}
-```
-
-### Loading Web Fonts
-
-```js
-preload() {
-    // Load a font file (ttf, otf, woff, woff2)
-    this.load.font('myFont', 'assets/myfont.ttf', 'truetype');
-
-    // With optional font face descriptors
-    this.load.font('boldFont', 'assets/bold.woff2', 'woff2', {
-        weight: 'bold',
-        style: 'normal'
-    });
-}
-```
-
-### Loading a Pack File
-
-A pack file is a JSON file that describes multiple assets to load at once. Useful for organizing asset manifests.
-
-```js
-preload() {
-    this.load.pack('pack1', 'assets/pack.json');
-}
-```
-
-Pack file format:
+A pack is a JSON file listing files. Each section can set its own `baseURL`, `path`, `prefix` and `defaultType`, and each entry is the config object of a load method, with a `type`:
 
 ```json
 {
-    "section1": {
-        "baseURL": "assets/",
+    "level1": {
+        "path": "assets/level1/",
         "files": [
             { "type": "image", "key": "bg", "url": "bg.png" },
-            { "type": "atlas", "key": "chars", "textureURL": "chars.png", "atlasURL": "chars.json" }
+            { "type": "atlas", "key": "tiles", "textureURL": "tiles.png", "atlasURL": "tiles.json" },
+            { "type": "spritesheet", "key": "coin", "url": "coin.png", "frameConfig": { "frameWidth": 16, "frameHeight": 16 } }
         ]
     }
 }
 ```
 
-### Loading with a Progress Bar
+- `this.load.pack('level1', 'assets/pack.json')` loads every section. Pass a section name as the third argument (`dataKey`) to load only that one. The second argument can also be the pack object itself.
+- A section's `baseURL` works since 4.3. Before, it was ignored.
+- `this.load.removePack('level1')` removes the textures, animations and cache entries a loaded pack added.
+- A `pack` in the Scene config (`super({ key: 'Boot', pack: { files: [ ... ] } })`) loads before `preload()` runs, so a progress bar can use its images.
+
+## Retries, timeouts and aborting
+
+- A request that errors or times out is retried `maxRetries` times, 5 by default, waiting 100 ms and doubling up to 5 s between tries (4.3). So a network or CORS failure takes about 3 s to emit `loaderror`. Set `loader: { maxRetries: 0 }` to fail at once.
+- An HTTP error status, such as 404, fails at once without retries.
+- For one file, pass `xhrSettings: { maxRetries: 1, timeout: 5000 }` in its config object. `this.load.maxRetries` applies to files added after you change it. `file.retries` counts the retries so far, and `file.retryAttempts` is how many are left.
+- The `loader` config's `user` and `password` apply to every XHR request (fixed in 4.3). Its `timeout` and `withCredentials` are currently ignored (an engine issue), so set those per file in `xhrSettings`.
+- A Loader can abort its requests with an `AbortSignal` (4.3). An aborted file fails at once, with no retries, and emits `loaderror`. A file which starts after the abort isn't requested.
 
 ```js
-preload() {
-    const progressBar = this.add.graphics();
-    const progressBox = this.add.graphics();
-    progressBox.fillStyle(0x222222, 0.8);
-    progressBox.fillRect(240, 270, 320, 50);
+const controller = new AbortController();
 
-    this.load.on('progress', (value) => {
-        progressBar.clear();
-        progressBar.fillStyle(0xffffff, 1);
-        progressBar.fillRect(250, 280, 300 * value, 30);
+this.load.xhr.signal = controller.signal;          //  every file from now on
+this.load.image({ key: 'big', url: 'assets/big.png', xhrSettings: { signal: controller.signal } });  //  or one file
+
+controller.abort();
+```
+
+The signal only affects files loaded with XHR. It does nothing to HTML5 Audio, video, fonts, or images when `imageLoadType` is `'HTMLImageElement'`.
+
+## Assets from another domain (CORS)
+
+- The server must send CORS headers. Without them an XHR load fails, and is retried before `loaderror`.
+- Set `this.load.setCORS('anonymous')` (or `loader.crossOrigin`) before loading images with `imageLoadType: 'HTMLImageElement'`, and videos. Without it, WebGL can't use them.
+- Since 4.3, a Video from another domain loaded without CORS stops, logs a warning, and emits `VIDEO_ERROR` (`Phaser.GameObjects.Events.VIDEO_ERROR`) rather than throwing.
+- `loader.localScheme` (default `[ 'file://', 'capacitor://' ]`) lists schemes where a status of 0 counts as success. It has nothing to do with CORS.
+
+## Compact and compressed textures
+
+```js
+//  PCT: a small text atlas format. Frames are used like any atlas frame
+this.load.atlasPCT('level1', 'assets/level1.pct');
+
+//  Compressed textures: the first format the GPU supports is loaded. IMG is the fallback
+if (this.renderer.type === Phaser.WEBGL)
+{
+    this.load.texture('logo', {
+        ASTC: 'assets/logo-astc-4x4.pvr',
+        ETC: 'assets/logo-etc2.pvr',
+        S3TC: 'assets/logo-bc3.pvr',
+        IMG: 'assets/logo.png'
     });
-
-    this.load.on('complete', () => {
-        progressBar.destroy();
-        progressBox.destroy();
-    });
-
-    // Queue your assets
-    this.load.image('sky', 'assets/sky.png');
-    // ... more assets
+}
+else
+{
+    this.load.image('logo', 'assets/logo.png');
 }
 ```
 
-## All File Types Reference
+- PCT decoded data is kept in `this.cache.atlas`. The format is in `docs/Phaser Compact Texture Atlas Format Specification/`.
+- Compressed texture URLs need their extension, PVR or KTX containers. Each format can also be `{ type: 'PVR', textureURL, atlasURL }` or `{ multiAtlasURL, multiPath }` for an atlas. Sizes, colour spaces and tools are in `docs/WebGL Compressed Textures/`.
 
-All `this.load` methods accept positional arguments or a single config object. They also accept an array of config objects to batch-load multiple files of the same type. See `references/REFERENCE.md` for the complete parameter table.
-
-**Textures:** `image`, `spritesheet`, `atlas`, `atlasXML`, `multiatlas`, `unityAtlas`, `aseprite`, `svg`, `htmlTexture`, `texture` (compressed)
-**Audio/Video:** `audio`, `audioSprite`, `video`
-**Data:** `json`, `xml`, `text`, `binary`, `html`, `css`, `glsl`
-**Fonts:** `bitmapFont`, `font`
-**Tilemaps:** `tilemapTiledJSON`, `tilemapCSV`, `tilemapImpact`
-**Other:** `animation`, `pack`, `script`, `scripts`, `plugin`, `scenePlugin`, `sceneFile`
-
-## Events
-
-All events are emitted on the Loader instance (`this.load`).
-
-| Event String | Callback Signature | Description |
-|---|---|---|
-| `'addfile'` | `(key, type, loader, file)` | A file was added to the load queue |
-| `'start'` | `(loader)` | Loader has started. Progress is zero |
-| `'load'` | `(file)` | A single file finished loading (before processing/caching) |
-| `'fileprogress'` | `(file, percentComplete)` | Per-file download progress (0-1). Only fires if browser provides `lengthComputable` |
-| `'progress'` | `(value)` | Overall load progress updated (0-1) |
-| `'postprocess'` | `(loader)` | All files loaded and processed, before internal cleanup |
-| `'filecomplete'` | `(key, type, data)` | Any file finished loading and processing |
-| `'filecomplete-{type}-{key}'` | `(key, type, data)` | Specific file finished (e.g., `'filecomplete-image-hero'`) |
-| `'loaderror'` | `(file)` | A file failed to load |
-| `'complete'` | `(loader, totalComplete, totalFailed)` | All files in the queue are done |
-
-### Event Lifecycle Order
-
-1. `'start'` - Loader begins
-2. `'fileprogress'` - Per-file progress (repeats per file, if available)
-3. `'load'` - Each file finishes downloading
-4. `'filecomplete-{type}-{key}'` - Specific file processed and cached
-5. `'filecomplete'` - Generic per-file completion
-6. `'progress'` - Overall progress updated
-7. `'postprocess'` - All files done, before cleanup
-8. `'complete'` - Everything finished
-
-## Gotchas and Common Mistakes
-
-**Keys must be unique within their type.** Loading a second image with the same key as an existing one will log a warning and skip it. Remove the old texture from the Texture Manager first if you need to replace it.
-
-**Sprite sheet is not the same as an atlas.** Use `spritesheet()` for fixed-size grids of frames (referenced by index). Use `atlas()` for packed texture atlases with named frames.
-
-**Forgetting `this.load.start()` outside preload.** If you call load methods in `create()` or later, the Loader does not auto-start. You must call `this.load.start()` manually.
-
-**Path must end with `/`.** If you call `this.load.setPath()` it will append the slash automatically. If you set `this.load.path` directly, you must include the trailing slash yourself.
-
-**Audio format fallbacks.** Always provide multiple audio formats (OGG + MP3 at minimum) for cross-browser support. The Loader picks the first format the browser supports.
-
-**Pack files can override baseURL/path/prefix.** Each section in a pack file can set its own `baseURL`, `path`, and `prefix` values. These apply only to files within that section and are restored after the section is processed.
-
-**File keys include the prefix.** If you set `this.load.setPrefix('MENU.')` and load an image with key `'bg'`, the actual cache key becomes `'MENU.bg'`. You must use that full key when referencing the asset.
-
-**The `maxRetries` property (default: 2)** controls how many times the Loader retries a failed file before giving up. This is set per-file at creation time based on `this.load.maxRetries`. Adjusting it after files are added has no effect on those files.
-
-**Image load type.** By default images load via XHR (as blobs). Set `imageLoadType: 'HTMLImageElement'` in the loader config to use `<img>` tag loading instead, which can help with CORS issues in some environments.
-
-**Local file schemes.** The Loader recognizes `file://` and `capacitor://` as local schemes by default (via `localSchemes`). Files loaded from local schemes skip CORS headers.
-
-**Cross-origin.** Set `crossOrigin: 'anonymous'` in the loader config (or via `this.load.setCORS('anonymous')`) when loading assets from a different domain, especially if those textures will be used with WebGL.
-
-**Keys are case-sensitive and scoped per type.** `'Player'` and `'player'` are different keys. An image key `'player'` and an audio key `'player'` can coexist without conflict.
-
-**Duplicate keys are silently ignored.** A second `this.load.image('bg', ...)` call does nothing if `'bg'` already exists in the texture cache. Remove the old asset first to replace it.
-
-**Scene `update()` does NOT fire during preload.** While assets are loading, `update()` is paused. However, `preupdate`, `postupdate`, and `render` still fire.
-
-**Progress can decrease.** If new files are added mid-load (e.g., via `filecomplete` chaining), the progress value may drop because the total file count increased.
-
-### Scene Payload (Load Before Preload)
-
-Load files before `preload()` runs by defining a `pack` in the Scene constructor. Useful for loading progress bar assets.
+## Fonts
 
 ```js
-class BootScene extends Phaser.Scene {
-    constructor() {
-        super({
-            key: 'BootScene',
-            pack: {
-                files: [
-                    { type: 'image', key: 'bar', url: 'loaderBar.png' }
-                ]
-            }
-        });
-    }
-    // 'bar' is already available in preload()
-}
+this.load.font('Nokia', 'assets/nokia.ttf', 'truetype');
+this.load.bitmapFont('pixel', 'assets/pixel.png', 'assets/pixel.xml');
+
+//  In create: the font key is the fontFamily
+this.add.text(10, 10, 'Score', { fontFamily: 'Nokia', fontSize: 32 });
+this.add.bitmapText(10, 60, 'pixel', 'Score', 32);
 ```
 
-### Adding Files Mid-Load
+A web font which fails only logs a warning: no `loaderror`. See [text-and-bitmaptext](../text-and-bitmaptext/SKILL.md).
 
-Use the per-file completion event to chain dependent loads during an active loading session.
+## Caches
+
+Textures go into the Texture Manager (`this.textures`). Everything else goes into `this.cache`: `json`, `text`, `xml`, `binary`, `html`, `audio`, `video`, `shader`, `tilemap`, `bitmapFont`, `atlas`, `physics`, plus `this.cache.addCustom(name)`.
 
 ```js
-preload() {
-    this.load.json('level1', 'level1.json');
-    this.load.on('filecomplete-json-level1', (key, type, data) => {
-        this.load.image(data.images);
-        this.load.spritesheet(data.spritesheets);
-    });
-}
+const level = this.cache.json.get('level1');
+this.cache.json.exists('level1');
+this.cache.json.remove('level1');
+
+this.textures.exists('sky');
+this.textures.remove('sky');
 ```
 
-### Inline Pack Manifests
+Each cache has `add`, `get`, `exists`/`has`, `remove`, `getKeys`, and an `events` emitter with `Phaser.Cache.Events.ADD` and `REMOVE`. Don't call a cache's `destroy()`: it can't be used again.
 
-Pack data can be provided inline instead of from a URL.
+## Gotchas
 
-```js
-preload() {
-    this.load.pack('manifest', {
-        section1: {
-            prefix: '',
-            path: 'assets/',
-            defaultType: 'image',
-            files: [
-                { type: 'image', key: 'bg', url: 'bg.png' },
-                { type: 'spritesheet', key: 'player', url: 'player.png', frameConfig: { frameWidth: 32, frameHeight: 32 } }
-            ]
-        }
-    });
-}
-```
-
-### Cache System
-
-Loaded assets go into global caches shared across all Scenes. Textures are stored in the Texture Manager (`this.textures`); other asset types go into typed sub-caches under `this.cache`.
-
-```js
-// Access cached data
-const json = this.cache.json.get('levelData');
-const text = this.cache.text.get('dialogue');
-
-// Check existence
-this.cache.json.exists('levelData'); // or .has('levelData')
-this.textures.exists('hero');
-
-// Remove assets to free memory
-this.textures.remove('hero');
-this.cache.audio.remove('bgm');
-
-// Listen for cross-scene texture additions
-this.textures.on('addtexture-mapKey', (texture) => {
-    // Another scene loaded 'mapKey' — now available here
-});
-```
-
-Cache sub-types: `this.cache.text`, `this.cache.json`, `this.cache.audio`, `this.cache.binary`, `this.cache.shader`, `this.cache.xml`. See `references/REFERENCE.md` for the full Cache API.
-
-## Source File Map
-
-See `references/REFERENCE.md` for the complete source file map and Cache API reference.
-
-Key files: `src/loader/LoaderPlugin.js` (main Loader), `src/loader/File.js` (base File class), `src/loader/filetypes/` (all file type loaders), `src/loader/events/` (event constants).
+- A key that is already in its cache, or already queued, is skipped silently. Its events never fire. Remove the old one first to replace it.
+- Keys are case-sensitive, and only unique within their type: image `'player'` and audio `'player'` can coexist.
+- With a prefix set, use the full key (`'L1.boss'`) everywhere.
+- `this.load.texture` is WebGL only. In Canvas, load a normal image.
+- For every Game Object in a loading screen, remember the default game size is 1024x768: position by `this.scale.width` and `height`.
