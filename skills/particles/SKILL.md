@@ -1,499 +1,286 @@
 ---
 name: particles
-description: "Use this skill when creating particle effects in Phaser 4. Covers ParticleEmitter, emission zones, death zones, particle properties, textures, gravity wells, and particle movement. Triggers on: particles, emitter, particle effect, explosion, fire, smoke."
+description: "Particle effects in Phaser 4: this.add.particles(x, y, texture, config) returns a ParticleEmitter Game Object (no manager). Covers the config value formats (min/max, start/end, steps, onEmit/onUpdate), flow and explode, color and tintMode, emit and death zones, gravity wells and processors, following a target, sorting and the emitter events. Use when making an explosion, sparks, confetti, smoke, fire, rain, a trail behind a ship or player, or a hit effect. Corrects old habits: ParticleEmitterManager and createEmitter are gone, tintFill is now tintMode, explode(count, x, y) and gravity wells are relative to the emitter, onEmit gets only (particle, key). Triggers on: particles, this.add.particles, ParticleEmitter, emitter, explode, burst, particle trail, confetti, emitZone, deathZone, GravityWell."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Particle System
-> Creating and controlling particle effects in Phaser 4 -- ParticleEmitter creation and configuration, emitter ops (value formats), gravity wells, emission and death zones, flow vs burst modes, following game objects, and particle callbacks.
+# Particles
 
-**Key source paths:** `src/gameobjects/particles/`
-**Related skills:** ../sprites-and-images/SKILL.md, ../loading-assets/SKILL.md
+Particle effects with the ParticleEmitter Game Object: one texture, one config, and a pool of particles it updates and draws.
 
-## Quick Start
+Source: `src/gameobjects/particles/ParticleEmitter.js` (the JSDoc at the top lists every value format), `Particle.js`, `EmitterOp.js`, `GravityWell.js`, `ParticleProcessor.js`, `zones/`, `events/`, `typedefs/ParticleEmitterConfig.js`. Related: [animations](../animations/SKILL.md), [game-object-components](../game-object-components/SKILL.md), [filters-and-postfx](../filters-and-postfx/SKILL.md), [graphics-and-shapes](../graphics-and-shapes/SKILL.md).
+
+## Quick start
 
 ```js
-// In a Scene's create() method:
+create ()
+{
+    //  A white dot texture, so this needs no files
+    const g = this.make.graphics({}, false);
+    g.fillStyle(0xffffff);
+    g.fillCircle(8, 8, 8);
+    g.generateTexture('dot', 16, 16);
+    g.destroy();
 
-// Basic continuous emitter (flow mode)
-const emitter = this.add.particles(400, 300, 'flares', {
-    frame: 'red',
-    speed: 200,
-    lifespan: 2000,
+    const { width, height } = this.scale;
+
+    //  Flow: emits every frame until stopped
+    this.add.particles(width / 2, height - 100, 'dot', {
+        speed: { min: 200, max: 400 },
+        angle: { min: 250, max: 290 },     //  degrees, 270 is up
+        gravityY: 400,
+        lifespan: 2000,
+        scale: { start: 0.6, end: 0 },
+        blendMode: 'ADD'
+    });
+
+    //  Burst: made idle at (0, 0), then fired at world positions
+    const sparks = this.add.particles(0, 0, 'dot', {
+        emitting: false,
+        speed: { min: 100, max: 300 },
+        lifespan: 800,
+        scale: { start: 0.8, end: 0 }
+    });
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) =>
+    {
+        sparks.explode(30, pointer.worldX, pointer.worldY);
+    });
+}
+```
+
+- `this.add.particles(x, y, texture, config)` returns a `ParticleEmitter`. There is no ParticleEmitterManager and no `createEmitter`: make one emitter per effect.
+- The emitter is a Game Object: `setDepth`, `setScrollFactor`, `setBlendMode`, `setVisible`, `destroy`, and it can go in a Container or Layer.
+- With a texture atlas, pick frames with `frame: 'red'`, `frame: [ 'red', 'blue' ]` (random), or `frame: { frames: [ ... ], cycle: true, quantity: 4 }`.
+
+## Positions are relative to the emitter
+
+Particles are drawn through the emitter's transform, so the emitter's position, scale and rotation apply to every live particle.
+
+- `explode(count, x, y)` and `emitParticleAt(x, y, count)` take positions relative to the emitter. Keep a burst emitter at (0, 0) and pass world positions, as above.
+- Moving the emitter moves its live particles with it. A trail should stay where it was left, so keep the emitter at (0, 0) and use `startFollow`.
+- The config `x` and `y`, emit zones and gravity wells are relative to the emitter too. A position given to `explode`, or a followed target, replaces the config `x` and `y`, unless they are stepped.
+- Death zones, `bounds` and `viewBounds` are in world space.
+
+## Value formats
+
+Most config keys take any of these. Keys marked "emit" in the table below are only set on emit; the others also change over the particle's life.
+
+```js
+const config = {
+    speed: 200,                                        //  fixed
+    angle: [ 0, 90, 180, 270 ],                        //  one, at random
+    lifespan: { min: 500, max: 1000 },                 //  random float, add int: true for an integer
+    quantity: { random: [ 1, 4 ] },                    //  random integer
+    scale: { start: 1, end: 0, ease: 'Quad.easeOut' }, //  over the particle's life
+    alpha: { start: 0.2, end: 1, random: true },       //  random start between the two, then to end
+    x: { values: [ 0, 50, -50, 0 ], interpolation: 'catmull' },  //  through a list over its life
+    y: { steps: 8, start: 0, end: 400, yoyo: true },   //  each particle at the next step
+    rotate: (particle, key) => Phaser.Math.Between(0, 360),       //  a function: called on emit
+    bounce: {
+        onEmit: (particle, key) => 0.5,
+        onUpdate: (particle, key, t, value) => value * 0.99       //  t is 0 to 1 over its life
+    }
+};
+```
+
+An `onEmit` callback, or a plain function, gets only `(particle, key)` and must return the value. Old examples wrote `(particle, key, t, value) => value`, which returns `undefined` and makes the property `NaN`. Only `onUpdate` gets `t` and the current `value`.
+
+## Config
+
+The full list, with types, is `src/gameobjects/particles/typedefs/ParticleEmitterConfig.js`.
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `emitting` | `true` | `false` makes it idle until `start()` or `explode()` |
+| `frequency` | `0` | ms between emissions. `0` is every frame; `-1` is explode mode |
+| `quantity` | `1` | Particles per emission (emit) |
+| `lifespan` | `1000` | ms (emit) |
+| `speed` | `0` | With `angle` (emit). `speedX` and `speedY` instead set `radial: false` |
+| `angle` | `{ min: 0, max: 360 }` | Degrees (emit) |
+| `scale`, `scaleX`, `scaleY` | `1` | `scale` sets both |
+| `alpha` | `1` | |
+| `rotate` | `0` | Degrees |
+| `tint` | `0xffffff` | WebGL only. Don't use `start`/`end` with it: use `color` |
+| `color`, `colorEase` | | An array of colors the particle moves through over its life. WebGL only |
+| `tintMode` | `Phaser.TintModes.MULTIPLY` | Applies to every particle. WebGL only |
+| `gravityX`, `gravityY` | `0` | Pixels per second per second |
+| `accelerationX/Y`, `maxVelocityX/Y`, `bounce` | `0`, `10000`, `0` | |
+| `moveToX`, `moveToY` | | Set both: each particle travels to that point over its life |
+| `delay` | `0` | ms a new particle waits, visible and still, before it moves and ages (emit) |
+| `hold` | `0` | ms a particle stays, frozen, after its life ends (emit) |
+| `maxAliveParticles` | `0` | The most alive at once. `0` is no limit |
+| `maxParticles` | `0` | The most it ever creates, alive and dead: once reached it emits no more. Use `maxAliveParticles` to cap what's on screen |
+| `duration`, `stopAfter` | `0` | Stop after this many ms, or this many particles |
+| `advance` | `0` | ms to run at once, so the effect is already going on the first frame |
+| `reserve` | | Particles to create up front |
+| `anim` | | Animation key(s) each particle plays. See [animations](../animations/SKILL.md) |
+| `follow`, `followOffset`, `trackVisible` | | See the trail below |
+| `blendMode` | `0` | Such as `'ADD'` |
+
+`setConfig(config)` replaces the config. `updateConfig(config)` merges into it, but currently adds the config's emit zones, death zones and bounds a second time (an engine issue). If you will call `updateConfig`, add those with `addEmitZone`, `addDeathZone` and `addParticleBounds` instead of in the config. There are setters for live changes: `setParticleSpeed`, `setParticleScale`, `setParticleGravity`, `setParticleAlpha`, `setParticleTint`, `setParticleLifespan`, `setEmitterAngle`, `setQuantity`, `setFrequency`, `setEmitterFrame`, `setAnim`.
+
+## Flow and bursts
+
+```js
+const emitter = this.add.particles(0, 0, 'dot', { speed: 100, lifespan: 500 });
+
+emitter.start();                 //  flow again; fires 'start'
+emitter.stop();                  //  no new particles, the live ones finish; fires 'stop'
+emitter.stop(true);              //  and kill the live ones
+emitter.flow(100, 5);            //  5 particles every 100 ms
+emitter.explode(20);             //  20 at once, at the emitter, and switches to explode mode
+emitter.pause();                 //  freezes everything; resume() continues
+emitter.killAll();
+```
+
+`COMPLETE` fires when the last particle dies, but only once the emitter isn't emitting. An emitter made with the default `emitting: true` stays emitting after `explode()`, so make burst emitters with `emitting: false`.
+
+A one-shot explosion that removes itself:
+
+```js
+const boom = this.add.particles(0, 0, 'dot', {
+    emitting: false,
+    speed: { min: 150, max: 400 },
+    lifespan: { min: 400, max: 900 },
     scale: { start: 1, end: 0 },
-    alpha: { start: 1, end: 0 },
-    gravityY: 150
+    color: [ 0xffffff, 0xffd040, 0xff6020, 0x402020 ],
+    blendMode: 'ADD'
 });
 
-// One-shot burst (explode mode)
-const burst = this.add.particles(400, 300, 'flares', {
-    frame: 'blue',
-    speed: { min: 100, max: 300 },
-    lifespan: 1000,
+boom.explode(40, this.scale.width / 2, this.scale.height / 2);
+boom.once(Phaser.GameObjects.Particles.Events.COMPLETE, () => boom.destroy());
+```
+
+For explosions that happen often, keep one emitter and call `explode` each time, rather than making new ones.
+
+## Trails and confetti
+
+```js
+const ship = this.add.image(this.scale.width / 2, 600, 'dot').setScale(2).setDepth(1);
+
+const trail = this.add.particles(0, 0, 'dot', {
+    speed: 20,
+    frequency: 20,
+    lifespan: 600,
     scale: { start: 0.5, end: 0 },
-    emitting: false   // don't auto-start
+    alpha: { start: 0.8, end: 0 }
 });
-burst.explode(20);    // emit 20 particles at once
+
+trail.startFollow(ship);        //  (target, offsetX, offsetY, trackVisible)
+
+const confetti = this.add.particles(0, 0, 'dot', {
+    emitting: false,
+    tint: [ 0xff4040, 0xffd040, 0x40ff80, 0x40a0ff, 0xff40ff ],   //  one each, at random
+    speed: { min: 300, max: 600 },
+    angle: { min: 240, max: 300 },
+    gravityY: 600,
+    scaleX: 0.6,
+    scaleY: 0.3,
+    rotate: { start: 0, end: 1080 },
+    lifespan: 3000
+});
+
+confetti.explode(80, this.scale.width / 2, this.scale.height);
 ```
 
-## Core Concepts
+- `startFollow(target)` emits at `target.x + offsetX`, `target.y + offsetY`, in the emitter's space, so leave the emitter at (0, 0). `stopFollow()` ends it.
+- `trackVisible` hides the emitter when the target is hidden.
 
-### ParticleEmitter
+## Color and tint
 
-`ParticleEmitter` extends `GameObject` and is added directly to the display list. It is both a game object (positionable, scalable, maskable) and the emitter itself. There is no separate manager -- `this.add.particles()` returns a `ParticleEmitter` instance.
+- `tint` and `color` are WebGL only. The Canvas renderer draws particles untinted.
+- For a color change over a particle's life use `color: [ ... ]`, which blends each channel. `tint: { start, end }` blends the packed numbers, which gives the wrong colors.
+- `tintMode` replaced v3's `tintFill`. `tintMode: Phaser.TintModes.FILL` makes each particle a solid shape of its tint. The modes are in [game-object-components](../game-object-components/SKILL.md).
 
-**Factory signature:**
-```js
-this.add.particles(x, y, texture, config);
-// x, y: world position (both optional, default 0)
-// texture: string key or Texture instance
-// config: ParticleEmitterConfig object (optional, can call setConfig later)
-```
-
-**Mixins:** AlphaSingle, BlendMode, Depth, Lighting, Mask, RenderNodes, ScrollFactor, Texture, Transform, Visible. So you can call `setPosition()`, `setScale()`, `setDepth()`, `setBlendMode()`, `setMask()`, `setScrollFactor()`, etc.
-
-### Particle
-
-A lightweight object owned by its emitter. Key properties: `x`, `y`, `velocityX/Y`, `accelerationX/Y`, `scaleX/Y`, `alpha`, `angle`, `rotation`, `tint`, `life` (total ms), `lifeCurrent` (remaining ms), `lifeT` (0-1 normalized), `bounce`, `delayCurrent`, `holdCurrent`. Particles are pooled internally -- you never create them manually.
-
-### EmitterOp Value Formats
-
-Most config properties (speed, scale, alpha, angle, x, y, etc.) accept flexible value formats:
+## Zones
 
 ```js
-x: 400                                        // static value
-x: [100, 200, 300, 400]                       // random pick from array
-x: { min: 100, max: 700 }                     // random float in range
-x: { min: 100, max: 700, int: true }          // random integer
-x: { random: [100, 700] }                     // random integer shorthand
-scale: { start: 0, end: 1 }                   // ease over lifetime (default linear)
-scale: { start: 0, end: 1, ease: 'bounce.out' }  // custom ease
-scale: { start: 4, end: 0.5, random: true }   // random start, ease to end
-x: { values: [50, 500, 200, 800], interpolation: 'catmull' }  // interpolation
-x: { steps: 32, start: 0, end: 576 }          // stepped sequential
-x: { steps: 32, start: 0, end: 576, yoyo: true }  // stepped with yoyo
-x: {                                           // custom callbacks
-    onEmit: (particle, key, t, value) => value,
-    onUpdate: (particle, key, t, value) => value
-}
-x: (particle, key, t, value) => value + 50    // emit-time callback shorthand
-```
+const { width, height } = this.scale;
 
-**Emit-only** (no onUpdate): `angle`, `delay`, `hold`, `lifespan`, `quantity`, `speedX`, `speedY`.
-**Emit + Update** (support start/end, onUpdate): `accelerationX/Y`, `alpha`, `bounce`, `maxVelocityX/Y`, `moveToX/Y`, `rotate`, `scaleX/Y`, `tint`, `x`, `y`.
+//  Rain: random points along a line above the screen
+this.add.particles(0, -10, 'dot', {
+    emitZone: { type: 'random', source: new Phaser.Geom.Rectangle(0, 0, width, 1) },
+    speedY: { min: 300, max: 500 },
+    lifespan: 3000,
+    scaleX: 0.1,
+    scaleY: 0.6,
+    deathZone: { type: 'onEnter', source: new Phaser.Geom.Rectangle(0, height - 40, width, 40) }
+});
 
-### Flow vs Explode (Burst)
-
-**Flow mode** (`frequency >= 0`): emits `quantity` particles every `frequency` ms. Default is `frequency: 0` (every frame) with `emitting: true`.
-
-**Explode mode** (`frequency = -1`): emits a batch all at once, then stops.
-
-```js
-emitter.flow(100, 5);           // 5 particles every 100ms
-emitter.flow(100, 5, 50);       // auto-stop after 50 total
-emitter.explode(30, 200, 400);  // burst 30 at position
-emitter.explode(30);            // burst at emitter position
-```
-
-## Common Patterns
-
-### Scale, Alpha, and Color Over Lifetime
-
-```js
-// Scale and alpha with custom easing
-this.add.particles(400, 300, 'spark', {
-    lifespan: 2000,
-    speed: 100,
-    scale: { start: 1, end: 0, ease: 'power2' },
-    alpha: { start: 1, end: 0, ease: 'cubic.in' }
+//  48 points around a circle, in order
+this.add.particles(width / 2, height / 2, 'dot', {
+    emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 150), quantity: 48 },
+    speed: 20,
+    lifespan: 1500
 });
 ```
 
-### Color Interpolation
+- A `random` zone needs a source with `getRandomPoint(point)`: Circle, Ellipse, Rectangle, Triangle, Line, or your own object. A Polygon has no `getRandomPoint`, so it is dropped without a warning.
+- An `edge` zone needs `getPoints(quantity, stepRate)`: any Geom shape, Curve or Path. Its options are `quantity`, `stepRate`, `yoyo`, `seamless` (default `true`) and `total`.
+- A death zone's source needs `contains(x, y)`. `onEnter` kills particles inside it, `onLeave` kills those outside it. It emits `DEATH_ZONE`.
+- With several emit zones, the emitter moves to the next one after `total` particles. A random zone's `total` is `-1`, so with several random zones only the first is used. Set `total` on each zone that `addEmitZone` returns: `emitter.addEmitZone([ a, b ]).forEach(zone => zone.total = 10)`.
+- `bounds: { x, y, width, height }` with `bounce` keeps particles in a world-space rectangle. `collideLeft`, `collideRight`, `collideTop` and `collideBottom` default to `true`.
 
-The `color` property interpolates through an array of colors over particle lifetime (overrides `tint`):
-
-```js
-this.add.particles(400, 300, 'spark', {
-    lifespan: 2000, speed: 100, scale: { start: 0.5, end: 0 },
-    color: [0xfacc22, 0xf89800, 0xf83600, 0x9f0404], colorEase: 'quad.out'
-});
-```
-
-### Tinting Particles
+## Gravity wells and processors
 
 ```js
-this.add.particles(400, 300, 'spark', { tint: 0xff0000 });                           // static
-this.add.particles(400, 300, 'spark', { tint: { start: 0xffffff, end: 0xff0000 } }); // over lifetime
-```
+const emitter = this.add.particles(this.scale.width / 2, 300, 'dot', { speed: 100, lifespan: 4000 });
 
-### Gravity Wells
+//  x and y are relative to the emitter. power defaults to 0, which does nothing
+const well = emitter.createGravityWell({ x: 200, y: 0, power: 2, epsilon: 100, gravity: 50 });
 
-A `GravityWell` applies inverse-square gravitational force, pulling (or repelling with negative `power`) particles toward a point.
+well.power = -1;     //  pushes away
+well.active = false;
 
-```js
-const emitter = this.add.particles(400, 300, 'spark', {
-    speed: 100, lifespan: 4000, scale: { start: 0.4, end: 0 }, quantity: 2
-});
+class Wind extends Phaser.GameObjects.Particles.ParticleProcessor
+{
+    constructor (force)
+    {
+        super(0, 0, true);
 
-const well = emitter.createGravityWell({
-    x: 400, y: 300, power: 2, epsilon: 100, gravity: 50
-});
-
-// Update at runtime
-well.x = 300;
-well.power = -1;  // negative = repel
-
-// Or create manually and add
-const well2 = new Phaser.GameObjects.Particles.GravityWell(500, 200, 3, 100, 50);
-emitter.addParticleProcessor(well2);
-emitter.removeParticleProcessor(well2);
-```
-
-### Emission Zones (Random)
-
-A `RandomZone` spawns particles at random positions within a shape. The source must have a `getRandomPoint(point)` method -- all Phaser geometry classes (Circle, Ellipse, Rectangle, Triangle, Polygon, Line) support this, or provide a custom source:
-
-```js
-// Using built-in geometry
-this.add.particles(400, 300, 'spark', {
-    speed: 50, lifespan: 2000,
-    emitZone: { type: 'random', source: new Phaser.Geom.Circle(0, 0, 100) }
-});
-
-// Custom source object (any object with getRandomPoint)
-emitter.addEmitZone({
-    type: 'random',
-    source: {
-        getRandomPoint: (point) => {
-            const a = Math.random() * Math.PI * 2;
-            point.x = Math.cos(a) * 100;
-            point.y = Math.sin(a) * 50;
-            return point;
-        }
-    }
-});
-```
-
-### Emission Zones (Edge)
-
-An `EdgeZone` places particles sequentially along shape edges. The source must have a `getPoints(quantity, stepRate)` method. Curves, Paths, and all geometry shapes support this:
-
-```js
-this.add.particles(400, 300, 'spark', {
-    lifespan: 1500, speed: 20,
-    emitZone: {
-        type: 'edge',
-        source: new Phaser.Geom.Circle(0, 0, 150),
-        quantity: 48,     // number of points on edge (use 0 with stepRate instead)
-        yoyo: false,      // reverse direction at ends
-        seamless: true    // remove duplicate endpoint
-    }
-});
-
-// Or add post-creation with any source that has getPoints
-emitter.addEmitZone({ type: 'edge', source: geom, quantity: 50, yoyo: false, seamless: true });
-```
-
-**Multiple emission zones:** Pass an array to `emitZone` or call `addEmitZone()` multiple times. Zones iterate in sequence. The `total` property controls how many particles emit before rotating to the next zone (-1 = never rotate).
-
-```js
-this.add.particles(400, 300, 'spark', {
-    emitZone: [
-        { type: 'random', source: new Phaser.Geom.Circle(0, 0, 50) },
-        { type: 'random', source: new Phaser.Geom.Circle(200, 0, 50) }
-    ]
-});
-```
-
-### Death Zones
-
-A `DeathZone` kills particles when they enter (or leave) a region. The source must have a `contains(x, y)` method.
-
-```js
-// Kill particles entering a rectangle
-this.add.particles(400, 100, 'spark', {
-    speed: 200, lifespan: 5000, gravityY: 100,
-    deathZone: { type: 'onEnter', source: new Phaser.Geom.Rectangle(300, 400, 200, 50) }
-});
-
-// Kill particles leaving a circle (confine to area)
-this.add.particles(400, 300, 'spark', {
-    speed: 100, lifespan: 5000,
-    deathZone: { type: 'onLeave', source: new Phaser.Geom.Circle(400, 300, 150) }
-});
-
-// Custom death zone source (any object with contains)
-emitter.addDeathZone({
-    type: 'onEnter',
-    source: { contains: (x, y) => x > 600 && y > 400 }
-});
-```
-
-### Following a Game Object
-
-```js
-const player = this.add.sprite(100, 100, 'player');
-const emitter = this.add.particles(0, 0, 'spark', {
-    speed: 50, lifespan: 800, scale: { start: 0.5, end: 0 }
-});
-
-emitter.startFollow(player);                       // follow position
-emitter.startFollow(player, 10, -20);              // with offset
-emitter.startFollow(player, 0, 0, true);           // track visibility too
-emitter.stopFollow();
-
-// Or via config:
-this.add.particles(0, 0, 'spark', { follow: player, followOffset: { x: 0, y: -20 } });
-```
-
-### Particle Callbacks
-
-```js
-// Via config
-const emitter = this.add.particles(400, 300, 'spark', {
-    speed: 100, lifespan: 2000,
-    emitCallback: (particle, emitter) => { /* on emit */ },
-    deathCallback: (particle) => { /* on death */ }
-});
-
-// Or set after creation
-emitter.onParticleEmit((particle, emitter) => { /* ... */ });
-emitter.onParticleDeath((particle) => { /* ... */ });
-
-// Iterate alive/dead particles
-emitter.forEachAlive((particle, emitter) => { /* particle.x, particle.lifeT */ });
-```
-
-### Duration, StopAfter, and Advance
-
-```js
-// Auto-stop after 3 seconds (alive particles continue until they expire)
-this.add.particles(400, 300, 'spark', { speed: 100, duration: 3000 });
-
-// Emit exactly 50 particles then stop
-this.add.particles(400, 300, 'spark', { speed: 100, stopAfter: 50 });
-
-// Pre-warm: fast-forward 2 seconds so particles visible on first frame
-this.add.particles(400, 300, 'spark', { speed: 100, lifespan: 2000, advance: 2000 });
-// Or manually: emitter.fastForward(2000, 50);
-```
-
-### Particle Bounds (Bounce)
-
-```js
-this.add.particles(400, 300, 'spark', {
-    speed: 200, lifespan: 5000, bounce: 0.8,
-    bounds: { x: 100, y: 100, width: 600, height: 400 },
-    collideLeft: true, collideRight: true, collideTop: true, collideBottom: true
-});
-// Or: emitter.addParticleBounds(100, 100, 600, 400);
-```
-
-### Texture Frames and Animations
-
-```js
-// Random frame per particle
-this.add.particles(400, 300, 'flares', { frame: ['red', 'green', 'blue'] });
-
-// Sequential frames cycling through with quantity per frame
-this.add.particles(400, 300, 'flares', {
-    frame: { frames: ['red', 'green', 'blue'], cycle: true, quantity: 4 }
-});
-
-// Particle animation (plays anim over particle lifetime)
-this.add.particles(400, 300, 'explosion', { anim: 'explode_anim', lifespan: 1000 });
-
-// Multiple anims, randomly assigned
-this.add.particles(400, 300, 'sheet', {
-    anim: { anims: ['fire', 'smoke'], cycle: false, quantity: 1 }
-});
-```
-
-### Sorting Particles
-
-```js
-this.add.particles(400, 300, 'spark', { sortProperty: 'y', sortOrderAsc: true });
-// Or: sortCallback: (a, b) => a.y - b.y
-```
-
-### Custom Particle Processor
-
-Extend `ParticleProcessor` to apply custom per-particle logic each frame. Implement `update(particle, delta, step, t)`:
-
-```js
-class WindProcessor extends Phaser.GameObjects.Particles.ParticleProcessor {
-    constructor (windX, windY) {
-        super(0, 0);
-        this.windX = windX;
-        this.windY = windY;
+        this.force = force;
     }
 
-    update (particle, delta, step, t) {
-        particle.velocityX += this.windX * step;
-        particle.velocityY += this.windY * step;
+    update (particle, delta, step, t)
+    {
+        //  step is delta in seconds, so this is pixels per second per second
+        particle.velocityX += this.force * step;
     }
 }
 
-emitter.addParticleProcessor(new WindProcessor(0.5, 0));
+emitter.addParticleProcessor(new Wind(200));
 ```
 
-### Custom Particle Class
+- Processors run each frame for each live particle, after its velocity and position are updated. `removeParticleProcessor` removes one.
+- A custom particle class, `particleClass: MyParticle`, can override `update(delta, step, processors)`. It returns `true` when the particle is dead, so return what `super.update` returned.
+- `emitCallback`, `deathCallback` (or `onParticleEmit`, `onParticleDeath`) run for each particle. `forEachAlive(callback)` visits the live ones.
+- `emitter.overlap(target)` returns the live particles overlapping a Rectangle or an Arcade Body.
 
-Extend `Particle` and override `update` for per-particle behavior. Set via `particleClass` in config:
+## Rendering
 
-```js
-class TrailParticle extends Phaser.GameObjects.Particles.Particle {
-    update (delta, step, processors) {
-        const result = super.update(delta, step, processors);
-        this.alpha = this.lifeT;  // custom: alpha matches life progress
-        return result;  // must return true if particle is still alive
-    }
-}
-
-this.add.particles(400, 300, 'spark', {
-    particleClass: TrailParticle,
-    speed: 100, lifespan: 2000
-});
-```
-
-## Configuration Reference
-
-### ParticleEmitterConfig -- Simple Properties
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `active` | boolean | `true` | False = emitter does not update at all |
-| `emitting` | boolean | `true` | False = no new particles (alive ones still update) |
-| `blendMode` | string/number | `0` | Blend mode for rendering |
-| `frequency` | number | `0` | ms between flow cycles; 0 = every frame; -1 = explode |
-| `gravityX`, `gravityY` | number | `0` | Gravity in px/s^2 |
-| `maxParticles` | number | `0` | Hard limit on total particle objects (0 = unlimited) |
-| `maxAliveParticles` | number | `0` | Max alive particles at once (0 = unlimited) |
-| `duration` | number | `0` | Auto-stop after ms (0 = forever) |
-| `stopAfter` | number | `0` | Auto-stop after N particles emitted (0 = unlimited) |
-| `advance` | number | `0` | Fast-forward on creation (ms) |
-| `radial` | boolean | `true` | True = speed+angle; false = speedX/speedY |
-| `particleBringToTop` | boolean | `true` | New particles render on top |
-| `timeScale` | number | `1` | Time multiplier for updates |
-| `follow` | Vector2Like | `null` | Object to follow |
-| `followOffset` | Vector2Like | | Offset from follow target |
-| `trackVisible` | boolean | `false` | Match follow target's visibility |
-| `reserve` | number | | Pre-allocate particle objects |
-| `particleClass` | function | `Particle` | Custom particle class |
-| `sortProperty` | string | | Particle property to sort by |
-| `sortOrderAsc` | boolean | | Sort ascending if true |
-
-### ParticleEmitterConfig -- EmitterOp Properties
-
-All accept the flexible value formats described above.
-
-| Property | Default | E/U | Description |
-|---|---|---|---|
-| `x`, `y` | `0` | E+U | Particle offset from emitter |
-| `speed` | `0` | E | Radial speed (sets speedX, deactivates speedY) |
-| `speedX`, `speedY` | `0` | E | Directional speed (sets radial=false) |
-| `angle` | `{min:0,max:360}` | E | Emission angle in degrees |
-| `scale` | `1` | E+U | Uniform scale (sets scaleX, deactivates scaleY) |
-| `scaleX`, `scaleY` | `1` | E+U | Non-uniform scale |
-| `alpha` | `1` | E+U | Alpha transparency |
-| `rotate` | `0` | E+U | Rotation in degrees |
-| `tint` | `0xffffff` | E+U | Tint color (WebGL) |
-| `color` | | E+U | Color array to interpolate (overrides tint) |
-| `colorEase` | | | Ease for color interpolation |
-| `lifespan` | `1000` | E | Lifetime in ms |
-| `delay` | `0` | E | Delay before visible (ms) |
-| `hold` | `0` | E | Hold at end of life before dying (ms) |
-| `quantity` | `1` | E | Particles per flow cycle |
-| `accelerationX/Y` | `0` | E+U | Acceleration (px/s^2) |
-| `maxVelocityX/Y` | `10000` | E+U | Max velocity |
-| `bounce` | `0` | E+U | Bounce restitution (0-1) |
-| `moveToX`, `moveToY` | `0` | E+U | Target position (overrides angle/speed) |
-
-*E = emit-only, E+U = emit + update (supports start/end, onUpdate)*
-
-### Zone Config Properties
-
-| Config Key | Type | Properties |
-|---|---|---|
-| `emitZone` | object or array | `{ type: 'random', source: <shape> }` |
-| | | `{ type: 'edge', source: <shape>, quantity, stepRate, yoyo, seamless, total }` |
-| `deathZone` | object or array | `{ type: 'onEnter'\|'onLeave', source: <shape> }` |
-| `bounds` | object | `{ x, y, width, height }` or `{ x, y, w, h }` |
+- `sortProperty: 'y'` (with `sortOrderAsc`, default `true`) or `sortCallback: (a, b) => a.y - b.y` sorts the particles before drawing. `setSortProperty(property, ascending)` and `setSortCallback(callback)` change it. Both were broken before 4.3. With neither set, nothing is sorted (since 4.3). New particles draw on top unless `particleBringToTop: false`.
+- `emitter.viewBounds = new Phaser.Geom.Rectangle(x, y, w, h)` (world space) skips drawing the emitter when the Camera can't see that area. `getBounds(padding, advance)` measures the particles; with `advance` it runs the emitter forward to do so.
+- Filters (`emitter.enableFilters()`) and lighting (`emitter.setLighting(true)`) need WebGL. See [filters-and-postfx](../filters-and-postfx/SKILL.md) and [lighting](../lighting/SKILL.md).
+- `setMask` is Canvas only. In WebGL, mask an emitter with the Mask filter: see [masks-and-stencils](../masks-and-stencils/SKILL.md).
 
 ## Events
 
-All events are emitted on the `ParticleEmitter` instance itself.
+On the emitter, from `Phaser.GameObjects.Particles.Events`:
 
-| Event | String | Callback Args | When |
-|---|---|---|---|
-| `START` | `'start'` | `(emitter)` | `start()` is called and emitter begins emitting |
-| `STOP` | `'stop'` | `(emitter)` | `stop()` is called, or duration/stopAfter limit reached |
-| `COMPLETE` | `'complete'` | `(emitter)` | Final alive particle dies after emitter has stopped |
-| `EXPLODE` | `'explode'` | `(emitter, particle)` | `explode()` is called |
-| `DEATH_ZONE` | `'deathzone'` | `(emitter, particle, zone)` | A death zone kills a particle |
-
-```js
-emitter.on('stop', (emitter) => { /* stopped emitting */ });
-emitter.on('complete', (emitter) => { /* all particles dead */ });
-emitter.on('deathzone', (emitter, particle, zone) => { /* ... */ });
-```
-
-## API Quick Reference
-
-### ParticleEmitter Key Methods
-
-**Lifecycle:** `start(advance?, duration?)`, `stop(kill?)`, `pause()`, `resume()`, `flow(frequency, count?, stopAfter?)`, `explode(count?, x?, y?)`, `emitParticleAt(x?, y?, count?)`, `emitParticle(count?, x?, y?)`, `fastForward(time, delta?)`.
-
-**Config:** `setConfig(config)`, `updateConfig(config)`.
-
-**Following:** `startFollow(target, offX?, offY?, trackVisible?)`, `stopFollow()`.
-
-**Zones:** `addEmitZone(config)`, `removeEmitZone(zone)`, `clearEmitZones()`, `addDeathZone(config)`, `removeDeathZone(zone)`, `clearDeathZones()`.
-
-**Processors:** `createGravityWell(config)`, `addParticleProcessor(processor)`, `removeParticleProcessor(processor)`, `getProcessors()`.
-
-**Bounds:** `addParticleBounds(x, y, w, h, collideL?, collideR?, collideT?, collideB?)`.
-
-**Callbacks/Iteration:** `onParticleEmit(cb, ctx?)`, `onParticleDeath(cb, ctx?)`, `killAll()`, `forEachAlive(cb, ctx?)`, `forEachDead(cb, ctx?)`.
-
-**Counts:** `getAliveParticleCount()`, `getDeadParticleCount()`, `getParticleCount()`, `atLimit()`, `reserve(count)`.
-
-**Property setters:** `setParticleSpeed(x, y?)`, `setParticleScale(x, y?)`, `setParticleGravity(x, y)`, `setParticleAlpha(value)`, `setParticleTint(value)`, `setParticleLifespan(value)`, `setEmitterAngle(value)`, `setQuantity(qty)`, `setFrequency(freq, qty?)`, `setRadial(value)`, `setEmitterFrame(frames, random?, qty?)`, `setAnim(anims, random?, qty?)`.
-
-**Sorting:** `setSortProperty(property, ascending?)`, `setSortCallback(callback)`, `depthSort()`.
-
-**Utility:** `getBounds(padding?, advance?, delta?, output?)`, `overlap(target)`.
-
-### GravityWell
-
-| Property/Method | Description |
-|---|---|
-| `x`, `y` | World position of the well |
-| `power` | Force strength (negative to repel) |
-| `epsilon` | Min distance for force calc (default 100) |
-| `gravity` | Gravitational constant (default 50) |
-| `active` | Enable/disable processing (inherited from ParticleProcessor) |
-
-**Constructor:** `new GravityWell(x, y, power, epsilon, gravity)` or `new GravityWell(config)` where config is `{ x, y, power, epsilon, gravity }`.
+| Constant | String | Listener gets | When |
+| --- | --- | --- | --- |
+| `START` | `'start'` | `(emitter)` | `start()`, or a config with `emitting` true |
+| `STOP` | `'stop'` | `(emitter)` | `stop()`, or `duration` or `stopAfter` reached |
+| `COMPLETE` | `'complete'` | `(emitter)` | The last particle died after it stopped emitting |
+| `EXPLODE` | `'explode'` | `(emitter, particle)` | `explode()` |
+| `DEATH_ZONE` | `'deathzone'` | `(emitter, particle, zone)` | A death zone killed a particle |
 
 ## Gotchas
 
-- **No ParticleEmitterManager:** Removed in v3.60. `this.add.particles()` returns a `ParticleEmitter` directly.
-- **`speed` vs `speedX`/`speedY`:** `speed` sets speedX and deactivates speedY (radial). `speedX`/`speedY` switches to point mode (`radial: false`).
-- **`scale` vs `scaleX`/`scaleY`:** `scale` applies to scaleX and deactivates scaleY. Use both for non-uniform scaling.
-- **`color` overrides `tint`:** They are mutually exclusive; `color` (array) takes priority.
-- **`moveToX`/`moveToY`:** Both must be set to activate. Overrides `angle` and `speed`.
-- **`emitting` vs `active`:** `emitting: false` = no new particles but alive ones update. `active: false` = entire emitter frozen.
-- **`stop` vs `complete`:** `'stop'` fires when emission stops. `'complete'` fires when the last alive particle dies.
-- **`frequency: 0`:** Means emit every frame (max rate), not "never." Use `emitting: false` to prevent emission.
-- **`frequency: -1`:** Puts the emitter in explode mode -- it will not flow automatically. Use `explode()` to emit bursts.
-- **`hold` freezes particle:** After lifespan expires, `hold` keeps the particle visible and frozen for the specified ms before it dies. Useful for trail/lingering effects.
-- **`advance` fast-forwards:** Pre-warms the emitter by simulating the given ms on creation, so particles are already visible on the first frame.
-- **`reserve(count)` pre-allocates:** Call `reserve()` or set `reserve` in config to pre-create particle objects upfront, avoiding GC spikes during gameplay from on-demand allocation.
-- **Zone source methods:** RandomZone needs `getRandomPoint(point)`. EdgeZone needs `getPoints(quantity, stepRate)`. DeathZone needs `contains(x, y)`.
-- **Particle pool:** `maxParticles` limits total objects (not alive count). Use `maxAliveParticles` for visible limit.
-- **Texture required:** The emitter needs a valid texture key. Use `frame` config for multi-frame textures.
-
-## Source Files
-
-See `references/REFERENCE.md` for the full source file map. Key entry points: `src/gameobjects/particles/ParticleEmitter.js` (main class), `src/gameobjects/particles/Particle.js` (individual particle), `src/gameobjects/particles/zones/` (zone classes).
+- `frequency: 0` means every frame, not never. Use `emitting: false` for an idle emitter.
+- `speed` sets both axes from `angle`. `speedX`/`speedY` switch off `radial`, and `angle` is then ignored.
+- `active: false` or `pause()` freezes the whole emitter. `emitting: false` only stops new particles.
+- `delay`, `hold`, `lifespan`, `duration` and `frequency` are in ms.
+- The emitter needs a texture: `new Error('Particle has no texture frame')` means the key or frame is wrong.
