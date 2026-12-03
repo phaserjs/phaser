@@ -142,4 +142,94 @@ describe('Camera', function ()
             expect(camera.scrollY).toBe(0);
         });
     });
+
+    describe('follow with an odd size', function ()
+    {
+        //  A Camera 801 x 601 in size, so its origin is half way across a pixel,
+        //  following a target exactly.
+        function makeFollower (roundPixels, zoom)
+        {
+            var camera = new Camera(0, 0, 801, 601);
+            var target = { x: 516.48, y: 300.37 };
+
+            camera.setZoom(zoom);
+            camera.startFollow(target, roundPixels);
+            camera.preRender();
+
+            return { camera: camera, target: target };
+        }
+
+        function screenPosition (camera, target)
+        {
+            return {
+                x: camera.matrix.getX(target.x, target.y),
+                y: camera.matrix.getY(target.x, target.y)
+            };
+        }
+
+        it('should put the target on a whole pixel if the camera rounds pixels', function ()
+        {
+            var follow = makeFollower(true, 1);
+            var point = screenPosition(follow.camera, follow.target);
+
+            expect(follow.camera.renderRoundPixels).toBe(true);
+            expect(point.x).toBeCloseTo(400, 3);
+            expect(point.y).toBeCloseTo(300, 3);
+            expect(follow.camera.scrollX).toBeCloseTo(116.48, 6);
+            expect(follow.camera.scrollY).toBeCloseTo(0.37, 6);
+        });
+
+        it('should keep the target on the same whole pixel as it moves', function ()
+        {
+            var follow = makeFollower(true, 1);
+
+            for (var i = 0; i < 1000; i++)
+            {
+                follow.target.x += 1.37;
+                follow.camera.preRender();
+
+                expect(Math.round(screenPosition(follow.camera, follow.target).x - 8)).toBe(392);
+            }
+        });
+
+        it('should put the target on a whole pixel at a zoom of 2, as the zoom is around the origin', function ()
+        {
+            var follow = makeFollower(true, 2);
+            var point = screenPosition(follow.camera, follow.target);
+
+            expect(point.x).toBeCloseTo(400, 3);
+            expect(point.y).toBeCloseTo(300, 3);
+        });
+
+        it('should put the target in the exact middle if the camera does not round pixels', function ()
+        {
+            var follow = makeFollower(false, 1);
+            var point = screenPosition(follow.camera, follow.target);
+
+            expect(follow.camera.renderRoundPixels).toBe(false);
+            expect(point.x).toBeCloseTo(400.5, 3);
+            expect(point.y).toBeCloseTo(300.5, 3);
+        });
+
+        it('should put the target in the exact middle at a zoom which is not a whole number', function ()
+        {
+            var follow = makeFollower(true, 1.5);
+            var point = screenPosition(follow.camera, follow.target);
+
+            expect(follow.camera.renderRoundPixels).toBe(false);
+            expect(point.x).toBeCloseTo(400.5, 3);
+        });
+
+        it('should not change the origin of a camera with an even size', function ()
+        {
+            var camera = new Camera(0, 0, 800, 600);
+            var target = { x: 516.48, y: 300.37 };
+
+            camera.startFollow(target, true);
+            camera.preRender();
+
+            expect(camera.scrollX).toBeCloseTo(116.48, 6);
+            expect(camera.matrix.getX(target.x, target.y)).toBeCloseTo(400, 3);
+        });
+    });
 });

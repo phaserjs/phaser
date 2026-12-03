@@ -552,6 +552,15 @@ var Camera = new Class({
         var originX = width * this.originX;
         var originY = height * this.originY;
 
+        if (this.renderRoundPixels)
+        {
+            //  With an odd width or height, the origin is half way across a pixel, so a target
+            //  followed exactly would be too. Rounding its vertices could then put it on either
+            //  pixel, and it would flicker as it moves. Keep the origin on a whole pixel.
+            originX = Math.floor(originX);
+            originY = Math.floor(originY);
+        }
+
         var follow = this._follow;
         var deadzone = this.deadzone;
 
