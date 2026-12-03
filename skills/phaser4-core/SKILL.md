@@ -75,7 +75,7 @@ Not 800x600. Set `width` and `height` in the config, and position by `this.scale
 
 `Phaser.AUTO` uses WebGL, and since 4.3 it falls back to Canvas if the WebGL context can't be created. So code for `AUTO` can run in either renderer.
 
-These need WebGL: filters, lighting, Stencil and StencilReference, CustomContext, the Shader, Gradient and Noise objects, Mesh2D, SpriteGPULayer, TilemapGPULayer, CaptureFrame and clean alpha. In Canvas most of them draw nothing or do nothing, but a Stencil or CustomContext is a plain Container there, so its children are drawn. Guard them:
+These need WebGL: filters, lighting, Stencil and StencilReference, CustomContext, the Shader, Gradient, Sky and Noise objects, Mesh2D, SpriteGPULayer, TilemapGPULayer, CaptureFrame and clean alpha. In Canvas most of them draw nothing or do nothing, but a Stencil or CustomContext is a plain Container there, so its children are drawn. Guard them:
 
 ```js
 if (this.renderer.type === Phaser.WEBGL)
