@@ -1,473 +1,231 @@
 ---
 name: graphics-and-shapes
-description: "Use this skill when drawing shapes and graphics in Phaser 4. Covers the Graphics game object, lines, rectangles, circles, arcs, polygons, gradients, fill, stroke, and generated textures. Triggers on: Graphics, draw shape, fillRect, lineStyle, polygon, arc."
+description: "Draw vector shapes in Phaser 4 with the Graphics object (fillRect, fillCircle, fillRoundedRect, lineStyle, strokePath, arc, slice, generateTexture) and the Shape objects (this.add.rectangle, circle, arc, ellipse, line, polygon, star, triangle, grid, isobox, isotriangle, curve; setFillStyle, setStrokeStyle, setRounded). Covers the 4.3 SDF renderer (render.sdfShapes, hardEdges), line joins (miterLimit, lineJoin), gradient fills and strokes (fillLinearGradient, fillRadialGradient, setFillLinearGradient), cleanAlpha, and baking to a texture. Use when drawing a health bar, HUD, UI panel, button, debug overlay, outline, pie or radar chart, or any procedural shape. Corrects old habits: Graphics arcs are radians but Shape arcs are degrees, a Shape with no color is invisible, gradients are no longer WebGL-only 4-corner tints, baking is never automatic. Triggers on: Graphics, Shape, draw shape, fillRect, lineStyle, gradient, rounded rectangle, line join, miter."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Phaser 4 — Graphics and Shapes
+# Graphics and Shapes
 
-> Drawing primitives with the Graphics game object, and using Shape game objects (Arc, Curve, Ellipse, Grid, IsoBox, IsoTriangle, Line, Polygon, Rectangle, Star, Triangle).
+Drawing vector primitives with the Graphics Game Object and the Shape Game Objects, and how Phaser 4.3 renders them.
 
-Related skills: sprites-and-images.md, game-object-components.md
+Source: `src/gameobjects/graphics/Graphics.js`, `src/gameobjects/shape/Shape.js`, `src/gameobjects/shape/<kind>/`. Related: [game-object-components](../game-object-components/SKILL.md), [masks-and-stencils](../masks-and-stencils/SKILL.md), [lighting](../lighting/SKILL.md), [render-textures](../render-textures/SKILL.md), [sprites-and-images](../sprites-and-images/SKILL.md).
 
----
-
-## Quick Start
+## Quick start
 
 ```js
-// Draw a filled rectangle and stroked circle with Graphics
-const gfx = this.add.graphics();
+// Graphics: one object, many shapes, drawn from a command list
+const g = this.add.graphics();
+g.fillStyle(0x00aa00, 1);
+g.fillRoundedRect(50, 50, 200, 100, 16);
+g.lineStyle(4, 0xffffff, 1);
+g.strokeCircle(400, 100, 60);
 
-gfx.fillStyle(0x00aa00, 1);
-gfx.fillRect(50, 50, 200, 100);
-
-gfx.lineStyle(3, 0xff0000, 1);
-gfx.strokeCircle(400, 150, 60);
+// Shapes: one Game Object per shape, with origin, bounds, input and tweens
+const box = this.add.rectangle(this.scale.width / 2, 300, 200, 100, 0x3a86ff)
+    .setStrokeStyle(4, 0xffffff);
+const star = this.add.star(700, 300, 5, 30, 60, 0xffcc00);
 ```
+
+## Graphics or Shape?
+
+- **Graphics**: many shapes in one object, paths, anything redrawn every frame (`clear()` then draw). No Origin, no GetBounds, no size. Everything is drawn relative to the Graphics position, and it rotates and scales around its own (0, 0).
+- **Shape**: one shape per object. Has Origin (0.5), GetBounds, size and a default hit area, so it suits UI, input, tweens and physics bodies. No Tint: use `setFillStyle` / `setStrokeStyle`.
+- Both batch together in WebGL, and both have Lighting, `cleanAlpha`, `hardEdges`, miter limits and line joins.
+
+## Graphics
 
 ```js
-// Same shapes as standalone Shape game objects
-const rect = this.add.rectangle(150, 100, 200, 100, 0x00aa00);
-const circle = this.add.circle(400, 150, 60);
-circle.setStrokeStyle(3, 0xff0000);
+// Options: x, y, fillStyle, lineStyle, and (4.3) miterLimit, lineJoin, hardEdges, cleanAlpha
+const g = this.add.graphics({ x: 100, y: 100, lineStyle: { width: 2, color: 0xffffff }, fillStyle: { color: 0xff0000 } });
+
+g.fillRect(0, 0, 100, 50);
+g.strokeRect(0, 0, 100, 50);
+g.fillRoundedRect(0, 80, 200, 60, { tl: 20, tr: 20, bl: 0, br: 0 }); // radius number or per corner (default 20)
+g.fillEllipse(300, 40, 120, 60);
+g.fillTriangle(0, 200, 50, 150, 100, 200);
+g.lineBetween(0, 250, 200, 250);
+g.fillPoint(250, 250, 4);
+
+// Paths. Angles are RADIANS on Graphics.
+g.beginPath();
+g.moveTo(300, 150);
+g.lineTo(400, 200);
+g.lineTo(300, 250);
+g.closePath();
+g.strokePath();             // or fillPath(); fill() and stroke() are aliases
+
+g.slice(500, 200, 50, Phaser.Math.DegToRad(30), Phaser.Math.DegToRad(330)); // pie: begins and closes its own path
+g.fillPath();
+
+const points = [ { x: 600, y: 150 }, { x: 700, y: 180 }, { x: 650, y: 260 } ];
+g.strokePoints(points, true);   // second argument closes the shape
+g.clear();                      // empties the command list; re-applies option styles, if any
 ```
 
----
+- Styles are commands. Set `fillStyle` / `lineStyle` before the draw call they apply to. With no style given in the options, the default fill and line have an alpha of 0, so nothing shows.
+- Geom helpers take Geom objects: `fillRectShape`, `strokeRectShape`, `fillCircleShape`, `strokeCircleShape`, `fillTriangleShape`, `strokeTriangleShape`, `strokeLineShape`, `fillEllipseShape`, `strokeEllipseShape`, `fillPointShape`.
+- `translateCanvas`, `scaleCanvas`, `rotateCanvas`, `save` and `restore` transform the commands after them.
+- `this.make.graphics(config)` does not add the object to the display list unless `config.add` is true. Use it for mask sources and for baking.
+- Input: a Graphics has no size, so give it a hit area: `g.setInteractive(new Phaser.Geom.Rectangle(0, 0, 100, 50), Phaser.Geom.Rectangle.Contains)`.
 
-## Core Concepts — Graphics vs Shape Objects
+## How 4.3 renders them (WebGL)
 
-Phaser offers two approaches for rendering primitives without textures.
+The game config `render.sdfShapes` is `true` by default. Circles, ellipses, arcs, slices, rounded rectangles, stroked rectangles, single lines and every line of a stroked path are each one quad, with the shape worked out in the fragment shader (a signed distance field). They are truly round at any zoom, antialiased in Render Textures and Filters too, and a see-through stroke no longer darkens at its joins.
 
-### Graphics Game Object
+- Still drawn as triangles, in the same batch: plain filled rectangles, polygons, stars, triangles, grids, iso shapes, arbitrary filled paths, and arcs with `overshoot`.
+- A Graphics keeps the triangles of its filled paths in `fillPathCache` and only cuts a path up again when its points change. There is nothing to clear or manage.
+- `render.pathDetailThreshold` (default 1 pixel) and `Graphics.pathDetailThreshold` (default -1, use the config) drop path points that are closer than that.
+- Turn it off for the whole game with `render: { sdfShapes: false }`. Draw one object with triangles: `obj.setRenderNodeRole('Submitter', 'BatchHandlerTriFlat')`. Reset with `obj.setRenderNodeRole('Submitter', null)`.
+- `antialiasGL: false` or `pixelArt: true` makes SDF edges hard.
 
-Created with `this.add.graphics()`. An imperative drawing surface — you call methods like `fillRect`, `strokeCircle`, `beginPath`/`lineTo`/`strokePath` to build up a command buffer that replays each frame.
-
-- Factory: `this.add.graphics(config?)` where config is `{ x?, y?, lineStyle?, fillStyle? }`.
-- Supports paths, arcs, gradients, rounded rectangles, canvas transforms (`translateCanvas`, `scaleCanvas`, `rotateCanvas`), and `save`/`restore`.
-- Can generate a Texture from the drawing via `generateTexture(key, width, height)`.
-- Expensive to render, especially with complex shapes. Uses its own WebGL shader. Group Graphics objects together to minimize batch flushes.
-- Components: AlphaSingle, BlendMode, Depth, Lighting, Mask, RenderNodes, Transform, Visible, ScrollFactor.
-- Does NOT include Origin or GetBounds (position is set via options or `setPosition`).
-
-### Shape Game Objects
-
-Individual game objects (Arc, Rectangle, Star, etc.) extending the base `Shape` class. Each renders one predefined geometric shape with precomputed path data.
-
-- Created via dedicated factory methods: `this.add.rectangle(...)`, `this.add.circle(...)`, etc.
-- Fully featured game objects: can be tweened, scaled, added to groups/containers, enabled for input/physics.
-- Style via `setFillStyle(color, alpha)` and `setStrokeStyle(lineWidth, color, alpha)`.
-- Share the same WebGL batch as Graphics for efficient rendering.
-- Do NOT support gradients, path detail threshold, or canvas transforms.
-- Components: AlphaSingle, BlendMode, Depth, GetBounds, Lighting, Mask, Origin, RenderNodes, ScrollFactor, Transform, Visible.
-- Include Origin and GetBounds (unlike Graphics).
-
-**When to use which:**
-- Use **Graphics** for dynamic drawing, complex paths, multiple shapes on one object, gradients, or generating textures.
-- Use **Shape objects** for individual UI elements, simple indicators, physics-enabled shapes, or anything that benefits from game object features (origin, bounds, input).
-
----
-
-## Common Patterns
-
-### Fill and Stroke Styles (Graphics)
+### Hard edges
 
 ```js
-const gfx = this.add.graphics();
-
-// Solid fill — call before any fill* method
-gfx.fillStyle(0xff0000, 1);          // (color, alpha)
-
-// Line style — call before any stroke* method
-gfx.lineStyle(4, 0x00ff00, 1);       // (width, color, alpha)
-
-// Gradient fill (WebGL only) — 4 corner colors
-gfx.fillGradientStyle(
-    0xff0000, 0x00ff00, 0x0000ff, 0xffff00,  // tl, tr, bl, br colors
-    1, 1, 1, 1                                 // tl, tr, bl, br alphas
-);
-gfx.fillRect(0, 0, 300, 200);
-
-// Gradient line style (WebGL only)
-gfx.lineGradientStyle(2, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 1);
+const maskShape = this.make.graphics({ hardEdges: true });  // or shape.setHardEdges()
+maskShape.fillStyle(0xffffff);
+maskShape.fillCircle(this.scale.width / 2, this.scale.height / 2, 120);
 ```
 
-### Drawing Primitives (Graphics)
+`hardEdges` makes every SDF pixel fully in or out, still perfectly round. Use it for a Mask filter source that needs a crisp edge, or pixel art. Shapes drawn by a Stencil are always cut hard, so they don't need it. It has no effect on triangles or in Canvas. Masking itself is covered in [masks-and-stencils](../masks-and-stencils/SKILL.md).
+
+## Line joins and miter limit (4.3)
+
+Stroked paths now have pointed (miter) joins by default, like the Canvas API. A join longer than the miter limit (a multiple of the line width, default 10) is cut off (bevel).
 
 ```js
-const gfx = this.add.graphics();
+const g = this.add.graphics({ lineJoin: 'round' });   // 'miter' (default), 'bevel' or 'round'
+g.defaultMiterLimit = 1;                               // 1 = cut every join off, as before 4.3
+g.lineStyle(12, 0xffcc00);
+g.lineJoin('bevel');           // command: applies to paths stroked after it
+g.strokePoints([ { x: 50, y: 50 }, { x: 150, y: 80 }, { x: 60, y: 140 } ], true);
+g.lineJoin();                  // back to defaultLineJoin
+g.miterLimit(2);               // command; miterLimit() with no value returns to defaultMiterLimit
 
-// Rectangles
-gfx.fillStyle(0x0000ff);
-gfx.fillRect(x, y, width, height);
-gfx.lineStyle(2, 0xffffff);
-gfx.strokeRect(x, y, width, height);
-
-// Circles
-gfx.fillCircle(x, y, radius);
-gfx.strokeCircle(x, y, radius);
-
-// Ellipses
-gfx.fillEllipse(x, y, width, height, smoothness);
-gfx.strokeEllipse(x, y, width, height, smoothness);   // smoothness defaults to 32
-
-// Triangles
-gfx.fillTriangle(x0, y0, x1, y1, x2, y2);
-gfx.strokeTriangle(x0, y0, x1, y1, x2, y2);
-
-// Points (draws a small square)
-gfx.fillPoint(x, y, size);                             // size defaults to 1
-
-// Lines
-gfx.lineBetween(x1, y1, x2, y2);
+this.add.star(300, 300, 5, 30, 70).setStrokeStyle(8, 0xffffff).setLineJoin('round').setMiterLimit(4);
 ```
 
-### Rounded Rectangles
+- Joins apply to `strokePath`, `strokePoints`, `strokeTriangle`, a closed `slice` / `arc`, and the strokes of Curve, Polygon, Star, Triangle and a closed Arc.
+- Rectangles always have square corners: use `strokeRoundedRect` or `setRounded`. Open path ends are always square. There are no round caps.
+- `defaultMiterLimit` and `defaultLineJoin` are read at render time, so changing them changes paths already drawn.
+- In WebGL they do nothing when `sdfShapes` is off, or for a path whose points have different widths (such as a tapered Line). Canvas always follows them.
+
+## Gradients (4.3)
+
+Any number of stops, in both renderers, and baked by `generateTexture`. A stop is a color, or `{ color, alpha, offset }` (offset 0 to 1). Two stops at the same offset make a hard band.
 
 ```js
-const gfx = this.add.graphics();
+const g = this.add.graphics();
+g.fillLinearGradient(0, 0, 0, 300, [ 0x87ceeb, { color: 0xffffff, offset: 0.6 }, 0x2e8b57 ]);
+g.fillRect(0, 0, 400, 300);
 
-// Uniform radius (default 20)
-gfx.fillStyle(0x333333);
-gfx.fillRoundedRect(50, 50, 300, 200, 16);
-gfx.lineStyle(2, 0xffffff);
-gfx.strokeRoundedRect(50, 50, 300, 200, 16);
+g.fillRadialGradient(560, 120, 0, 100, [ 0xffffff, 0xffcc00, { color: 0xff6600, alpha: 0 } ]);
+g.fillCircle(560, 120, 100);
 
-// Per-corner radius
-gfx.fillRoundedRect(50, 50, 300, 200, {
-    tl: 20, tr: 20, bl: 0, br: 0
-});
+g.lineLinearGradient(6, 0, 0, 800, 0, [ 0xff006e, 0xffbe0b, 0x3a86ff ]); // line width first
+g.strokeRoundedRect(450, 250, 300, 120, 24);
 
-// Concave corners (negative values)
-gfx.fillRoundedRect(50, 50, 300, 200, { tl: -10, tr: -10, bl: -10, br: -10 });
+// Shapes: coordinates are the Shape's own, (0, 0) = its top-left, whatever its origin
+this.add.rectangle(200, 500, 200, 100).setFillLinearGradient(0, 0, 200, 0, [ 0xff006e, 0x3a86ff ]);
+this.add.circle(500, 500, 55).setFillRadialGradient(36, 32, 4, 84, [ 0xffffff, 0xe63946, 0x5c0a14 ]);
+this.add.star(700, 500, 5, 30, 60).setStrokeRadialGradient(6, 60, 60, 0, 60, [ 0xffffff, 0xff7b00 ]);
 ```
 
-### Path Drawing
+- Graphics gradients are in the Graphics' coordinates and lie across the whole object, so several shapes share one. Call it again per shape for separate gradients. `fillStyle` / `lineStyle` end them.
+- Shape: `setFillLinearGradient(x0, y0, x1, y1, stops)`, `setFillRadialGradient(x, y, r0, r1, stops)`, `setStrokeLinearGradient(lineWidth, ...)`, `setStrokeRadialGradient(lineWidth, ...)`, stored in `fillGradient` / `strokeGradient`. `setFillStyle` / `setStrokeStyle` remove them. Line, Triangle, Polygon and Curve use the coordinates their points were given in. IsoBox and IsoTriangle have no gradients.
+- While a gradient is set, `fillColor` / `fillAlpha` (or the stroke ones) are ignored; each stop has its own alpha.
+- The old 4-corner `fillGradientStyle(tl, tr, bl, br, alphaTL, ...)` and `lineGradientStyle(width, tl, tr, bl, br, alpha)` still exist. They are WebGL only (Canvas ignores them and they don't bake). With `sdfShapes` on they blend across each whole shape's bounds; with it off, across each triangle. Prefer the new methods.
+
+## Clean alpha (4.3, WebGL only)
 
 ```js
-const gfx = this.add.graphics();
-
-// Manual path
-gfx.lineStyle(3, 0xffff00);
-gfx.beginPath();
-gfx.moveTo(100, 100);
-gfx.lineTo(200, 50);
-gfx.lineTo(300, 100);
-gfx.lineTo(250, 200);
-gfx.closePath();
-gfx.strokePath();       // or gfx.stroke() — alias for strokePath
-
-// Fill a path
-gfx.fillStyle(0x00aaff);
-gfx.beginPath();
-gfx.moveTo(100, 100);
-gfx.lineTo(200, 50);
-gfx.lineTo(300, 100);
-gfx.closePath();
-gfx.fillPath();         // or gfx.fill() — alias for fillPath
-
-// Arc within a path (angles in radians)
-gfx.beginPath();
-gfx.arc(200, 200, 80, 0, Math.PI / 2, false, 0);   // (x, y, radius, startAngle, endAngle, anticlockwise, overshoot)
-gfx.strokePath();
-
-// Pie slice
-gfx.slice(200, 200, 80, 0, Math.PI / 3, false);     // auto begins/closes path
-gfx.fillPath();
-
-// Stroke/fill from point arrays
-gfx.strokePoints(points, closeShape, closePath, endIndex);
-gfx.fillPoints(points, closeShape, closePath, endIndex);
+this.add.rectangle(300, 200, 200, 100, 0x3a86ff)
+    .setStrokeStyle(16, 0xffbe0b)
+    .setAlpha(0.5)
+    .setCleanAlpha();                            // Graphics: this.add.graphics({ cleanAlpha: true })
 ```
 
-### Geom Shape Helpers
+Normally a faded object's overlapping parts show through each other (a stroke over its fill, overlapping Graphics shapes). With `cleanAlpha` the object is drawn at alpha 1 to a Camera-sized texture and that texture is faded once. It costs a framebuffer pass and a draw call per faded object, so only use it where it's needed. It does nothing at alpha 1, in Canvas, or while `renderFilters` is false. It calls `enableFilters()` for you.
 
-Graphics has convenience methods that accept Phaser.Geom objects directly:
+## Baking to a texture
+
+Baking is never automatic. For a complex static drawing, bake it once by hand:
 
 ```js
-const circle = new Phaser.Geom.Circle(200, 200, 50);
-const rect = new Phaser.Geom.Rectangle(50, 50, 100, 80);
-
-gfx.fillCircleShape(circle);
-gfx.strokeCircleShape(circle);
-gfx.fillRectShape(rect);
-gfx.strokeRectShape(rect);
-gfx.fillTriangleShape(triangle);
-gfx.strokeTriangleShape(triangle);
-gfx.strokeLineShape(line);
-gfx.fillEllipseShape(ellipse, smoothness);
-gfx.strokeEllipseShape(ellipse, smoothness);
+const g = this.make.graphics();
+g.fillStyle(0xffffff);
+g.fillCircle(16, 16, 16);
+g.generateTexture('dot', 32, 32);   // drawn by the Canvas renderer into a new canvas texture
+g.destroy();
+this.add.image(100, 100, 'dot');
 ```
 
-### Canvas Transforms (Graphics)
+- `generateTexture(key, width, height)` defaults to the game size. It draws in the Graphics' local coordinates. If `key` already exists as a canvas texture it draws onto it without clearing.
+- It uses the Canvas renderer, so the new gradients, miter limits and joins are included, but `fillGradientStyle` / `lineGradientStyle` are not.
+- To bake Shapes, Sprites or a mix, draw them to a DynamicTexture instead: see [render-textures](../render-textures/SKILL.md).
 
-```js
-const gfx = this.add.graphics();
+## Shapes
 
-gfx.save();
-gfx.translateCanvas(100, 100);
-gfx.rotateCanvas(0.5);           // radians
-gfx.scaleCanvas(2, 2);
-gfx.fillStyle(0xff0000);
-gfx.fillRect(0, 0, 50, 50);     // draws at translated/rotated/scaled position
-gfx.restore();
-```
-
-### Generating Textures from Graphics
-
-```js
-const gfx = this.add.graphics();
-gfx.fillStyle(0xff0000);
-gfx.fillCircle(32, 32, 32);
-gfx.generateTexture('redCircle', 64, 64);
-gfx.destroy();
-
-// Now use as a regular texture
-this.add.image(400, 300, 'redCircle');
-```
-
-Note: `fillGradientStyle` will NOT appear in generated textures (Canvas API limitation).
-
-### Shape Objects — Fill and Stroke
-
-```js
-// Shapes set fill via constructor or setFillStyle
-const rect = this.add.rectangle(200, 150, 100, 80, 0xff0000, 1);
-
-// Change fill later
-rect.setFillStyle(0x00ff00, 0.8);
-
-// Add stroke (not set by default)
-rect.setStrokeStyle(3, 0xffffff, 1);  // (lineWidth, color, alpha)
-
-// Remove fill or stroke
-rect.setFillStyle();    // no args = isFilled becomes false
-rect.setStrokeStyle();  // no args = isStroked becomes false
-
-// Direct property access
-rect.fillColor = 0x0000ff;
-rect.fillAlpha = 0.5;
-rect.strokeColor = 0xffffff;
-rect.strokeAlpha = 1;
-rect.lineWidth = 2;
-rect.isFilled = true;
-rect.isStroked = true;
-rect.closePath = true;   // close stroke path (default true)
-```
-
----
-
-## All Shape Types
-
-| Factory Method | Class | Parameters (after x, y) | Fill | Stroke | Notes |
-|---|---|---|---|---|---|
-| `this.add.arc(x, y, radius, startAngle, endAngle, anticlockwise, fillColor, fillAlpha)` | Arc | radius=128, startAngle=0, endAngle=360 (degrees), anticlockwise=false | Yes | Yes | Angles in degrees. Full circle by default. |
-| `this.add.circle(x, y, radius, fillColor, fillAlpha)` | Arc | radius=128 | Yes | Yes | Alias for Arc with 0-360 angles. |
-| `this.add.curve(x, y, curve, fillColor, fillAlpha)` | Curve | Phaser.Curves.Curve object | Yes | Yes | Has `smoothness` property / `setSmoothness()`. |
-| `this.add.ellipse(x, y, width, height, fillColor, fillAlpha)` | Ellipse | width=128, height=128 | Yes | Yes | Equal w/h renders as circle. Has `smoothness`. |
-| `this.add.grid(x, y, width, height, cellWidth, cellHeight, fillColor, fillAlpha, outlineFillColor, outlineFillAlpha)` | Grid | width=128, height=128, cellWidth=32, cellHeight=32 | Yes | No | Has `altFillColor`/`altFillAlpha` for checkerboard. Outline via outlineFillColor. |
-| `this.add.isobox(x, y, size, height, fillTop, fillLeft, fillRight)` | IsoBox | size=48, height=32, fillTop=0xeeeeee, fillLeft=0x999999, fillRight=0xcccccc | Yes | No | Isometric box. `showTop`, `showLeft`, `showRight`, `projection`. |
-| `this.add.isotriangle(x, y, size, height, reversed, fillTop, fillLeft, fillRight)` | IsoTriangle | size=48, height=32, reversed=false | Yes | No | Isometric pyramid. `showTop`, `showLeft`, `showRight`, `projection`, `reversed`. |
-| `this.add.line(x, y, x1, y1, x2, y2, strokeColor, strokeAlpha)` | Line | x1=0, y1=0, x2=128, y2=0 | No | Yes | Stroke only. Constructor takes stroke color (not fill). |
-| `this.add.polygon(x, y, points, fillColor, fillAlpha)` | Polygon | points (various formats) | Yes | Yes | Points: array of Vec2, `[x,y,...]` pairs, or `[[x,y],...]`. |
-| `this.add.rectangle(x, y, width, height, fillColor, fillAlpha)` | Rectangle | width=128, height=128 | Yes | Yes | Change size via `width`/`height` properties. |
-| `this.add.star(x, y, points, innerRadius, outerRadius, fillColor, fillAlpha)` | Star | points=5, innerRadius=32, outerRadius=64 | Yes | Yes | 4 points = diamond. More points = spikier. |
-| `this.add.triangle(x, y, x1, y1, x2, y2, x3, y3, fillColor, fillAlpha)` | Triangle | x1=0,y1=128, x2=64,y2=0, x3=128,y3=128 | Yes | Yes | Always closed. Use Polygon for open shapes. |
-
----
-
-## API Quick Reference — Graphics Methods
-
-### Style Methods
-
-| Method | Signature | Notes |
+| Factory (after x, y) | Defaults | Notes |
 |---|---|---|
-| `fillStyle` | `(color, alpha=1)` | Set fill for subsequent fill calls |
-| `lineStyle` | `(lineWidth, color, alpha=1)` | Set stroke for subsequent stroke calls |
-| `fillGradientStyle` | `(tl, tr, bl, br, aTL=1, aTR, aBL, aBR)` | WebGL only. 4 corner colors. |
-| `lineGradientStyle` | `(lineWidth, tl, tr, bl, br, alpha=1)` | WebGL only. |
-| `setDefaultStyles` | `(options)` | Set via `{ lineStyle: {width,color,alpha}, fillStyle: {color,alpha} }` |
+| `rectangle(w, h, fill, alpha)` | 128x128 | `setRounded(radius=16)`; resize with `setSize(w, h)` |
+| `circle(radius, fill, alpha)` | radius 128 | An Arc from 0 to 360 |
+| `arc(radius, startAngle, endAngle, anticlockwise, fill, alpha)` | 0 to 360 | Angles in **degrees** |
+| `ellipse(w, h, fill, alpha)` | 128x128 | `setSmoothness`, `setSize` |
+| `line(x1, y1, x2, y2, strokeColor, strokeAlpha)` | 0,0 to 128,0 | Stroke only; `setTo(x1, y1, x2, y2)`; width from `setLineWidth` |
+| `polygon(points, fill, alpha)` | | Points: `[x,y,...]`, `[{x,y}]`, `[[x,y]]` or `'x y x y'`; `setTo(points)`, `smooth(n)` |
+| `triangle(x1, y1, x2, y2, x3, y3, fill, alpha)` | | `setTo(...)` |
+| `star(points, innerRadius, outerRadius, fill, alpha)` | 5, 32, 64 | `setPoints`, `setInnerRadius`, `setOuterRadius` |
+| `grid(w, h, cellW, cellH, fill, alpha, strokeColor, strokeAlpha)` | 128x128, 32x32 | `setAltFillStyle(color, alpha)`, `setCellPadding(n)` (default 0.5), `setStrokeOutside(bool, incomplete)` |
+| `curve(curve, fill, alpha)` | | A `Phaser.Curves` curve; `setSmoothness(n)` |
+| `isobox(size, height, fillTop, fillLeft, fillRight)` | 48, 32 | Fill only. `setFillStyle(top, left, right)`, `setFaces`, `setProjection` |
+| `isotriangle(size, height, reversed, fillTop, fillLeft, fillRight)` | 48, 32 | As IsoBox, plus `setReversed` |
 
-### Path Methods
+```js
+const r = this.add.rectangle(200, 150, 100, 80);   // no color given: isFilled is false, it is invisible
+r.setFillStyle(0xff0000, 0.8);                      // setFillStyle() with no args turns the fill off
+r.setStrokeStyle(3, 0xffffff);                      // isStroked defaults to false
+r.setSize(160, 80);                                 // not r.width = 160, which doesn't rebuild the shape
 
-| Method | Signature | Notes |
-|---|---|---|
-| `beginPath` | `()` | Start a new path |
-| `moveTo` | `(x, y)` | Move draw position |
-| `lineTo` | `(x, y)` | Line to position |
-| `arc` | `(x, y, radius, startAngle, endAngle, anticlockwise=false, overshoot=0)` | Angles in radians |
-| `closePath` | `()` | Close current path |
-| `fillPath` / `fill` | `()` | Fill the current path |
-| `strokePath` / `stroke` | `()` | Stroke the current path |
-| `slice` | `(x, y, radius, startAngle, endAngle, anticlockwise=false, overshoot=0)` | Pie slice. Auto begins/closes path. Angles in radians. |
+const arc = this.add.arc(500, 150, 60, 0, 270, false).setStrokeStyle(6, 0xffffff);
+arc.setClosePath(false);                            // stroke the curve only, without lines to the center
 
-### Shape Drawing Methods
+const line = this.add.line(0, 0, 100, 100, 300, 150, 0xffffff).setOrigin(0); // origin 0: points are world coords here
+line.setLineWidth(4);                               // not setStrokeStyle(4, ...): WebGL ignores that width
+```
 
-| Method | Signature |
-|---|---|
-| `fillRect` | `(x, y, width, height)` |
-| `strokeRect` | `(x, y, width, height)` |
-| `fillRoundedRect` | `(x, y, width, height, radius=20)` |
-| `strokeRoundedRect` | `(x, y, width, height, radius=20)` |
-| `fillCircle` | `(x, y, radius)` |
-| `strokeCircle` | `(x, y, radius)` |
-| `fillEllipse` | `(x, y, width, height, smoothness=32)` |
-| `strokeEllipse` | `(x, y, width, height, smoothness=32)` |
-| `fillTriangle` | `(x0, y0, x1, y1, x2, y2)` |
-| `strokeTriangle` | `(x0, y0, x1, y1, x2, y2)` |
-| `fillPoint` | `(x, y, size=1)` |
-| `lineBetween` | `(x1, y1, x2, y2)` |
-| `strokePoints` | `(points, closeShape=false, closePath=false, endIndex)` |
-| `fillPoints` | `(points, closeShape=false, closePath=false, endIndex)` |
+## Recipes
 
-### Geom Shape Methods
+```js
+// Health bar from two Shapes, fixed to the camera
+const back = this.add.rectangle(20, 20, 204, 20, 0x000000).setOrigin(0).setScrollFactor(0).setStrokeStyle(2, 0xffffff);
+const fill = this.add.rectangle(22, 22, 200, 16, 0x00ff00).setOrigin(0).setScrollFactor(0);
 
-| Method | Signature |
-|---|---|
-| `fillRectShape` | `(rect)` |
-| `strokeRectShape` | `(rect)` |
-| `fillCircleShape` | `(circle)` |
-| `strokeCircleShape` | `(circle)` |
-| `fillTriangleShape` | `(triangle)` |
-| `strokeTriangleShape` | `(triangle)` |
-| `strokeLineShape` | `(line)` |
-| `fillEllipseShape` | `(ellipse, smoothness=32)` |
-| `strokeEllipseShape` | `(ellipse, smoothness=32)` |
+const setHealth = (hp, max) =>
+{
+    fill.scaleX = Phaser.Math.Clamp(hp / max, 0, 1);
+    fill.setFillStyle(hp / max < 0.3 ? 0xff0000 : 0x00ff00);
+};
 
-### Transform and State Methods
+// UI panel: a rounded, outlined rectangle (use a NineSlice for a textured panel)
+const panel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 400, 240, 0x1d3557, 0.9)
+    .setRounded(16)
+    .setStrokeStyle(3, 0xffffff);
 
-| Method | Signature | Notes |
-|---|---|---|
-| `translateCanvas` | `(x, y)` | Translate subsequent draws |
-| `scaleCanvas` | `(x, y)` | Scale subsequent draws |
-| `rotateCanvas` | `(radians)` | Rotate subsequent draws |
-| `save` | `()` | Push state to stack |
-| `restore` | `()` | Pop state from stack |
-| `clear` | `()` | Clear command buffer, reset to default styles |
-| `generateTexture` | `(key, width, height)` | Bake to a Texture (Canvas API) |
-
-### Shape Base Class Methods
-
-| Method | Signature | Notes |
-|---|---|---|
-| `setFillStyle` | `(color?, alpha=1)` | No args = disable fill |
-| `setStrokeStyle` | `(lineWidth?, color?, alpha=1)` | No args = disable stroke |
-
----
+// Debug overlay: one Graphics, cleared and redrawn in update()
+const debug = this.add.graphics();
+debug.clear().lineStyle(1, 0x00ff00).strokeRectShape(panel.getBounds());
+```
 
 ## Gotchas
 
-1. **Graphics arc() uses radians; Shape arc factory uses degrees.** The Graphics `arc` method takes start/end angles in radians. The `this.add.arc()` factory takes them in degrees (0-360). Mixing these up is the most common bug.
-
-2. **Set style BEFORE drawing.** `fillStyle` and `lineStyle` must be called before the corresponding fill/stroke method. They are not retroactive.
-
-3. **Graphics has no Origin or GetBounds.** Unlike Shape objects, Graphics does not include the Origin or GetBounds components. Use `setPosition(x, y)` and `displayOriginX`/`displayOriginY` instead.
-
-4. **Shape isFilled/isStroked defaults.** Shapes created with a `fillColor` parameter have `isFilled = true`. But `isStroked` defaults to `false` — you must call `setStrokeStyle()` explicitly.
-
-5. **Line shape is stroke-only.** The Line shape does not support fill. Its constructor takes `strokeColor`/`strokeAlpha` (not fillColor).
-
-6. **IsoBox/IsoTriangle are fill-only.** These shapes cannot be stroked. Grid supports outline strokes via its constructor parameters (`outlineFillColor`, `outlineFillAlpha`).
-
-7. **generateTexture uses Canvas API.** Gradient fills (`fillGradientStyle`) will not appear in textures generated with `generateTexture`. Only Canvas-compatible features are captured.
-
-8. **Performance: Graphics is expensive.** Each frame the command buffer is replayed and geometry is rebuilt (WebGL decomposes to polygons). For static shapes, call `generateTexture` and use the resulting texture as a Sprite. Group Graphics objects together to minimize batch breaks.
-
-9. **pathDetailThreshold (v4 new).** Graphics has a `pathDetailThreshold` property (default -1, uses config `render.pathDetailThreshold`). Path segments below this pixel threshold are combined, improving WebGL performance on complex shapes. Evaluated in screen pixels, so detail emerges when zoomed in.
-
-10. **Rounded rect radius can be an object or number.** Pass `{ tl, tr, bl, br }` for per-corner control. Negative values create concave corners. Default is 20 when omitted.
-
-11. **Shape closePath property.** The `closePath` property on Shape objects (default `true`) controls whether the stroke path is automatically closed. Set to `false` for open stroked shapes.
-
-12. **Shape objects do NOT support tint methods.** Unlike Sprites and Images, Shape game objects do not have `setTint()` or `tint` properties. Use `setFillStyle(color, alpha)` and `setStrokeStyle(lineWidth, color, alpha)` instead.
-
-13. **Polygon getBounds() incorrect with negative points.** If any polygon points have negative coordinates, `getBounds()` returns wrong values. Use `Phaser.Geom.Polygon.GetAABB(polygon.geom)` instead and adjust the returned Rectangle position.
-
----
-
-## Shape-Specific Methods
-
-### Star
-
-```js
-const star = this.add.star(400, 300, 5, 32, 64, 0xffff00);
-
-star.setPoints(8);          // change number of points
-star.setInnerRadius(20);    // change inner radius
-star.setOuterRadius(80);    // change outer radius
-```
-
-### Line (Tapering)
-
-```js
-const line = this.add.line(400, 300, 0, 0, 200, 100, 0xffffff);
-
-// setLineWidth(startWidth, endWidth) — endWidth is WebGL only (tapering effect)
-line.setLineWidth(4, 1);   // tapers from 4px to 1px (Canvas uses startWidth only)
-```
-
-### Grid (Alternating Colors, Stroke, Padding)
-
-```js
-const grid = this.add.grid(400, 300, 320, 240, 32, 32, 0x222222);
-
-// Alternating cell color (checkerboard)
-grid.setAltFillStyle(0x444444, 1);  // no args = disable alternating cells
-
-// Grid uses setStrokeStyle for cell outlines (inherited from Shape)
-grid.setStrokeStyle(1, 0x666666, 1);
-
-// v4: control outside edge stroke
-grid.strokeOutside = true;             // stroke the outer border
-grid.strokeOutsideIncomplete = false;  // skip partial cells on right/bottom edges
-
-// Cell padding (default 0.5) — gutter between cells is 2x this value
-grid.cellPadding = 1;
-```
-
-### IsoBox / IsoTriangle
-
-```js
-const box = this.add.isobox(200, 200, 48, 32, 0xeeeeee, 0x999999, 0xcccccc);
-
-box.setFaces(true, true, false);  // showTop, showLeft, showRight
-box.setProjection(4);             // isometric projection value
-
-const tri = this.add.isotriangle(400, 200, 48, 32, false, 0xeeeeee, 0x999999, 0xcccccc);
-
-tri.setReversed(true);            // flip upside down
-tri.setFaces(true, true, true);
-tri.setProjection(4);
-```
-
----
-
-## Source File Map
-
-| File | Purpose |
-|---|---|
-| `src/gameobjects/graphics/Graphics.js` | Graphics class — all drawing methods |
-| `src/gameobjects/graphics/GraphicsFactory.js` | `this.add.graphics()` factory |
-| `src/gameobjects/graphics/Commands.js` | Internal command constants for the command buffer |
-| `src/gameobjects/graphics/GraphicsRender.js` | Render dispatch |
-| `src/gameobjects/shape/Shape.js` | Base Shape class (fill/stroke/path data, setFillStyle, setStrokeStyle) |
-| `src/gameobjects/shape/arc/Arc.js` | Arc shape (also used for circle) |
-| `src/gameobjects/shape/arc/ArcFactory.js` | `this.add.arc()` and `this.add.circle()` factories |
-| `src/gameobjects/shape/curve/Curve.js` | Curve shape |
-| `src/gameobjects/shape/curve/CurveFactory.js` | `this.add.curve()` factory |
-| `src/gameobjects/shape/ellipse/Ellipse.js` | Ellipse shape |
-| `src/gameobjects/shape/ellipse/EllipseFactory.js` | `this.add.ellipse()` factory |
-| `src/gameobjects/shape/grid/Grid.js` | Grid shape |
-| `src/gameobjects/shape/grid/GridFactory.js` | `this.add.grid()` factory |
-| `src/gameobjects/shape/isobox/IsoBox.js` | IsoBox shape |
-| `src/gameobjects/shape/isobox/IsoBoxFactory.js` | `this.add.isobox()` factory |
-| `src/gameobjects/shape/isotriangle/IsoTriangle.js` | IsoTriangle shape |
-| `src/gameobjects/shape/isotriangle/IsoTriangleFactory.js` | `this.add.isotriangle()` factory |
-| `src/gameobjects/shape/line/Line.js` | Line shape |
-| `src/gameobjects/shape/line/LineFactory.js` | `this.add.line()` factory |
-| `src/gameobjects/shape/polygon/Polygon.js` | Polygon shape |
-| `src/gameobjects/shape/polygon/PolygonFactory.js` | `this.add.polygon()` factory |
-| `src/gameobjects/shape/rectangle/Rectangle.js` | Rectangle shape |
-| `src/gameobjects/shape/rectangle/RectangleFactory.js` | `this.add.rectangle()` factory |
-| `src/gameobjects/shape/star/Star.js` | Star shape |
-| `src/gameobjects/shape/star/StarFactory.js` | `this.add.star()` factory |
-| `src/gameobjects/shape/triangle/Triangle.js` | Triangle shape |
-| `src/gameobjects/shape/triangle/TriangleFactory.js` | `this.add.triangle()` factory |
+1. **Radians vs degrees.** Graphics `arc` and `slice` take radians. The `this.add.arc()` Shape takes degrees.
+2. **Invisible by default.** A Shape made without a fill color, or a Graphics with no `fillStyle` / `lineStyle`, draws nothing.
+3. **Polygon points are relative to the Shape's top-left.** Give points starting near (0, 0). Points with negative values make `getBounds()` wrong; use `Phaser.Geom.Polygon.GetAABB(polygon.geom)`.
+4. **Line width on a Line Shape.** Use `setLineWidth(width)`, which both renderers read; `setLineWidth(start, end)` tapers in WebGL. `setStrokeStyle(width, color)` changes only the width Canvas uses, so in WebGL the line stays 1 pixel wide.
+5. **Graphics rotates around its own (0, 0).** Draw centered on (0, 0) and move the Graphics with `setPosition` to spin a shape in place.
+6. **Redraw cost.** A Graphics that is cleared and redrawn every frame rebuilds its command list. Fine for debug and a few dynamic shapes; for many static shapes draw once, or bake.
+7. **No tint on Shapes or Graphics.** Change colors with the style methods.
+8. **Arc `overshoot` forces triangles.** It was a workaround for seams in thick WebGL strokes and isn't needed with SDF.
+9. **Grid lines.** `setStrokeStyle` strokes the lines between cells. `setStrokeOutside(true)` adds the outer border.
+10. **Lighting and masks.** Both Graphics and Shapes support `setLighting(true)` ([lighting](../lighting/SKILL.md)) and can be Mask filter or Stencil sources ([masks-and-stencils](../masks-and-stencils/SKILL.md)).
