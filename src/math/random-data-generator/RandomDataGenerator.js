@@ -19,12 +19,16 @@ var Class = require('../../utils/Class');
  * If you create your own instance of this class you should provide a seed for it.
  * If no seed is given it will use a 'random' one based on Date.now.
  *
+ * The seed can be an array of seeds, such as `[ 'level1' ]`, or a single seed,
+ * such as `'level1'` or `42`. A string which starts with `!rnd` is a state,
+ * as returned by the `state` method, and restores the generator to that state.
+ *
  * @class RandomDataGenerator
  * @memberof Phaser.Math
  * @constructor
  * @since 3.0.0
  *
- * @param {(string|string[])} [seeds] - The seeds to use for the random number generator.
+ * @param {(string|number|string[])} [seeds] - The seeds to use for the random number generator.
  */
 var RandomDataGenerator = new Class({
 
@@ -98,10 +102,7 @@ var RandomDataGenerator = new Class({
          */
         this.signs = [ -1, 1 ];
 
-        if (seeds)
-        {
-            this.init(seeds);
-        }
+        this.init(seeds);
     },
 
     /**
@@ -163,16 +164,25 @@ var RandomDataGenerator = new Class({
     /**
      * Initialize the state of the random data generator.
      *
+     * The seeds can be an array of seeds, which is given to `sow`, or a single
+     * seed, such as a string or a number, which is sown as an array of one seed.
+     * A string which starts with `!rnd` is a state, as returned by the `state`
+     * method, and restores the generator to that state.
+     *
      * @method Phaser.Math.RandomDataGenerator#init
      * @since 3.0.0
      *
-     * @param {(string|string[])} seeds - The seeds to initialize the random data generator with.
+     * @param {(string|number|string[])} seeds - The seeds to initialize the random data generator with.
      */
     init: function (seeds)
     {
-        if (typeof seeds === 'string')
+        if (typeof seeds === 'string' && seeds.indexOf('!rnd') === 0)
         {
             this.state(seeds);
+        }
+        else if (seeds !== undefined && seeds !== null && !Array.isArray(seeds))
+        {
+            this.sow([ seeds ]);
         }
         else
         {

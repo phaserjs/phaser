@@ -135,7 +135,7 @@ rnd.state(saved);          // later: carry on the same sequence
 rnd.sow([ 'new-seed' ]);   // restart from a new seed
 ```
 
-- **Seeds go in an array of strings.** A plain string is read as a saved state, and since it doesn't start with `!rnd` it is ignored, so every string seed gives the same poor sequence. The same applies to the `seed` game config: `seed: [ 'abc' ]`.
+- **A seed is an array, or a single string or number**, in the constructor and the `seed` game config. `'level-3'` is the same as `[ 'level-3' ]`. Before 4.3 a single seed was ignored, and every one gave the same sequence, so use an array for code which must run on 4.2.
 - Only a RandomDataGenerator is seeded. `Math.Between`, `FloatBetween`, `Angle.Random`, `RandomXY`, every Geom `getRandomPoint` and `Random`, and `Utils.Array.GetRandom` and `Shuffle` use `Math.random`.
 
 ### Hash noise (v4)

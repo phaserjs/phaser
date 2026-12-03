@@ -25,6 +25,42 @@ describe('RandomDataGenerator', function ()
             expect(gen.state()).toBe(state);
         });
 
+        it('should sow a single string seed as an array of one seed', function ()
+        {
+            var gen1 = new RandomDataGenerator('level1');
+            var gen2 = new RandomDataGenerator([ 'level1' ]);
+
+            expect(gen1.state()).toBe(gen2.state());
+            expect(gen1.frac()).toBe(gen2.frac());
+        });
+
+        it('should give different string seeds different sequences', function ()
+        {
+            var gen1 = new RandomDataGenerator('level1');
+            var gen2 = new RandomDataGenerator('level2');
+
+            expect(gen1.state()).not.toBe(gen2.state());
+            expect(gen1.frac()).not.toBe(gen2.frac());
+        });
+
+        it('should sow a number seed as an array of one seed', function ()
+        {
+            var gen1 = new RandomDataGenerator(42);
+            var gen2 = new RandomDataGenerator([ '42' ]);
+            var gen3 = new RandomDataGenerator(43);
+
+            expect(gen1.state()).toBe(gen2.state());
+            expect(gen1.state()).not.toBe(gen3.state());
+        });
+
+        it('should sow a seed of zero', function ()
+        {
+            var gen1 = new RandomDataGenerator(0);
+            var gen2 = new RandomDataGenerator([ '0' ]);
+
+            expect(gen1.state()).toBe(gen2.state());
+        });
+
         it('should create an instance with no arguments', function ()
         {
             var gen = new RandomDataGenerator();
@@ -110,6 +146,25 @@ describe('RandomDataGenerator', function ()
             gen.init(savedState);
 
             expect(gen.state()).toBe(savedState);
+        });
+
+        it('should sow a string which is not a state as a seed', function ()
+        {
+            var gen1 = new RandomDataGenerator();
+            var gen2 = new RandomDataGenerator();
+
+            gen1.init('my-seed');
+            gen2.sow([ 'my-seed' ]);
+
+            expect(gen1.state()).toBe(gen2.state());
+        });
+
+        it('should reset to the default seed when given null', function ()
+        {
+            var gen1 = new RandomDataGenerator(null);
+            var gen2 = new RandomDataGenerator([]);
+
+            expect(gen1.state()).toBe(gen2.state());
         });
     });
 

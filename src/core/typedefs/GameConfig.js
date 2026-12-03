@@ -13,7 +13,7 @@
  * @property {boolean}[customEnvironment=false] - Is Phaser running under a custom (non-native web) environment? If so, set this to `true` to skip internal Feature detection. If `true` the `renderType` cannot be left as `AUTO`.
  * @property {CanvasRenderingContext2D} [context] - Provide your own Canvas Context for Phaser to use, instead of creating one.
  * @property {(Phaser.Types.Scenes.SceneType|Phaser.Types.Scenes.SceneType[])} [scene=null] - A scene or scenes to add to the game. If several are given, the first is started; the remainder are started only if they have `{ active: true }`. See the `sceneConfig` argument in `Phaser.Scenes.SceneManager#add`.
- * @property {string[]} [seed] - Seed for the random number generator.
+ * @property {(string|number|string[])} [seed] - Seed for the random number generator, `Phaser.Math.RND`. An array of seeds, such as `[ 'level1' ]`, or a single seed, such as `'level1'` or `42`.
  * @property {string} [title=''] - The title of the game. Shown in the browser console.
  * @property {string} [url='https://phaser.io'] - The URL of the game. Shown in the browser console.
  * @property {string} [version=''] - The version of the game. Shown in the browser console.
