@@ -185,9 +185,9 @@ roar.play();
 
 - Move the listener with the player in `update`: `this.sound.setListenerPosition(player.x, player.y)`. With no arguments it uses the centre of the game.
 - With `follow`, the config `x` and `y` are ignored, and a Game Object's `z` replaces the config `z`.
-- `sound.x` and `sound.y` move a sound without `follow`.
+- `sound.x` and `sound.y` move a sound which has a `source` without `follow`.
 - `distanceModel` (`'inverse'`, `'linear'`, `'exponential'`), `rolloffFactor`, `maxDistance`, `panningModel` and the cone settings are in `src/sound/typedefs/SpatialSoundConfig.js`.
-- Every Web Audio sound goes through a `PannerNode`, and one without a `source` sits at (0, 0). So moving the listener away from (0, 0) also quietens sounds without a `source` (an engine issue). If you move the listener, give every sound a `source`.
+- Only a sound with a `source` goes through the `PannerNode` (`sound.isSpatial`), so music and other sounds aren't affected by the listener. Before 4.3 every sound did, so moving the listener away from (0, 0) silenced the sounds without a `source`.
 
 ## Events
 

@@ -112,11 +112,29 @@ var WebAudioSound = new Class({
         /**
          * The Stereo Spatial Panner node.
          *
+         * Only a sound played with a spatial `source` in its config goes through this node.
+         * See the `isSpatial` property.
+         *
          * @name Phaser.Sound.WebAudioSound#spatialNode
          * @type {?PannerNode}
          * @since 3.60.0
          */
         this.spatialNode = null;
+
+        /**
+         * Is this sound going through the Spatial Panner node, `spatialNode`?
+         *
+         * It is when the sound is played with a spatial `source` in its config. Any other
+         * sound skips the Spatial Panner node, so that it doesn't get quieter, or pan to
+         * one side, as the listener moves away from it.
+         *
+         * @name Phaser.Sound.WebAudioSound#isSpatial
+         * @type {boolean}
+         * @readonly
+         * @default false
+         * @since 4.3.0
+         */
+        this.isSpatial = false;
 
         /**
          * If the Spatial Panner node has been set to track a vector or
@@ -208,36 +226,25 @@ var WebAudioSound = new Class({
 
         this.muteNode.connect(this.volumeNode);
 
-        if (manager.context.createPanner)
-        {
-            this.spatialNode = manager.context.createPanner();
-
-            this.volumeNode.connect(this.spatialNode);
-        }
-
         if (manager.context.createStereoPanner)
         {
             this.pannerNode = manager.context.createStereoPanner();
 
-            if (manager.context.createPanner)
-            {
-                this.spatialNode.connect(this.pannerNode);
-            }
-            else
-            {
-                this.volumeNode.connect(this.pannerNode);
-            }
-
             this.pannerNode.connect(manager.destination);
         }
-        else if (manager.context.createPanner)
+
+        var output = (this.pannerNode) ? this.pannerNode : manager.destination;
+
+        //  The Spatial Panner node is connected to the output, but the volume node is only
+        //  connected to it when the sound has a spatial source. See `setSpatialConnection`.
+        if (manager.context.createPanner)
         {
-            this.spatialNode.connect(manager.destination);
+            this.spatialNode = manager.context.createPanner();
+
+            this.spatialNode.connect(output);
         }
-        else
-        {
-            this.volumeNode.connect(manager.destination);
-        }
+
+        this.volumeNode.connect(output);
 
         this.duration = this.audioBuffer.duration;
 
@@ -505,7 +512,13 @@ var WebAudioSound = new Class({
             rate: 1
         });
 
-        var source = this.currentConfig.source;
+        //  A marker's config doesn't have the spatial source of the sound, so use the sound's
+        var source = this.currentConfig.source || this.config.source;
+
+        if (this.spatialNode)
+        {
+            this.setSpatialConnection(!!source);
+        }
 
         if (source && this.manager.context.createPanner)
         {
@@ -532,8 +545,51 @@ var WebAudioSound = new Class({
                 node.positionZ.value = GetFastValue(source, 'z', 0);
             }
         }
+        else
+        {
+            this.spatialSource = null;
+        }
 
         BaseSound.prototype.applyConfig.call(this);
+    },
+
+    /**
+     * Connects this sound to the Spatial Panner node, `spatialNode`, or connects it
+     * straight to the output, skipping it. This is called by `applyConfig`, which
+     * connects a sound to the Spatial Panner node only when its config has a spatial `source`.
+     *
+     * The Spatial Panner node places the sound in relation to the listener, as set with
+     * `WebAudioSoundManager.setListenerPosition`, so a sound without a spatial source of
+     * its own skips it. Otherwise it would get quieter, and pan to one side, as the
+     * listener moves away from it.
+     *
+     * @method Phaser.Sound.WebAudioSound#setSpatialConnection
+     * @private
+     * @since 4.3.0
+     *
+     * @param {boolean} spatial - `true` to connect this sound to the Spatial Panner node, or `false` to skip it.
+     */
+    setSpatialConnection: function (spatial)
+    {
+        if (spatial === this.isSpatial || !this.spatialNode)
+        {
+            return;
+        }
+
+        var volumeNode = this.volumeNode;
+
+        volumeNode.disconnect();
+
+        if (spatial)
+        {
+            volumeNode.connect(this.spatialNode);
+        }
+        else
+        {
+            volumeNode.connect((this.pannerNode) ? this.pannerNode : this.manager.destination);
+        }
+
+        this.isSpatial = spatial;
     },
 
     /**

@@ -567,6 +567,77 @@ describe('WebAudioSound', function ()
             expect(sound.rateUpdates[0].time).toBe(0);
             expect(sound.rateUpdates[0].rate).toBe(1);
         });
+
+        it('should not connect a sound without a spatial source to the spatial panner', function ()
+        {
+            expect(sound.isSpatial).toBe(false);
+            expect(sound.volumeNode.connect).toHaveBeenCalledWith(sound.pannerNode);
+            expect(sound.volumeNode.connect).not.toHaveBeenCalledWith(sound.spatialNode);
+            expect(sound.spatialNode.connect).toHaveBeenCalledWith(sound.pannerNode);
+
+            sound.applyConfig();
+
+            expect(sound.isSpatial).toBe(false);
+            expect(sound.volumeNode.disconnect).not.toHaveBeenCalled();
+        });
+
+        it('should connect the volume node to the destination when there is no stereo panner', function ()
+        {
+            manager.context.createStereoPanner = undefined;
+
+            var plain = new WebAudioSound(manager, 'test-sound');
+
+            expect(plain.pannerNode).toBeNull();
+            expect(plain.volumeNode.connect).toHaveBeenCalledWith(manager.destination);
+            expect(plain.spatialNode.connect).toHaveBeenCalledWith(manager.destination);
+        });
+
+        it('should connect a sound with a spatial source to the spatial panner', function ()
+        {
+            var spatial = new WebAudioSound(manager, 'test-sound', { source: { x: 100, y: 50 } });
+
+            spatial.applyConfig();
+
+            expect(spatial.isSpatial).toBe(true);
+            expect(spatial.volumeNode.disconnect).toHaveBeenCalledTimes(1);
+            expect(spatial.volumeNode.connect).toHaveBeenLastCalledWith(spatial.spatialNode);
+            expect(spatial.spatialNode.positionX.value).toBe(100);
+            expect(spatial.spatialNode.positionY.value).toBe(50);
+
+            spatial.applyConfig();
+
+            expect(spatial.volumeNode.disconnect).toHaveBeenCalledTimes(1);
+        });
+
+        it('should skip the spatial panner again when played without a spatial source', function ()
+        {
+            var follow = { x: 10, y: 20 };
+
+            sound.currentConfig = Object.assign({}, sound.config, { source: { follow: follow } });
+            sound.applyConfig();
+
+            expect(sound.isSpatial).toBe(true);
+            expect(sound.spatialSource).toBe(follow);
+
+            sound.currentConfig = sound.config;
+            sound.applyConfig();
+
+            expect(sound.isSpatial).toBe(false);
+            expect(sound.volumeNode.connect).toHaveBeenLastCalledWith(sound.pannerNode);
+            expect(sound.spatialSource).toBeNull();
+        });
+
+        it('should keep a marker of a spatial sound spatial', function ()
+        {
+            var spatial = new WebAudioSound(manager, 'test-sound', { source: { x: 100 } });
+
+            spatial.addMarker({ name: 'part', start: 0, duration: 1 });
+            spatial.currentConfig = spatial.markers.part.config;
+            spatial.applyConfig();
+
+            expect(spatial.isSpatial).toBe(true);
+            expect(spatial.spatialNode.positionX.value).toBe(100);
+        });
     });
 
     // -----------------------------------------------------------------------
