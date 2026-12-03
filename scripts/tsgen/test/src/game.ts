@@ -138,9 +138,13 @@ class BootScene extends Phaser.Scene {
         graphics.fillPath();
         graphics.clear();
 
+        // Graphics and Shapes have the Clean Alpha component
+        let isClean: boolean = graphics.setCleanAlpha(true).cleanAlpha;
+
         // Shapes
         let rect = this.add.rectangle(100, 100, 200, 150, 0xff0000);
-        rect.setStrokeStyle(2, 0x00ff00);
+        rect.setStrokeStyle(2, 0x00ff00).setCleanAlpha();
+        rect.cleanAlpha = false;
 
         let circle = this.add.circle(300, 300, 50, 0x0000ff);
         circle.setStrokeStyle(1, 0xffffff);

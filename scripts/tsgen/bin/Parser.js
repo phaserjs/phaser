@@ -91,6 +91,7 @@ class Parser {
                 case 'Phaser.GameObjects.Components.AlphaSingle':
                 case 'Phaser.GameObjects.Components.Animation':
                 case 'Phaser.GameObjects.Components.BlendMode':
+                case 'Phaser.GameObjects.Components.CleanAlpha':
                 case 'Phaser.GameObjects.Components.ComputedSize':
                 case 'Phaser.GameObjects.Components.Crop':
                 case 'Phaser.GameObjects.Components.Depth':
