@@ -128,7 +128,7 @@ this.anims.removeMix('idle', 'walk');
 ```
 
 - The next chained animation starts when the current one completes or is stopped. A `repeat: -1` animation never completes: end it with `stop()` or `stopAfterRepeat()`.
-- `play()` on a playing Sprite calls `stop()` first. That fires `animationstop`, and starts the next chained animation, which the new `play` then replaces. Clear the chain before switching.
+- `play()` on a playing Sprite fires `animationstop` for the old animation. The chain stays queued, and plays after the new animation. Before 4.3, the next chained animation started and was replaced at once, so it was lost.
 - Only `play()` applies a mix. `playAfterDelay`, `playAfterRepeat` and chains don't.
 
 ## Events

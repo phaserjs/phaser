@@ -579,7 +579,16 @@ var AnimationState = new Class({
     {
         if (this.isPlaying)
         {
-            this.stop();
+            //  Stop the current animation, but don't play the next animation in the chain,
+            //  as `stop` would. It stays in the chain, to play after the new animation.
+            this._pendingStop = 0;
+            this.isPlaying = false;
+            this.delayCounter = 0;
+
+            if (this.currentAnim)
+            {
+                this.handleStop();
+            }
         }
 
         var manager = this.animationManager;
@@ -847,6 +856,9 @@ var AnimationState = new Class({
      *
      * Also, see the documentation in the Animation Manager for further details on creating animations.
      *
+     * If another animation is playing, it is stopped, and the `ANIMATION_STOP` event is emitted.
+     * Any animations queued with `chain` stay in the chain, and play after this one.
+     *
      * @method Phaser.Animations.AnimationState#play
      * @fires Phaser.Animations.Events#ANIMATION_START
      * @since 3.0.0
@@ -941,6 +953,9 @@ var AnimationState = new Class({
      * See the documentation for the `PlayAnimationConfig` config object for more details about this.
      *
      * Also, see the documentation in the Animation Manager for further details on creating animations.
+     *
+     * If another animation is playing, it is stopped, and the `ANIMATION_STOP` event is emitted.
+     * Any animations queued with `chain` stay in the chain, and play after this one.
      *
      * @method Phaser.Animations.AnimationState#playReverse
      * @fires Phaser.Animations.Events#ANIMATION_START

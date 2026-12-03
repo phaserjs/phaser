@@ -1046,20 +1046,44 @@ describe('AnimationState', function ()
             expect(state.currentFrame).toBe(anim.frames[anim.frames.length - 1]);
         });
 
-        it('should stop a playing animation before loading a new one', function ()
+        it('should stop a playing animation, and emit ANIMATION_STOP, before loading a new one', function ()
         {
             var state = createAnimationState();
-            var anim = createMockAnimation('walk', 3);
+            var walk = createMockAnimation('walk', 3);
+            var run = createMockAnimation('run', 3);
+            var events = [];
+
+            state.anims = new CustomMap();
+            state.anims.set('run', run);
+            attachMockAnimation(state, walk);
+            state.isPlaying = true;
+            state.parent.emit = function (event, anim) { events.push(event + ':' + anim.key); };
+
+            state.load('run');
+
+            expect(events).toEqual([ 'animationstop:walk' ]);
+            expect(state.isPlaying).toBe(false);
+            expect(state.currentAnim).toBe(run);
+        });
+
+        it('should not play the next animation in the chain when it stops a playing animation', function ()
+        {
+            var state = createAnimationState();
+            var walk = createMockAnimation('walk', 3);
+            var run = createMockAnimation('run', 3);
             var stopCalled = false;
 
             state.anims = new CustomMap();
-            state.anims.set('walk', anim);
+            state.anims.set('run', run);
+            attachMockAnimation(state, walk);
             state.isPlaying = true;
-            state.stop = function () { stopCalled = true; state.isPlaying = false; return state.parent; };
+            state.nextAnim = 'idle';
+            state.stop = function () { stopCalled = true; return state.parent; };
 
-            state.load('walk');
+            state.load('run');
 
-            expect(stopCalled).toBe(true);
+            expect(stopCalled).toBe(false);
+            expect(state.nextAnim).toBe('idle');
         });
 
         it('should apply delay, repeat, yoyo from the animation config', function ()
@@ -1226,6 +1250,78 @@ describe('AnimationState', function ()
             state.play('run', true);
 
             expect(state.currentAnim).toBe(anim);
+        });
+
+        it('should keep the chain when playing over a running animation', function ()
+        {
+            var state = createAnimationState();
+            var walk = createMockAnimation('walk', 3);
+            var run = createMockAnimation('run', 3);
+            var idle = createMockAnimation('idle', 3);
+            var events = [];
+
+            state.anims = new CustomMap();
+            state.anims.set('walk', walk);
+            state.anims.set('run', run);
+            state.anims.set('idle', idle);
+            state.setCurrentFrame = function () { return state.parent; };
+            state.parent.emit = function (event, anim) { events.push(event + ':' + anim.key); };
+
+            state.play('walk');
+            state.chain('idle');
+
+            events.length = 0;
+
+            state.play('run');
+
+            expect(events).toEqual([ 'animationstop:walk', 'animationstart:run' ]);
+            expect(state.currentAnim).toBe(run);
+            expect(state.nextAnim).toBe('idle');
+        });
+
+        it('should play the chain after the animation played over a running one completes', function ()
+        {
+            var state = createAnimationState();
+            var walk = createMockAnimation('walk', 3);
+            var run = createMockAnimation('run', 3);
+            var idle = createMockAnimation('idle', 3);
+
+            state.anims = new CustomMap();
+            state.anims.set('walk', walk);
+            state.anims.set('run', run);
+            state.anims.set('idle', idle);
+            state.setCurrentFrame = function () { return state.parent; };
+
+            state.play('walk');
+            state.chain('idle');
+            state.play('run');
+            state.complete();
+
+            expect(state.currentAnim).toBe(idle);
+            expect(state.isPlaying).toBe(true);
+            expect(state.nextAnim).toBeNull();
+        });
+
+        it('should not add the delay of a chained animation to the animation played over a running one', function ()
+        {
+            var state = createAnimationState();
+            var walk = createMockAnimation('walk', 3);
+            var run = createMockAnimation('run', 3);
+            var idle = createMockAnimation('idle', 3);
+
+            idle.delay = 500;
+
+            state.anims = new CustomMap();
+            state.anims.set('walk', walk);
+            state.anims.set('run', run);
+            state.anims.set('idle', idle);
+            state.setCurrentFrame = function () { return state.parent; };
+
+            state.play('walk');
+            state.chain('idle');
+            state.play('run');
+
+            expect(state.delayCounter).toBe(0);
         });
 
         it('should call playAfterDelay when mix time is > 0', function ()
