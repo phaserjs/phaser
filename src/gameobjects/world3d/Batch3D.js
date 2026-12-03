@@ -103,6 +103,15 @@ var Batch3D = new Class({
         this.doubleSided = mesh.doubleSided;
 
         /**
+         * Do the meshes in this batch cast shadows?
+         *
+         * @name Phaser.GameObjects.Batch3D#castShadow
+         * @type {boolean}
+         * @since 4.3.0
+         */
+        this.castShadow = mesh.castShadow;
+
+        /**
          * The blend mode of the meshes in this batch.
          *
          * @name Phaser.GameObjects.Batch3D#blendMode

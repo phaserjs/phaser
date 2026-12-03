@@ -463,8 +463,171 @@ describe('Phaser.GameObjects.World3D', function ()
         });
     });
 
+    describe('setSky', function ()
+    {
+        it('should have no sky to begin with', function ()
+        {
+            expect(world.sky).toBeNull();
+        });
+
+        it('should make a sky which is an unlit mesh, and not one of the meshes of the world', function ()
+        {
+            expect(world.setSky('__WHITE')).toBe(world);
+
+            expect(world.sky).toBeInstanceOf(helper.Phaser.GameObjects.Mesh3D);
+            expect(world.sky.lighting).toBe(false);
+            expect(world.sky.texture.key).toBe('__WHITE');
+            expect(world.meshes.length).toBe(0);
+        });
+
+        it('should keep the same sky when its texture is changed', function ()
+        {
+            world.setSky('__WHITE');
+
+            var sky = world.sky;
+
+            sky.rotationY = 2;
+
+            world.setSky('__DEFAULT');
+
+            expect(world.sky).toBe(sky);
+            expect(sky.texture.key).toBe('__DEFAULT');
+            expect(sky.rotationY).toBe(2);
+        });
+
+        it('should not be met by a ray', function ()
+        {
+            world.setSky('__WHITE');
+
+            var ray = { origin: new helper.Phaser.Math.Vector3(0, 0, 0), direction: new helper.Phaser.Math.Vector3(0, 0, -1) };
+
+            expect(world.raycast(ray)).toBeNull();
+        });
+
+        it('should be removed by clearSky', function ()
+        {
+            world.setSky('__WHITE');
+
+            var sky = world.sky;
+
+            expect(world.clearSky()).toBe(world);
+
+            expect(world.sky).toBeNull();
+            expect(sky.world).toBeNull();
+        });
+
+        it('should be removed when the sky is destroyed, or removed from the world', function ()
+        {
+            world.setSky('__WHITE');
+            world.sky.destroy();
+
+            expect(world.sky).toBeNull();
+
+            world.setSky('__WHITE');
+            world.remove(world.sky);
+
+            expect(world.sky).toBeNull();
+        });
+
+        it('should keep the sky when the meshes are removed', function ()
+        {
+            world.setSky('__WHITE');
+            world.addBox(0, 0, 0);
+            world.removeAll();
+
+            expect(world.sky).not.toBeNull();
+        });
+
+        it('should not throw when there is no sky to clear', function ()
+        {
+            expect(function () { world.clearSky(); }).not.toThrow();
+        });
+    });
+
+    describe('setEnvironment', function ()
+    {
+        it('should have no environment to begin with', function ()
+        {
+            expect(world.environment).toBeNull();
+        });
+
+        it('should take the frame of a texture', function ()
+        {
+            expect(world.setEnvironment('__WHITE')).toBe(world);
+
+            expect(world.environment).toBe(scene.textures.getFrame('__WHITE'));
+        });
+
+        it('should take a Texture', function ()
+        {
+            world.setEnvironment(scene.textures.get('__DEFAULT'));
+
+            expect(world.environment).toBe(scene.textures.getFrame('__DEFAULT'));
+        });
+
+        it('should go back to none with no arguments', function ()
+        {
+            world.setEnvironment('__WHITE');
+            world.setEnvironment();
+
+            expect(world.environment).toBeNull();
+        });
+    });
+
+    describe('setShadows', function ()
+    {
+        it('should have shadows turned off to begin with', function ()
+        {
+            expect(world.shadowSize).toBe(0);
+            expect(world.shadowStrength).toBe(1);
+            expect(world.shadowBias).toBe(1);
+            expect(world.shadowTarget).toBeNull();
+            expect(world.shadowContext).toBeNull();
+        });
+
+        it('should cover 32 units, at full strength, by default', function ()
+        {
+            expect(world.setShadows()).toBe(world);
+
+            expect(world.shadowSize).toBe(32);
+            expect(world.shadowStrength).toBe(1);
+        });
+
+        it('should take a size and a strength', function ()
+        {
+            world.setShadows(64, 512, 0.5);
+
+            expect(world.shadowSize).toBe(64);
+            expect(world.shadowStrength).toBe(0.5);
+        });
+
+        it('should be turned off by clearShadows', function ()
+        {
+            world.setShadows(64, 512, 0.5);
+
+            expect(world.clearShadows()).toBe(world);
+
+            expect(world.shadowSize).toBe(0);
+            expect(world.shadowContext).toBeNull();
+        });
+    });
+
     describe('destroy', function ()
     {
+        it('should destroy its sky, and turn off its shadows', function ()
+        {
+            world.setSky('__WHITE');
+            world.setShadows();
+
+            var sky = world.sky;
+
+            world.destroy();
+
+            expect(sky.world).toBeNull();
+            expect(world.sky).toBeNull();
+            expect(world.shadowSize).toBe(0);
+        });
+
         it('should destroy its meshes', function ()
         {
             var box = world.addBox(0, 0, 0);

@@ -171,6 +171,32 @@ var Mesh3D = new Class({
         this.transparent = false;
 
         /**
+         * How much this mesh reflects, from 0, for not at all, to 1, for a mirror.
+         *
+         * Set it with `setReflection`.
+         *
+         * @name Phaser.GameObjects.Mesh3D#reflection
+         * @type {number}
+         * @readonly
+         * @default 0
+         * @since 4.3.0
+         */
+        this.reflection = 0;
+
+        /**
+         * Does this mesh cast a shadow, when its world has shadows? A transparent mesh never does.
+         *
+         * Set it with `setCastShadow`.
+         *
+         * @name Phaser.GameObjects.Mesh3D#castShadow
+         * @type {boolean}
+         * @readonly
+         * @default true
+         * @since 4.3.0
+         */
+        this.castShadow = true;
+
+        /**
          * The blend mode of this mesh.
          *
          * Set it with `setBlendMode`.
@@ -773,6 +799,60 @@ var Mesh3D = new Class({
     },
 
     /**
+     * Sets how much this mesh reflects.
+     *
+     * A mesh which reflects shows the environment of its world in its surface:
+     * the sky, or the texture given to `World3D.setEnvironment`. The reflection
+     * takes the color of the mesh, as it does on metal, so a white mesh at 1 is
+     * chrome, and a yellow one is gold. A little, such as 0.2, suits a polished
+     * floor. It also catches a highlight from each light, even with no
+     * environment to reflect.
+     *
+     * @method Phaser.GameObjects.Mesh3D#setReflection
+     * @since 4.3.0
+     *
+     * @param {number} [value=1] - How much this mesh reflects, from 0 to 1.
+     *
+     * @return {this} This mesh.
+     */
+    setReflection: function (value)
+    {
+        if (value === undefined) { value = 1; }
+
+        this.reflection = value;
+
+        this.setDirty();
+
+        return this;
+    },
+
+    /**
+     * Sets if this mesh casts a shadow.
+     *
+     * Shadows are cast by the directional light of the world, once they are
+     * turned on with `World3D.setShadows`. A mesh casts one by default, and a
+     * billboard doesn't. A mesh drawn in the transparent pass never does.
+     * Every mesh which is lit receives them.
+     *
+     * @method Phaser.GameObjects.Mesh3D#setCastShadow
+     * @since 4.3.0
+     *
+     * @param {boolean} [value=true] - Does this mesh cast a shadow?
+     *
+     * @return {this} This mesh.
+     */
+    setCastShadow: function (value)
+    {
+        if (value === undefined) { value = true; }
+
+        this.castShadow = value;
+
+        this.setDirty(true);
+
+        return this;
+    },
+
+    /**
      * Sets the blend mode of this mesh.
      *
      * A mesh with a blend mode other than `NORMAL` is drawn in the transparent
@@ -929,7 +1009,10 @@ var Mesh3D = new Class({
             this._u === 0 && this._uw === 1 && (this._v === 0 || this._v === 1) && Math.abs(this._vh) === 1
         );
 
-        u32[offset + 21] = ((this.lighting) ? 0 : 0xff) | ((tiles) ? 0xff00 : 0) | ((wraps) ? 0xff0000 : 0);
+        //  The fourth is how much the mesh reflects.
+        var reflection = Math.max(0, Math.min(255, Math.round(this.reflection * 255)));
+
+        u32[offset + 21] = (((this.lighting) ? 0 : 0xff) | ((tiles) ? 0xff00 : 0) | ((wraps) ? 0xff0000 : 0) | (reflection << 24)) >>> 0;
     },
 
     /**

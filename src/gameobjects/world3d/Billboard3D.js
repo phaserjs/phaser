@@ -60,6 +60,9 @@ var Billboard3D = new Class({
 
         this.type = 'Billboard3D';
 
+        //  A billboard turns with the camera, and so would its shadow, so it casts none unless asked to.
+        this.castShadow = false;
+
         /**
          * The Scene of the World3D this billboard belongs to.
          *

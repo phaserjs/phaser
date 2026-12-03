@@ -54,8 +54,8 @@ var SetColor = function (out, offset, color, scale)
  *
  * It is made for games in the style of the first 3D consoles and of early first
  * person shooters: a modest number of simple, textured shapes, drawn very
- * quickly. It is not a general 3D engine. It has no model loader, no shadows,
- * no skeletal animation and no physics.
+ * quickly. It is not a general 3D engine. It has no model loader, no
+ * skeletal animation and no physics.
  *
  * ```js
  * const world = this.add.world3D(400, 300, 800, 600);
@@ -89,6 +89,10 @@ var SetColor = function (out, offset, color, scale)
  * below 0.5 are left out, which suits sprites. Meshes which are transparent
  * (see `Mesh3D.setTransparent`) are drawn afterwards, sorted from the furthest
  * to the nearest.
+ *
+ * A world can have a sky (see `setSky`), meshes which reflect it (see
+ * `Mesh3D.setReflection`), and shadows cast by its directional light (see
+ * `setShadows`). A world which uses none of them pays nothing for them.
  *
  * A World3D can only be used with the WebGL Renderer.
  *
@@ -347,6 +351,103 @@ var World3D = new Class({
         this.backgroundAlpha = 0;
 
         /**
+         * The sky of this world, or `null` if it has none. See `setSky`.
+         *
+         * It is a sphere around the camera, with the texture of the sky on the
+         * inside. You can scroll its texture, repeat it, tint it, turn it with
+         * `rotationY`, and hide it. The world sets its position and its size.
+         *
+         * @name Phaser.GameObjects.World3D#sky
+         * @type {?Phaser.GameObjects.Mesh3D}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.sky = null;
+
+        /**
+         * The batch the sky is drawn with.
+         *
+         * @name Phaser.GameObjects.World3D#skyBatch
+         * @type {?Phaser.GameObjects.Batch3D}
+         * @private
+         * @since 4.3.0
+         */
+        this.skyBatch = null;
+
+        /**
+         * The frame of the texture which meshes that reflect show in their
+         * surface, or `null`, in which case they show the sky. See `setEnvironment`.
+         *
+         * @name Phaser.GameObjects.World3D#environment
+         * @type {?Phaser.Textures.Frame}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.environment = null;
+
+        /**
+         * The Drawing Context the shadow map is drawn to, or `null` if this world has no shadows. See `setShadows`.
+         *
+         * @name Phaser.GameObjects.World3D#shadowContext
+         * @type {?Phaser.Renderer.WebGL.DrawingContext}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.shadowContext = null;
+
+        /**
+         * The width and depth of the part of the world which has shadows, in
+         * the units of the world, or 0 if this world has no shadows. See `setShadows`.
+         *
+         * The shadow map is spread over it, so a smaller size gives sharper shadows.
+         *
+         * @name Phaser.GameObjects.World3D#shadowSize
+         * @type {number}
+         * @default 0
+         * @since 4.3.0
+         */
+        this.shadowSize = 0;
+
+        /**
+         * How dark the shadows are, from 0 to 1. At 1, a shadow gets none of
+         * the directional light, and only the ambient color and the point lights reach it.
+         *
+         * @name Phaser.GameObjects.World3D#shadowStrength
+         * @type {number}
+         * @default 1
+         * @since 4.3.0
+         */
+        this.shadowStrength = 1;
+
+        /**
+         * How far a surface is moved towards the light before it is tested
+         * against the shadow map, as a multiple of the size of a texel of the map.
+         *
+         * If lit surfaces show stripes of shadow, make it larger. If a shadow
+         * doesn't meet the foot of what casts it, make it smaller.
+         *
+         * @name Phaser.GameObjects.World3D#shadowBias
+         * @type {number}
+         * @default 1
+         * @since 4.3.0
+         */
+        this.shadowBias = 1;
+
+        /**
+         * The middle of the part of the world which has shadows: any object with
+         * `x`, `y` and `z` properties, such as a Mesh3D, to keep the shadows
+         * around the player, or a Vector3.
+         *
+         * If this is `null`, which is the default, the shadows stay in front of the camera.
+         *
+         * @name Phaser.GameObjects.World3D#shadowTarget
+         * @type {?Phaser.Types.Math.Vector3Like}
+         * @default null
+         * @since 4.3.0
+         */
+        this.shadowTarget = null;
+
+        /**
          * The number of draw calls it took to draw the world in the last frame.
          *
          * @name Phaser.GameObjects.World3D#drawCalls
@@ -432,7 +533,14 @@ var World3D = new Class({
         this._ray = this.camera.getRay(0, 0);
         this._sorted = [];
         this._lights = [];
-        this._textures = [];
+        this._textures = [ null, null, null ];
+        this._envFrame = [ 0, 0, 0, 0 ];
+        this._envRepeat = [ 1, 1, 0, 0 ];
+        this._shadow = [ 0, 1, 0 ];
+        this._shadowMatrix = new Float32Array(16);
+        this._shadowClip = new Float32Array(16);
+        this._shadowOffset = 0;
+        this._noFog = [ 0, 0 ];
         this._scratch = new Uint32Array(INSTANCE_SIZE * 64);
         this._cameraPosition = [ 0, 0, 0 ];
         this._ambient = [ 1, 1, 1 ];
@@ -939,6 +1047,11 @@ var World3D = new Class({
      */
     remove: function (mesh)
     {
+        if (mesh === this.sky)
+        {
+            return this.clearSky();
+        }
+
         var meshes = this.meshes;
         var index = meshes.lastIndexOf(mesh);
 
@@ -1149,6 +1262,186 @@ var World3D = new Class({
 
         this.backgroundColor = color;
         this.backgroundAlpha = alpha;
+
+        return this;
+    },
+
+    /**
+     * Gives this world a sky: a texture which is drawn behind everything, and
+     * turns as the camera turns, but never gets nearer or further away.
+     *
+     * The texture is wrapped around the inside of a sphere. Its middle is
+     * ahead of a camera which hasn't turned, its top edge is straight up and
+     * its bottom edge is straight down, so the horizon is half way down it. An
+     * image twice as wide as it is high, made as a 360 degree panorama, fits
+     * without being stretched.
+     *
+     * The sky is the Mesh3D in the `sky` property. To use an image of the sky
+     * above the horizon only, repeat it twice down the sphere, and as often
+     * around it as suits the image: `world.sky.setTextureRepeat(4, 2)`. To
+     * drift the clouds, change its `textureScrollX`, or its `rotationY`.
+     *
+     * The sky isn't lit, and fog doesn't hide it. It isn't drawn by an orthographic camera.
+     *
+     * Meshes which reflect show the sky, unless you call `setEnvironment`.
+     *
+     * @method Phaser.GameObjects.World3D#setSky
+     * @since 4.3.0
+     *
+     * @param {(string|Phaser.Textures.Texture)} texture - The key of the texture of the sky, or the Texture.
+     * @param {(string|number)} [frame] - The name or index of the frame of the texture.
+     *
+     * @return {this} This World3D.
+     */
+    setSky: function (texture, frame)
+    {
+        var sky = this.sky;
+
+        if (!sky)
+        {
+            //  A fine sphere, so the image isn't pinched much where it meets, straight up and down.
+            sky = new Mesh3D(this, this.getGeometry('sphere64'));
+
+            sky.lighting = false;
+
+            this.sky = sky;
+        }
+
+        sky.setTexture(texture, frame);
+
+        return this;
+    },
+
+    /**
+     * Removes the sky of this world.
+     *
+     * @method Phaser.GameObjects.World3D#clearSky
+     * @since 4.3.0
+     *
+     * @return {this} This World3D.
+     */
+    clearSky: function ()
+    {
+        if (this.skyBatch)
+        {
+            this.skyBatch.destroy();
+        }
+
+        if (this.sky)
+        {
+            this.sky.world = null;
+        }
+
+        this.sky = null;
+        this.skyBatch = null;
+
+        return this;
+    },
+
+    /**
+     * Sets the texture which meshes that reflect show in their surface. See `Mesh3D.setReflection`.
+     *
+     * It is laid out as the sky is: a panorama, twice as wide as it is high.
+     * A world with a sky needs no environment, as the sky is reflected. Set one
+     * to reflect something else, such as a blurred copy of the sky, or the
+     * inside of a room, or for a world with no sky.
+     *
+     * It reflects a picture, not the world, so a mesh isn't seen in another.
+     *
+     * Call this with no arguments to go back to reflecting the sky.
+     *
+     * @method Phaser.GameObjects.World3D#setEnvironment
+     * @since 4.3.0
+     *
+     * @param {(string|Phaser.Textures.Texture)} [texture] - The key of the texture to reflect, or the Texture.
+     * @param {(string|number)} [frame] - The name or index of the frame of the texture.
+     *
+     * @return {this} This World3D.
+     */
+    setEnvironment: function (texture, frame)
+    {
+        this.environment = (texture) ? this.scene.sys.textures.get(texture).get(frame) : null;
+
+        return this;
+    },
+
+    /**
+     * Turns on shadows, which the directional light casts. See `setDirectionalLight`.
+     *
+     * Each frame, the meshes which cast shadows are drawn once more, from the
+     * light, to a texture: the shadow map. Every lit mesh then tests itself
+     * against it. A solid mesh casts a shadow unless you call
+     * `setCastShadow(false)` on it. Billboards don't, unless you ask them to,
+     * and transparent meshes and particles never do. Point lights cast none.
+     *
+     * The shadow map covers a square of the world, `size` units across, in
+     * front of the camera, or around the `shadowTarget` if you set one. Beyond
+     * it nothing is in shadow, and shadows fade out towards its edge. Make it
+     * as small as your view allows, as the shadows get sharper: a size of 32
+     * with a map of 1024 gives 32 texels to each unit of the world.
+     *
+     * The shadow map uses memory on the GPU, of 8 bytes for each texel: 8 MB
+     * at 1024, and 32 MB at 2048. It should have a power of two size.
+     *
+     * @method Phaser.GameObjects.World3D#setShadows
+     * @since 4.3.0
+     *
+     * @param {number} [size=32] - The width and depth of the part of the world which has shadows, in the units of the world.
+     * @param {number} [resolution=1024] - The width and height of the shadow map, in texels.
+     * @param {number} [strength=1] - How dark the shadows are, from 0 to 1.
+     *
+     * @return {this} This World3D.
+     */
+    setShadows: function (size, resolution, strength)
+    {
+        if (size === undefined) { size = 32; }
+        if (resolution === undefined) { resolution = 1024; }
+        if (strength === undefined) { strength = 1; }
+
+        this.shadowSize = size;
+        this.shadowStrength = strength;
+
+        var context = this.shadowContext;
+
+        if (context)
+        {
+            if (context.width !== resolution)
+            {
+                context.resize(resolution, resolution);
+            }
+        }
+        else if (this.drawingContext)
+        {
+            //  A texel which nothing is drawn to holds the furthest depth there is.
+            this.shadowContext = new DrawingContext(this.renderer, {
+                width: resolution,
+                height: resolution,
+                depthBuffer: true,
+                autoClear: false,
+                clearColor: [ 1, 1, 1, 1 ]
+            });
+        }
+
+        return this;
+    },
+
+    /**
+     * Turns off shadows, and destroys the shadow map.
+     *
+     * @method Phaser.GameObjects.World3D#clearShadows
+     * @since 4.3.0
+     *
+     * @return {this} This World3D.
+     */
+    clearShadows: function ()
+    {
+        if (this.shadowContext)
+        {
+            this.shadowContext.destroy();
+        }
+
+        this.shadowContext = null;
+        this.shadowSize = 0;
 
         return this;
     },
@@ -1407,9 +1700,9 @@ var World3D = new Class({
 
             mesh._dirty = false;
 
-            if (!mesh.world)
+            if (!mesh.world || mesh === this.sky)
             {
-                //  It was removed after it changed.
+                //  It was removed after it changed, or it's the sky, which is drawn by itself.
                 continue;
             }
 
@@ -1422,7 +1715,7 @@ var World3D = new Class({
                 var frame = mesh.frame;
 
                 var key = mesh.geometry.id + '|' + frame.texture.key + '|' + frame.sourceIndex + '|' + mesh.getBatchType() +
-                    ((mesh.isTransparent()) ? 'T' : 'S') + ((mesh.doubleSided) ? 'D' : 'F') + mesh.blendMode;
+                    ((mesh.isTransparent()) ? 'T' : 'S') + ((mesh.doubleSided) ? 'D' : 'F') + ((mesh.castShadow) ? 'C' : 'N') + mesh.blendMode;
 
                 if (!batch || batch.key !== key)
                 {
@@ -1615,21 +1908,6 @@ var World3D = new Class({
         //  Finish whatever the Scene was drawing, then switch to the texture of the world.
         renderer.renderNodes.finishBatch();
 
-        var alpha = this.backgroundAlpha;
-        var clearColor = drawingContext.state.colorClearValue;
-
-        SetColor(clearColor, 0, this.backgroundColor, alpha);
-
-        clearColor[3] = alpha;
-
-        drawingContext.beginDraw();
-
-        glWrapper.updateColorClearValue(drawingContext.state, true);
-        glWrapper.updateDepthTest({ depthTest: true });
-
-        gl.depthMask(true);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
         this._cameraPosition[0] = camera.x;
         this._cameraPosition[1] = camera.y;
         this._cameraPosition[2] = camera.z;
@@ -1667,14 +1945,100 @@ var World3D = new Class({
         this._facingUp[1] = up.y;
         this._facingUp[2] = up.z;
 
-        program.setUniform('uViewProjection', camera.matrix.val);
         program.setUniform('uCameraPosition', this._cameraPosition);
+        program.setUniform('uMainSampler', 0);
+        program.setUniform('uEnvSampler', 1);
+        program.setUniform('uShadowSampler', 2);
+
+        var textures = this._textures;
+        var shadowContext = this.shadowContext;
+
+        textures[1] = renderer.whiteTexture;
+        textures[2] = renderer.whiteTexture;
+
+        this._shadow[0] = 0;
+
+        //  The shadow map is drawn first, as the world is then drawn with it.
+        if (shadowContext && this.shadowSize > 0 && this.lightIntensity > 0)
+        {
+            this.drawShadows(entry);
+
+            textures[2] = shadowContext.texture;
+        }
+
+        //  What meshes which reflect show: the environment, or else the sky.
+        var sky = this.sky;
+        var environment = this.environment;
+        var envFrame = this._envFrame;
+        var envRepeat = this._envRepeat;
+
+        envFrame[2] = 0;
+
+        if (environment)
+        {
+            envFrame[0] = environment.u0;
+            envFrame[1] = environment.v0;
+            envFrame[2] = environment.u1 - environment.u0;
+            envFrame[3] = environment.v1 - environment.v0;
+
+            envRepeat[0] = 1;
+            envRepeat[1] = 1;
+            envRepeat[2] = 0;
+            envRepeat[3] = 0;
+
+            textures[1] = environment.source.glTexture;
+        }
+        else if (sky)
+        {
+            envFrame[0] = sky._u;
+            envFrame[1] = sky._v;
+            envFrame[2] = sky._uw;
+            envFrame[3] = sky._vh;
+
+            //  The reflection turns and scrolls as the sky does.
+            envRepeat[0] = sky._repeatX;
+            envRepeat[1] = sky._repeatY;
+            envRepeat[2] = sky._scrollX + sky._rotationY / (Math.PI * 2) * sky._repeatX;
+            envRepeat[3] = sky._scrollY;
+
+            textures[1] = sky._source.glTexture;
+        }
+
+        var alpha = this.backgroundAlpha;
+        var clearColor = drawingContext.state.colorClearValue;
+
+        SetColor(clearColor, 0, this.backgroundColor, alpha);
+
+        clearColor[3] = alpha;
+
+        drawingContext.beginDraw();
+
+        glWrapper.updateColorClearValue(drawingContext.state, true);
+        glWrapper.updateDepthTest({ depthTest: true });
+        glWrapper.updateBlendEnabled({ blend: { enabled: false } });
+
+        gl.depthMask(true);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        program.setUniform('uViewProjection', camera.matrix.val);
         program.setUniform('uAmbientColor', this._ambient);
         program.setUniform('uSunDirection', this._sunDirection);
         program.setUniform('uSunColor', this._sunColor);
         program.setUniform('uFogColor', this._fogColor);
+        program.setUniform('uEnvFrame', envFrame);
+        program.setUniform('uEnvRepeat', envRepeat);
+        program.setUniform('uShadow', this._shadow);
+        program.setUniform('uShadowMatrix', this._shadowMatrix);
+        program.setUniform('uShadowOffset', this._shadowOffset);
+        program.setUniform('uShadowPass', 0);
+
+        //  The sky, behind everything. An orthographic camera sees along one direction only, so it has none.
+        if (sky && sky._visible && camera.orthographicHeight <= 0)
+        {
+            this.drawSky(entry);
+        }
+
         program.setUniform('uFogRange', this._fogRange);
-        program.setUniform('uMainSampler', 0);
 
         if (entry.id > 0)
         {
@@ -1692,8 +2056,6 @@ var World3D = new Class({
         //  The solid meshes, in any order: the depth buffer sorts them out.
 
         program.setUniform('uAlphaTest', 0.5);
-
-        glWrapper.updateBlendEnabled({ blend: { enabled: false } });
 
         sorted.length = 0;
 
@@ -1932,6 +2294,206 @@ var World3D = new Class({
     },
 
     /**
+     * Draws the sky: a sphere around the camera, which nothing is tested against.
+     *
+     * @method Phaser.GameObjects.World3D#drawSky
+     * @private
+     * @since 4.3.0
+     *
+     * @param {object} entry - The shader program, from `getProgram`.
+     */
+    drawSky: function (entry)
+    {
+        var renderer = this.renderer;
+        var gl = renderer.gl;
+        var glWrapper = renderer.glWrapper;
+        var program = entry.program;
+        var camera = this.camera;
+        var sky = this.sky;
+        var batch = this.skyBatch;
+
+        if (!batch)
+        {
+            batch = new Batch3D(this, 'sky', sky);
+
+            batch.add(sky);
+
+            this.skyBatch = batch;
+        }
+
+        //  As it isn't tested against the depth buffer, any size between the near and far planes will do.
+        var size = camera.near + camera.far;
+
+        sky._x = camera.x;
+        sky._y = camera.y;
+        sky._z = camera.z;
+
+        sky._width = size;
+        sky._height = size;
+
+        //  It is turned inside out, which puts the texture on the inside, the right way round.
+        sky._depth = -size;
+
+        batch.source = sky._source;
+
+        batch.write(sky);
+        batch.upload();
+
+        glWrapper.updateDepthTest({ depthTest: false });
+
+        gl.depthMask(false);
+
+        program.setUniform('uFogRange', this._noFog);
+        program.setUniform('uAlphaTest', 0);
+
+        this.drawBatch(batch, entry, 1);
+
+        glWrapper.updateDepthTest({ depthTest: true });
+
+        gl.depthMask(true);
+    },
+
+    /**
+     * Draws the shadow map: the depth of every mesh which casts a shadow, as
+     * the directional light sees it, and works out the matrix which takes a
+     * position in the world to its place in the map.
+     *
+     * @method Phaser.GameObjects.World3D#drawShadows
+     * @private
+     * @since 4.3.0
+     *
+     * @param {object} entry - The shader program, from `getProgram`.
+     */
+    drawShadows: function (entry)
+    {
+        var renderer = this.renderer;
+        var gl = renderer.gl;
+        var glWrapper = renderer.glWrapper;
+        var program = entry.program;
+        var context = this.shadowContext;
+        var camera = this.camera;
+        var size = this.shadowSize;
+        var resolution = context.width;
+        var texel = size / resolution;
+
+        //  The map is twice as deep as it is wide, to take in what stands above its edges.
+        var depth = size * 2;
+
+        //  The axes of the light: the way it shines, then across and up the map.
+        var fx = -this._sunDirection[0];
+        var fy = -this._sunDirection[1];
+        var fz = -this._sunDirection[2];
+
+        var ux = 0;
+        var uy = (Math.abs(fy) > 0.99) ? 0 : 1;
+        var uz = 1 - uy;
+
+        var rx = fy * uz - fz * uy;
+        var ry = fz * ux - fx * uz;
+        var rz = fx * uy - fy * ux;
+
+        var length = Math.sqrt(rx * rx + ry * ry + rz * rz);
+
+        rx /= length;
+        ry /= length;
+        rz /= length;
+
+        ux = ry * fz - rz * fy;
+        uy = rz * fx - rx * fz;
+        uz = rx * fy - ry * fx;
+
+        //  The middle of the map.
+        var target = this.shadowTarget;
+        var x;
+        var y;
+        var z;
+
+        if (target)
+        {
+            x = target.x;
+            y = target.y;
+            z = target.z;
+        }
+        else
+        {
+            var forward = camera.forward;
+            var reach = size * 0.35;
+
+            x = camera.x + forward.x * reach;
+            y = camera.y + forward.y * reach;
+            z = camera.z + forward.z * reach;
+        }
+
+        //  It moves across the map a whole texel at a time, or the edges of the shadows would shimmer as it moved.
+        var right = Math.round((rx * x + ry * y + rz * z) / texel) * texel;
+        var up = Math.round((ux * x + uy * y + uz * z) / texel) * texel;
+        var along = fx * x + fy * y + fz * z;
+
+        var matrix = this._shadowMatrix;
+
+        matrix[0] = rx / size;
+        matrix[1] = ux / size;
+        matrix[2] = fx / depth;
+        matrix[4] = ry / size;
+        matrix[5] = uy / size;
+        matrix[6] = fy / depth;
+        matrix[8] = rz / size;
+        matrix[9] = uz / size;
+        matrix[10] = fz / depth;
+        matrix[12] = 0.5 - right / size;
+        matrix[13] = 0.5 - up / size;
+        matrix[14] = 0.5 - along / depth;
+        matrix[15] = 1;
+
+        //  The same, from -1 to 1, to draw the map with.
+        var clip = this._shadowClip;
+
+        for (var i = 0; i < 15; i++)
+        {
+            clip[i] = matrix[i] * 2;
+        }
+
+        clip[12] -= 1;
+        clip[13] -= 1;
+        clip[14] -= 1;
+        clip[15] = 1;
+
+        this._shadow[0] = this.shadowStrength;
+        this._shadow[1] = resolution;
+        this._shadow[2] = this.shadowBias * texel / depth;
+
+        this._shadowOffset = this.shadowBias * texel * 1.5;
+
+        context.beginDraw();
+
+        glWrapper.updateColorClearValue(context.state, true);
+        glWrapper.updateDepthTest({ depthTest: true });
+        glWrapper.updateBlendEnabled({ blend: { enabled: false } });
+
+        gl.depthMask(true);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        program.setUniform('uViewProjection', clip);
+        program.setUniform('uShadowPass', 1);
+        program.setUniform('uAlphaTest', 0.5);
+
+        var batchList = this.batchList;
+
+        for (i = 0; i < batchList.length; i++)
+        {
+            var batch = batchList[i];
+            var count = batch.meshes.length;
+
+            if (count > 0 && batch.castShadow && !batch.transparent)
+            {
+                batch.upload();
+
+                this.drawBatch(batch, entry, count);
+            }
+        }
+    },
+
+    /**
      * Destroys the meshes, geometries, buffers and texture of this world.
      *
      * @method Phaser.GameObjects.World3D#preDestroy
@@ -1956,6 +2518,9 @@ var World3D = new Class({
         {
             this.renderer.deleteProgram(this.particleProgram);
         }
+
+        this.clearSky();
+        this.clearShadows();
 
         this.removeAll();
 

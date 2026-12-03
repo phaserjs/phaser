@@ -309,6 +309,45 @@ describe('Phaser.GameObjects.Mesh3D', function ()
         });
     });
 
+    describe('setReflection', function ()
+    {
+        it('should not reflect by default', function ()
+        {
+            expect(world.addBox(0, 0, 0).reflection).toBe(0);
+        });
+
+        it('should set how much the mesh reflects, and return the mesh', function ()
+        {
+            var mesh = world.addBox(0, 0, 0);
+
+            expect(mesh.setReflection(0.25)).toBe(mesh);
+            expect(mesh.reflection).toBe(0.25);
+        });
+
+        it('should be a mirror with no argument', function ()
+        {
+            expect(world.addBox(0, 0, 0).setReflection().reflection).toBe(1);
+        });
+    });
+
+    describe('setCastShadow', function ()
+    {
+        it('should cast a shadow by default', function ()
+        {
+            expect(world.addBox(0, 0, 0).castShadow).toBe(true);
+        });
+
+        it('should set if the mesh casts a shadow, and return the mesh', function ()
+        {
+            var mesh = world.addBox(0, 0, 0);
+
+            expect(mesh.setCastShadow(false)).toBe(mesh);
+            expect(mesh.castShadow).toBe(false);
+
+            expect(mesh.setCastShadow().castShadow).toBe(true);
+        });
+    });
+
     describe('destroy', function ()
     {
         it('should remove the mesh from its world', function ()

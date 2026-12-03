@@ -185,6 +185,17 @@ describe('Phaser.GameObjects.Billboard3D', function ()
         });
     });
 
+    describe('castShadow', function ()
+    {
+        it('should not cast a shadow, unless it is asked to', function ()
+        {
+            var billboard = world.addBillboard(0, 0, 0, '__DEFAULT');
+
+            expect(billboard.castShadow).toBe(false);
+            expect(billboard.setCastShadow(true).castShadow).toBe(true);
+        });
+    });
+
     describe('destroy', function ()
     {
         it('should remove the billboard, and stop the world updating its animation', function ()
