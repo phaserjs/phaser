@@ -1,482 +1,227 @@
 ---
 name: game-setup-and-config
-description: "Use this skill when creating a new Phaser 4 game instance or configuring GameConfig options. Covers renderer selection, canvas setup, scaling, pixel art, FPS settings, boot sequence, and all config sub-objects. Triggers on: new Phaser.Game, GameConfig, game setup, renderer, pixel art, FPS."
+description: "Create and configure a Phaser 4 game: new Phaser.Game, the GameConfig and its typedefs, the renderer type and the AUTO fallback to Canvas, render keys (pixelArt, smoothPixelArt, roundPixels, sdfShapes, alphaStrategy, stencil), fps.limit and setFPSLimit, global and Scene plugins, the boot order, game events, pause and destroy. Use when starting a new game, choosing WebGL or Canvas, setting the size or background, capping the frame rate, adding a plugin, hot reloading with Vite, or reacting to the tab being hidden. Corrects v3 habits: the default size is 1024x768, not 800x600; roundPixels defaults to false; fps.target doesn't cap the frame rate; Phaser.WEBGL throws instead of falling back. Triggers on: new Phaser.Game, GameConfig, config, renderer, WebGL, Canvas, pixelArt, FPS, plugin, preBoot, postBoot, game.destroy, hot reload."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
-# Game Setup and Config
-> How to create a Phaser.Game instance with the right GameConfig options for renderer, scaling, pixel art, FPS, and canvas placement.
+# Game setup and config
 
-**Key source paths:** `src/core/Game.js`, `src/core/Config.js`, `src/core/typedefs/GameConfig.js`, `src/const.js`, `src/scale/const/`
-**Related skills:** ../scenes/SKILL.md, ../loading-assets/SKILL.md, ../scale-and-responsive/SKILL.md
+How to create a `Phaser.Game`: the config keys that matter in v4, the renderer, the frame rate, plugins, the boot order and the game's own events.
 
-## Quick Start
+Source: `src/core/Config.js` (every key and its default), `src/core/Game.js`, `src/core/CreateRenderer.js`, `src/core/TimeStep.js`, `src/core/typedefs/`. Related: [phaser4-core](../phaser4-core/SKILL.md), [scale-and-responsive](../scale-and-responsive/SKILL.md), [scenes](../scenes/SKILL.md), [loading-assets](../loading-assets/SKILL.md).
 
-The simplest possible Phaser 4 game -- a single scene with the default 1024×768 canvas:
+## Quick start
 
 ```js
-class MyScene extends Phaser.Scene {
-    preload() {
-        this.load.image('logo', 'assets/logo.png');
+import Phaser from 'phaser';
+
+class Game extends Phaser.Scene
+{
+    constructor ()
+    {
+        super('Game');
     }
 
-    create() {
-        this.add.image(400, 300, 'logo');
+    create ()
+    {
+        this.add.text(this.scale.width / 2, this.scale.height / 2, 'Hello').setOrigin(0.5);
     }
 }
 
-const config = {
+const game = new Phaser.Game({
     type: Phaser.AUTO,
-    scene: MyScene
-};
-
-const game = new Phaser.Game(config);
-```
-
-`new Phaser.Game(config)` triggers the entire boot sequence: config parsing (`Config`), renderer creation, DOM insertion, and the game loop (`TimeStep`). The game waits for `DOMContentLoaded` before booting.
-
-## Core Concepts
-
-### Boot Sequence (src/core/Game.js)
-
-1. `new Phaser.Game(config)` -- parses config into a `Phaser.Core.Config` instance.
-2. Creates global managers: `AnimationManager`, `TextureManager`, `CacheManager`, `InputManager`, `SceneManager`, `ScaleManager`, `SoundManager`, `TimeStep`, `PluginManager`.
-3. Waits for `DOMContentLoaded`, then calls `boot()`.
-4. `boot()` creates the renderer (`CreateRenderer`), adds the canvas to the DOM (`AddToDOM`), prints the debug header, emits `BOOT`.
-5. Once textures are ready (`TextureManager` emits `READY`), emits `READY` then calls `start()`.
-6. `start()` begins the `TimeStep` loop, sets up the `VisibilityHandler`, calls `config.postBoot`.
-
-### Config Parsing (src/core/Config.js)
-
-The `Config` constructor reads a flat `GameConfig` object and resolves defaults. Some properties can be specified at top level OR nested inside sub-objects (e.g., `width` can be top-level or under `scale.width`). The `scale` sub-object takes priority when both are present.
-
-Render properties can likewise be top-level shortcuts (e.g., `pixelArt: true`) or nested under `render`.
-
-### Renderer Constants (src/const.js)
-
-| Constant | Value | Behavior |
-|---|---|---|
-| `Phaser.AUTO` | `0` | WebGL if supported, else falls back to Canvas |
-| `Phaser.CANVAS` | `1` | Force Canvas renderer |
-| `Phaser.WEBGL` | `2` | Force WebGL -- no fallback if unsupported |
-| `Phaser.HEADLESS` | `3` | No renderer -- DOM still required. For unit testing only |
-
-Set via `config.type`. Default is `Phaser.AUTO`.
-
-## Common Patterns
-
-### Pixel Art Game
-
-When `pixelArt` is `true`, Config automatically sets `antialias: false`, `antialiasGL: false`, and `roundPixels: true`.
-
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 320,
-    height: 240,
-    pixelArt: true,
-    scale: {
-        mode: Phaser.Scale.FIT,
-        autoCenter: Phaser.Scale.CENTER_BOTH,
-        zoom: Phaser.Scale.ZOOM_2X
-    },
-    scene: MyScene
-};
-```
-
-### Smooth Pixel Art (WebGL only)
-
-Preserves blocky pixels but smooths edges between them when scaled up:
-
-```js
-const config = {
-    type: Phaser.WEBGL,
-    width: 320,
-    height: 240,
-    smoothPixelArt: true,
-    scene: MyScene
-};
-```
-
-When `smoothPixelArt` is `true`, Config sets `antialias: true`, `antialiasGL: true`, and `pixelArt: false`.
-
-### Full-Window Responsive Game
-
-```js
-const config = {
-    type: Phaser.AUTO,
-    scale: {
-        mode: Phaser.Scale.RESIZE,
-        parent: 'game-container',
-        width: '100%',
-        height: '100%'
-    },
-    scene: MyScene
-};
-```
-
-### Fixed Aspect Ratio with FIT
-
-```js
-const config = {
-    type: Phaser.AUTO,
-    scale: {
-        mode: Phaser.Scale.FIT,
-        parent: 'game-container',
-        autoCenter: Phaser.Scale.CENTER_BOTH,
-        width: 1280,
-        height: 720,
-        min: { width: 640, height: 360 },
-        max: { width: 1920, height: 1080 }
-    },
-    backgroundColor: '#2d2d2d',
-    scene: MyScene
-};
-```
-
-### Custom FPS Limit
-
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 800,
-    height: 600,
-    fps: {
-        target: 60,
-        limit: 30,
-        forceSetTimeOut: false,
-        smoothStep: true
-    },
-    scene: MyScene
-};
-```
-
-### Transparent Canvas Over HTML
-
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 800,
-    height: 600,
-    transparent: true,
+    width: 1024,
+    height: 768,
     parent: 'game-container',
-    scene: MyScene
-};
+    backgroundColor: '#1d1d1d',
+    scene: [ Game ]
+});
 ```
 
-When `transparent` is `true`, `backgroundColor` is forced to `0x000000` with alpha `0`.
+- `import Phaser from 'phaser'` works from 4.1. In 4.0, use `import * as Phaser from 'phaser'`.
+- Only the first Scene in `scene` starts. The others start only if their Scene config has `active: true`, or when you start them. See [scenes](../scenes/SKILL.md).
+- `parent` is an element or its id. If you leave it out, the canvas goes in `document.body`. With `null`, Phaser doesn't add the canvas to the page at all.
+- A key in the `scale` object, such as `width`, `height`, `zoom` or `parent`, overrides the same key at the top level. A key in the `render` object, such as `pixelArt`, does the same. Set each key in one place.
 
-### Pre-existing Canvas Element
+## Where the keys are
 
-```js
-const canvas = document.getElementById('my-canvas');
+Each sub-object has a typedef in `src/core/typedefs/` listing every key and its default. Read it rather than guessing.
 
-const config = {
-    type: Phaser.WEBGL,
-    canvas: canvas,
-    width: 800,
-    height: 600,
-    scene: MyScene
-};
-```
+| Key | Typedef | Covered in |
+| --- | --- | --- |
+| `scale` | `ScaleConfig.js` | [scale-and-responsive](../scale-and-responsive/SKILL.md) |
+| `render` (or top level) | `RenderConfig.js` | Below |
+| `fps` | `FPSConfig.js` | Below |
+| `input` | `InputConfig.js`, `KeyboardInputConfig.js`, `MouseInputConfig.js`, `TouchInputConfig.js`, `GamepadInputConfig.js` | [input-keyboard-mouse-touch](../input-keyboard-mouse-touch/SKILL.md) |
+| `loader` | `LoaderConfig.js` | [loading-assets](../loading-assets/SKILL.md) |
+| `physics` | `PhysicsConfig.js` | [physics-arcade](../physics-arcade/SKILL.md), [physics-matter](../physics-matter/SKILL.md) |
+| `plugins` | `PluginObject.js`, `PluginObjectItem.js` | Below |
+| `audio` | `AudioConfig.js`: `disableWebAudio`, `noAudio`, `context` | [audio-and-sound](../audio-and-sound/SKILL.md) |
+| `dom` | `DOMContainerConfig.js`: `createContainer`, `pointerEvents` | Below |
+| `callbacks` | `CallbacksConfig.js`: `preBoot`, `postBoot` | Below |
+| `filters` | `FiltersConfig.js`: `glow.quality`, `glow.distance` (both 10) | [filters-and-postfx](../filters-and-postfx/SKILL.md) |
+| `images` | `ImagesConfig.js`: the `default`, `missing` and `white` textures | |
+| `banner` | `BannerConfig.js`. `false` hides the console banner | |
 
-### Multiple Scenes
+Other top-level keys: `title`, `version` and `url` (shown in the banner), `seed` (for `Phaser.Math.RND`), `autoFocus` (`true`), `disableContextMenu` (`false`), `transparent`, `canvas`, `context`, `canvasStyle`, `customEnvironment`.
 
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 800,
-    height: 600,
-    scene: [BootScene, PreloadScene, MenuScene, GameScene],
-    physics: {
-        default: 'arcade',
-        arcade: { gravity: { y: 300 } }
-    }
-};
-```
+## Renderer
 
-Only the first scene starts automatically. Others start only if they have `{ active: true }` in their scene config. See ../scenes/SKILL.md.
+| `type` | |
+| --- | --- |
+| `Phaser.AUTO` (0, the default) | WebGL if the browser has it. Since 4.3, if the WebGL Renderer can't be created, it falls back to Canvas |
+| `Phaser.WEBGL` (2) | WebGL only. Throws if it can't be created |
+| `Phaser.CANVAS` (1) | Canvas. Deprecated in v4: many features are WebGL only |
+| `Phaser.HEADLESS` (3) | No renderer, for tests. Still needs a DOM |
 
-### Boot Callbacks
+- On the 4.3 fallback, Phaser logs `Could not create WebGL Renderer, falling back to CanvasRenderer:` with the reason, and gives the Canvas Renderer a new canvas. This happens on devices which report WebGL, then fail to make a context or lack an extension.
+- So code written for `AUTO` can run in Canvas. Check the renderer you got: `this.renderer.type === Phaser.WEBGL` in a Scene, or `game.config.renderType`, which is updated by the fallback. Guard the WebGL-only features: see [phaser4-core](../phaser4-core/SKILL.md).
+- If you pass your own `canvas`, or set `customEnvironment: true`, `AUTO` throws `Must set explicit renderType in custom environment`. Use `Phaser.WEBGL` or `Phaser.CANVAS`.
+- `window.FORCE_WEBGL` or `window.FORCE_CANVAS`, set before the game is made, override `type`. This is useful for testing the Canvas path.
+- Context loss: the WebGL Renderer emits `Phaser.Renderer.Events.LOSE_WEBGL` and `RESTORE_WEBGL` on `this.renderer`, and restores its own resources. `Phaser.Core.Events.CONTEXT_LOST` is never emitted.
 
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 800,
-    height: 600,
-    callbacks: {
-        preBoot: function (game) {
-            // Runs before Phaser boots. Game systems not yet available.
-        },
-        postBoot: function (game) {
-            // Runs after boot. All systems ready, game loop starting.
-        }
-    },
-    scene: MyScene
-};
-```
+## Render keys
 
-### Disabling Input Subsystems
+Set these at the top level or in `render`. All are in `RenderConfig.js`.
 
-```js
-const config = {
-    type: Phaser.AUTO,
-    width: 800,
-    height: 600,
-    input: {
-        keyboard: true,
-        mouse: true,
-        touch: false,
-        gamepad: false,
-        activePointers: 1,
-        windowEvents: true
-    },
-    disableContextMenu: true,
-    scene: MyScene
-};
-```
+| Key | Default | Notes |
+| --- | --- | --- |
+| `pixelArt` | `false` | Sets `antialias` and `antialiasGL` to `false` and `roundPixels` to `true`. For 1:1 pixels |
+| `smoothPixelArt` | `false` | WebGL. Sets `antialias` to `true` and `pixelArt` to `false`. Keeps big pixels crisp but smooths their edges when scaled or rotated |
+| `antialias`, `antialiasGL` | `true` | Texture filtering, and the WebGL context's antialias |
+| `roundPixels` | `false` | It was `true` in v3. See [phaser4-core](../phaser4-core/SKILL.md) |
+| `transparent` | `false` | Forces the background to alpha 0, whatever `backgroundColor` is |
+| `sdfShapes` | `true` | 4.3, WebGL. Graphics and Shapes draw circles, rounded rectangles, lines and stroked paths as signed distance fields. `false` draws triangles, as before 4.3. See [graphics-and-shapes](../graphics-and-shapes/SKILL.md) |
+| `alphaStrategy` | `'keep'` | 4.2. `'dither'` or a number threshold discards fragments instead of blending them |
+| `stencil` | `true` | 4.2. `false` saves framebuffer memory, but Stencil can't be used |
+| `stencilAlphaStrategy` | `'dither'` | 4.2. How stencils treat transparent pixels. See [masks-and-stencils](../masks-and-stencils/SKILL.md) |
+| `mipmapFilter` | `''` | Set it only to make mipmaps, e.g. `'LINEAR_MIPMAP_LINEAR'` |
+| `mipmapRegeneration` | `false` | 4.1. Mipmaps for framebuffers (filters, DynamicTextures). Expensive |
+| `maxLights` | `10` | Lights per Camera. See [lighting](../lighting/SKILL.md) |
+| `selfShadow` | `false` | Default self-shadowing for lit objects |
+| `skipUnreadyShaders` | `false` | Skip objects whose shader is still compiling, instead of stalling |
+| `renderNodes` | `{}` | Custom render nodes. See [custom-rendering](../custom-rendering/SKILL.md) |
 
-## Configuration Reference
+Less often changed: `batchSize` (16384), `maxTextures` (-1, all), `autoMobileTextures` (`true`), `pathDetailThreshold` (1), `powerPreference` (`'default'`), `preserveDrawingBuffer`, `premultipliedAlpha` (`true`), `clearBeforeRender` (`true`), `failIfMajorPerformanceCaveat`, `desynchronized`.
 
-### Top-Level GameConfig Properties
+For pixel art, `pixelArt: true` sets the texture flags, and the scale config decides how the canvas is scaled up. `scale.zoom` is ignored by `FIT` and the other scaled modes. See [scale-and-responsive](../scale-and-responsive/SKILL.md) and `docs/Phaser 4 Pixel Art Guide/`.
 
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `type` | `number` | `Phaser.AUTO` (0) | Renderer: `AUTO`, `CANVAS`, `WEBGL`, or `HEADLESS` |
-| `width` | `number\|string` | `1024` | Game width in pixels (or `'100%'`). Overridden by `scale.width` |
-| `height` | `number\|string` | `768` | Game height in pixels (or `'100%'`). Overridden by `scale.height` |
-| `zoom` | `number` | `1` | Canvas zoom multiplier. Overridden by `scale.zoom` |
-| `parent` | `HTMLElement\|string\|null` | `undefined` | DOM element or `id` for canvas. `undefined` = document body. `null` = no parent |
-| `canvas` | `HTMLCanvasElement` | `null` | Provide your own canvas element |
-| `context` | `CanvasRenderingContext2D\|WebGLRenderingContext` | `null` | Provide your own rendering context |
-| `canvasStyle` | `string` | `null` | CSS styles applied to the canvas element |
-| `customEnvironment` | `boolean` | `false` | Skip feature detection for non-browser environments. `renderType` cannot be `AUTO` if `true` |
-| `scene` | `SceneType\|SceneType[]` | `null` | Scene class (extends Phaser.Scene) or array of scene classes |
-| `seed` | `string[]` | `[random]` | Seed for `Phaser.Math.RND` |
-| `title` | `string` | `''` | Game title shown in console banner |
-| `url` | `string` | `'https://phaser.io/...'` | Game URL shown in console banner |
-| `version` | `string` | `''` | Game version shown in console banner |
-| `autoFocus` | `boolean` | `true` | Auto-focus window on boot and mousedown |
-| `stableSort` | `number\|boolean` | `-1` | `-1` = auto-detect, `0`/`false` = built-in stable sort, `1`/`true` = rely on native ES2019 sort |
-| `disableContextMenu` | `boolean` | `false` | Disable right-click context menu |
-| `backgroundColor` | `string\|number` | `0x000000` | Canvas background color. Accepts hex number, CSS string, or color object |
-| `banner` | `boolean\|BannerConfig` | (shown) | `false` to hide console banner entirely |
-
-### scale (Phaser.Types.Core.ScaleConfig)
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `width` | `number\|string` | `1024` | Base game width |
-| `height` | `number\|string` | `768` | Base game height |
-| `zoom` | `number` | `1` | Zoom multiplier. Use constants: `NO_ZOOM` (1), `ZOOM_2X` (2), `ZOOM_4X` (4), `MAX_ZOOM` (-1) |
-| `parent` | `HTMLElement\|string` | `undefined` | DOM parent for the canvas |
-| `mode` | `number` | `Phaser.Scale.NONE` (0) | Scale mode (see table below) |
-| `expandParent` | `boolean` | `true` | Allow adjusting parent CSS height to 100% |
-| `autoRound` | `boolean` | `false` | Round display/style sizes for performance |
-| `autoCenter` | `number` | `NO_CENTER` (0) | Canvas centering mode (see table below) |
-| `resizeInterval` | `number` | `500` | Milliseconds between browser size checks |
-| `fullscreenTarget` | `HTMLElement\|string` | `null` | Element for fullscreen mode |
-| `min` | `{width, height}` | `{0, 0}` | Minimum canvas dimensions |
-| `max` | `{width, height}` | `{0, 0}` | Maximum canvas dimensions (0 = no limit) |
-| `snap` | `{width, height}` | `{0, 0}` | Snap canvas size to multiples |
-
-### Scale Modes (src/scale/const/SCALE_MODE_CONST.js)
-
-| Constant | Value | Behavior |
-|---|---|---|
-| `Phaser.Scale.NONE` | `0` | No scaling. Canvas stays at config size |
-| `Phaser.Scale.WIDTH_CONTROLS_HEIGHT` | `1` | Height adjusts based on width |
-| `Phaser.Scale.HEIGHT_CONTROLS_WIDTH` | `2` | Width adjusts based on height |
-| `Phaser.Scale.FIT` | `3` | Fit inside parent keeping aspect ratio (letterboxing) |
-| `Phaser.Scale.ENVELOP` | `4` | Cover parent keeping aspect ratio (may overflow) |
-| `Phaser.Scale.RESIZE` | `5` | Canvas resizes to fill parent, ignoring aspect ratio |
-| `Phaser.Scale.EXPAND` | `6` | Like RESIZE for visible area + FIT for canvas scale |
-
-### Center Modes (src/scale/const/CENTER_CONST.js)
-
-| Constant | Value |
-|---|---|
-| `Phaser.Scale.NO_CENTER` | `0` |
-| `Phaser.Scale.CENTER_BOTH` | `1` |
-| `Phaser.Scale.CENTER_HORIZONTALLY` | `2` |
-| `Phaser.Scale.CENTER_VERTICALLY` | `3` |
-
-### Zoom Constants (src/scale/const/ZOOM_CONST.js)
-
-| Constant | Value | Behavior |
-|---|---|---|
-| `Phaser.Scale.NO_ZOOM` | `1` | No zoom |
-| `Phaser.Scale.ZOOM_2X` | `2` | 2x zoom |
-| `Phaser.Scale.ZOOM_4X` | `4` | 4x zoom |
-| `Phaser.Scale.MAX_ZOOM` | `-1` | Max integer zoom that fits in parent |
-
-### render (Phaser.Types.Core.RenderConfig)
-
-These can be set at the top level OR nested under `render`. The `render` sub-object takes priority.
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `antialias` | `boolean` | `true` | Linear interpolation for scaled/rotated textures |
-| `antialiasGL` | `boolean` | `true` | Antialias on WebGL context creation |
-| `pixelArt` | `boolean` | `false` | Sets `antialias: false`, `roundPixels: true` automatically |
-| `smoothPixelArt` | `boolean` | `false` | WebGL only. Blocky pixels with smooth edges |
-| `roundPixels` | `boolean` | `false` | Snap texture-based objects to integer positions |
-| `transparent` | `boolean` | `false` | Transparent canvas background |
-| `clearBeforeRender` | `boolean` | `true` | Clear canvas each frame |
-| `preserveDrawingBuffer` | `boolean` | `false` | Preserve WebGL buffers between frames |
-| `premultipliedAlpha` | `boolean` | `true` | Pre-multiplied alpha in WebGL drawing buffer |
-| `desynchronized` | `boolean` | `false` | Desynchronized rendering context |
-| `failIfMajorPerformanceCaveat` | `boolean` | `false` | Abort WebGL if browser reports poor performance |
-| `powerPreference` | `string` | `'default'` | `'high-performance'`, `'low-power'`, or `'default'` |
-| `batchSize` | `number` | `16384` | Max quads per WebGL batch |
-| `maxTextures` | `number` | `-1` | Max GPU textures. `-1` = use all available |
-| `maxLights` | `number` | `10` | Max lights visible per camera |
-| `autoMobileTextures` | `boolean` | `true` | Restrict to 1 texture per batch on iOS/Android |
-| `selfShadow` | `boolean` | `false` | Self-shadowing on lit textured objects |
-| `pathDetailThreshold` | `number` | `1` | Point-combining threshold for Graphics WebGL paths |
-| `skipUnreadyShaders` | `boolean` | `false` | Skip drawing objects whose shader is still compiling |
-| `mipmapFilter` | `string` | `''` | Mipmap filter: `'NEAREST'`, `'LINEAR'`, `'NEAREST_MIPMAP_NEAREST'`, etc. |
-| `renderNodes` | `object` | `{}` | Custom render nodes for WebGL renderer |
-
-### fps (Phaser.Types.Core.FPSConfig)
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `min` | `number` | `5` | Minimum acceptable FPS |
-| `target` | `number` | `60` | Target FPS (informational, does not enforce) |
-| `limit` | `number` | `0` | Enforce max FPS. `0` = no limit |
-| `forceSetTimeOut` | `boolean` | `false` | Use `setTimeout` instead of `requestAnimationFrame` |
-| `deltaHistory` | `number` | `10` | Frames to average for delta smoothing |
-| `panicMax` | `number` | `120` | Frames before trusting delta again after a panic |
-| `smoothStep` | `boolean` | `true` | Apply delta smoothing |
-
-### Other Sub-Configs
-
-| Sub-Config Key | Type | Source |
-|---|---|---|
-| `callbacks` | `CallbacksConfig` | `src/core/typedefs/CallbacksConfig.js` |
-| `dom` | `DOMContainerConfig` | `src/core/typedefs/DOMContainerConfig.js` |
-| `input` | `InputConfig` | `src/core/typedefs/InputConfig.js` |
-| `loader` | `LoaderConfig` | `src/core/typedefs/LoaderConfig.js` |
-| `physics` | `PhysicsConfig` | `src/core/typedefs/PhysicsConfig.js` |
-| `plugins` | `PluginObject\|PluginObjectItem[]` | `src/core/typedefs/PluginObject.js` |
-| `audio` | `AudioConfig` | `src/core/typedefs/AudioConfig.js` |
-| `images` | `ImagesConfig` | `src/core/typedefs/ImagesConfig.js` |
-
-## Game Lifecycle, Pause/Resume, and Destroy
-
-### Game Lifecycle Events
-
-Listen on `game.events` (or `this.game.events` from a Scene) for visibility and focus changes:
+## Frame rate
 
 ```js
-game.events.on('blur', () => { /* tab lost focus */ });
-game.events.on('focus', () => { /* tab regained focus */ });
-game.events.on('hidden', () => { /* Page Visibility API: page hidden */ });
-game.events.on('visible', () => { /* Page Visibility API: page visible */ });
-game.events.on('pause', () => { /* game.pause() was called */ });
-game.events.on('resume', () => { /* game.resume() was called */ });
-```
-
-Use named constants: `Phaser.Core.Events.BLUR`, `FOCUS`, `HIDDEN`, `VISIBLE`, `PAUSE`, `RESUME`.
-
-### Pause and Resume
-
-```js
-// Pause the entire game loop (rendering and updates stop)
-game.pause();
-
-// Resume the game loop
-game.resume();
-
-// Check if the game is currently paused
-if (game.isPaused) {
-    // game loop is not running
+fps: {
+    limit: 30,      // cap the frame rate; 0 (the default) means no cap
+    target: 60      // the default; it doesn't cap anything
 }
 ```
 
-### Destroying the Game
+- `limit` caps the frame rate. A limit above the display's refresh rate does nothing.
+- `target` doesn't cap the rate. It is the `setTimeout` rate when `forceSetTimeOut: true`, and the cap on the delta while the window is blurred.
+- Change the limit at run time with `this.game.loop.setFPSLimit(30)` (4.2). `0` removes it. Don't set `fpsLimit` directly.
+- 4.3 fixed the delta under a limit (#7393). It was too high, so game time ran fast, by about 1.4 times with a limit of 91 on a 75Hz display. A game tuned with a limit before 4.3 now runs at the correct, slower speed.
+- Other keys: `min` (5), `forceSetTimeOut` (`false`), `deltaHistory` (10), `panicMax` (120), `smoothStep` (`true`). `this.game.loop.actualFps` is the measured rate.
+
+## Plugins
+
+A global plugin has one instance for the game. A Scene plugin has one instance per Scene.
 
 ```js
-// Remove the canvas from the DOM and clean up
-game.destroy(true);
+class Scores extends Phaser.Plugins.BasePlugin
+{
+    constructor (pluginManager)
+    {
+        super(pluginManager);
 
-// Full cleanup -- pass noReturn=true if you will NEVER create another Phaser instance
-// This allows the framework to release additional internal references
-game.destroy(true, true);
+        this.best = 0;
+    }
+}
+
+class Aim extends Phaser.Plugins.ScenePlugin
+{
+    boot ()
+    {
+        //  Runs once, when the Scene boots. this.scene and this.systems are set
+    }
+}
+
+const game = new Phaser.Game({
+    width: 1024,
+    height: 768,
+    plugins: {
+        global: [ { key: 'Scores', plugin: Scores, start: true, mapping: 'scores' } ],
+        scene: [ { key: 'Aim', plugin: Aim, mapping: 'aim' } ]
+    }
+});
+
+//  In any Scene: this.scores.best and this.aim
+
+//  Vite hot reload: destroy the old game when this module is replaced
+if (import.meta.hot)
+{
+    import.meta.hot.dispose(() => game.destroy(true));
+}
 ```
 
-`destroy(removeCanvas, noReturn)` is asynchronous -- it flags the game for destruction on the next frame. Listen for `Phaser.Core.Events.DESTROY` to react to completion.
+- A global plugin with a `mapping` is always started, and is set as `this.<mapping>` in every Scene. Without one, use `this.plugins.get('Scores')`.
+- `plugins.default` replaces the list of default Scene plugins, and `plugins.defaultMerge` adds to it. A Scene can also list its plugins in its own config.
+- To load a plugin file at run time: `this.load.plugin(key, url, start, mapping)` and `this.load.scenePlugin(key, url, systemKey, sceneKey)`.
+- Since 4.3, the Plugin Manager boots on the game's `BOOT` event for every renderer, and Scenes can't start before it has. So a global plugin with a `mapping` is in every Scene with `HEADLESS` and in jsdom tests too, where it wasn't before (#7348).
+- Since 4.3, each Plugin Manager tracks the global plugins it installed (#7151). A new game made before the old one is destroyed, as in hot reload, gets its plugins, and two games on one page can run the same global plugin. Before, the new game skipped them with `Plugin key in use`.
 
-### Global Game Members
+## Boot order
 
-The `Game` instance exposes key managers as properties, accessible from any Scene via `this.game`:
+1. `new Phaser.Game(config)` parses the config and makes the managers, including `game.registry`, `game.loop` and `game.plugins`. Nothing is drawn yet.
+2. When the DOM is ready, `boot()` calls `callbacks.preBoot(game)`, creates the renderer, adds the canvas to the page, then emits `Phaser.Core.Events.BOOT`. The Plugin, Texture, Scale and Input Managers boot on `BOOT`.
+3. When the default textures are ready, the game emits `READY`, and the Scene Manager starts the Scenes.
+4. Then `callbacks.postBoot(game)` runs, and the game loop starts.
 
-| Property | Type | Description |
-|---|---|---|
-| `game.config` | `Phaser.Core.Config` | Parsed GameConfig (read-only after boot) |
-| `game.scene` | `SceneManager` | Start, stop, switch, and manage all scenes |
-| `game.registry` | `DataManager` | Shared data store across all scenes |
-| `game.anims` | `AnimationManager` | Global animation definitions |
-| `game.cache` | `CacheManager` | Stores loaded non-texture assets (JSON, XML, etc.) |
-| `game.textures` | `TextureManager` | Stores all loaded textures and sprite sheets |
-| `game.sound` | `SoundManager` | Global sound playback manager |
+So `postBoot` runs after the first Scene's `init`, and after its `create` if it has no `preload`. To give the first Scene some data, set it in `preBoot`:
 
 ```js
-// Example: access the registry from any scene
-this.game.registry.set('highScore', 9999);
-
-// Example: access the scene manager
-this.game.scene.start('MenuScene');
+callbacks: {
+    preBoot: (game) => game.registry.set('level', 1)
+}
 ```
 
-## Gotchas and Common Mistakes
+## Game events, pause and destroy
 
-1. **scale vs top-level config.** `width`, `height`, `zoom`, and `parent` can be set at the top level or inside `scale`. The `scale` sub-object values take priority. Avoid setting both to prevent confusion.
+`this.game.events` outlives every Scene, so remove your listeners on `SHUTDOWN`:
 
-2. **Phaser.WEBGL has no fallback.** Unlike `AUTO`, using `Phaser.WEBGL` directly will not fall back to Canvas if WebGL is unavailable. The game will fail silently.
+```js
+create ()
+{
+    const save = () => localStorage.setItem('level', String(this.registry.get('level')));
 
-3. **parent: null vs parent: undefined.** `undefined` (or omitted) appends the canvas to `document.body`. `null` means Phaser will not add the canvas to the DOM at all -- you must do it yourself.
+    this.game.events.on(Phaser.Core.Events.HIDDEN, save);
 
-4. **transparent overrides backgroundColor.** When `transparent: true`, the background color is forced to `rgba(0,0,0,0)` regardless of what you set.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+    {
+        this.game.events.off(Phaser.Core.Events.HIDDEN, save);
+    });
+}
+```
 
-5. **fps.target does not enforce frame rate.** It is advisory only. Use `fps.limit` to actually cap the frame rate. The browser's display refresh rate is always the upper bound.
+- `Phaser.Core.Events`: `BLUR`, `FOCUS`, `HIDDEN`, `VISIBLE`, `PAUSE`, `RESUME`, `BOOT`, `READY`, `DESTROY`, and `PRE_STEP`, `STEP`, `POST_STEP`, `PRE_RENDER`, `POST_RENDER` each frame.
+- When the page is hidden, the loop pauses and the game emits `PAUSE`. When it is visible again, it emits `RESUME`, with how long it was paused. `game.pause()` and `game.resume()` emit the same events, but `game.isPaused` is set only by `game.pause()`.
+- `BLUR` doesn't pause anything. It caps the delta until `FOCUS`.
+- `game.pause()` stops every Scene's update and render. To pause only the gameplay, pause its Scene. See [scenes](../scenes/SKILL.md).
+- `game.destroy(removeCanvas, noReturn = false)` is done on the next frame, after which `DESTROY` is emitted. Pass `noReturn: true` only if no Phaser game will be made on this page again.
 
-6. **fps.limit only slows down, never speeds up.** Setting `limit: 120` on a 60Hz display still results in 60 FPS.
+## Other config
 
-7. **DOM Container requires a parent.** Setting `dom.createContainer: true` without providing a `parent` element will not work.
+- Input: `input: false` doesn't turn input off; it is ignored. Use `input: { keyboard: false, mouse: false, touch: false }`. Gamepads need `input: { gamepad: true }`. Right-click games need `disableContextMenu: true`.
+- DOM Elements: `this.add.dom()` needs `dom: { createContainer: true }` and a `parent`. The container is always above the canvas. `dom.behindCanvas` was removed in 4.3, as it never did anything.
+- Loader: `loader.baseURL`, `path`, `prefix`, `crossOrigin`, `maxParallelDownloads` (32, or 6 on Android), `maxRetries` (5) and others set the defaults for every Scene's Loader. `loader.prefix` was read by the Loader but not set by the config until 4.3. A Scene's own `loader` config overrides them.
+- Physics: `physics: { default: 'arcade', arcade: { gravity: { y: 300 } } }`. With no `default`, `this.physics` exists only in Scenes whose own config sets `physics`.
 
-8. **smoothPixelArt is WebGL-only.** It has no effect with the Canvas renderer.
+## Gotchas
 
-9. **window.FORCE_WEBGL and window.FORCE_CANVAS.** Config.js checks for these globals at the end of parsing and will override the `type` setting. This is intended for development/testing.
-
-10. **Game.destroy() is asynchronous.** It flags the game for destruction on the next frame. Listen for the `DESTROY` event to react to completion. Pass `noReturn: true` only if you will never create another Phaser instance on the same page.
-
-## v4 Changes from v3
-
-- **smoothPixelArt option:** New WebGL-only rendering mode that smooths edges between blocky pixels.
-- **renderNodes config:** New `render.renderNodes` property for custom WebGL render node registration.
-- **skipUnreadyShaders:** New option for parallel shader compilation to prevent stutter.
-- **pathDetailThreshold:** New config for Graphics WebGL path point combining.
-
-## Source File Map
-
-| Concept | File |
-|---|---|
-| Game class / boot sequence | `src/core/Game.js` |
-| Config parsing / all defaults | `src/core/Config.js` |
-| GameConfig typedef | `src/core/typedefs/GameConfig.js` |
-| Renderer constants (AUTO, WEBGL, CANVAS, HEADLESS) | `src/const.js` |
-| FPSConfig typedef | `src/core/typedefs/FPSConfig.js` |
-| RenderConfig typedef | `src/core/typedefs/RenderConfig.js` |
-| ScaleConfig typedef | `src/core/typedefs/ScaleConfig.js` |
-| Scale mode constants | `src/scale/const/SCALE_MODE_CONST.js` |
-| Center constants | `src/scale/const/CENTER_CONST.js` |
-| Zoom constants | `src/scale/const/ZOOM_CONST.js` |
-| TimeStep (game loop) | `src/core/TimeStep.js` |
-| Renderer creation | `src/core/CreateRenderer.js` |
-| ScaleManager | `src/scale/ScaleManager.js` |
-| CallbacksConfig typedef | `src/core/typedefs/CallbacksConfig.js` |
-| DOMContainerConfig typedef | `src/core/typedefs/DOMContainerConfig.js` |
-| InputConfig typedef | `src/core/typedefs/InputConfig.js` |
-| LoaderConfig typedef | `src/core/typedefs/LoaderConfig.js` |
-| All core typedefs | `src/core/typedefs/` |
+- The default size is 1024x768. Set `width` and `height`, and position by `this.scale.width` and `this.scale.height`.
+- `Phaser.WEBGL` throws if WebGL fails. `Phaser.AUTO` falls back to Canvas, where WebGL-only features do nothing.
+- `fps.target` doesn't cap the frame rate. `fps.limit` or `setFPSLimit` does.
+- `scale.zoom` with `FIT` does nothing. Pixel-art scaling is in [scale-and-responsive](../scale-and-responsive/SKILL.md).
+- `transparent: true` overrides `backgroundColor`.
+- `input: false` is ignored. Turn off each device.
+- Listen for `Phaser.Renderer.Events.LOSE_WEBGL`, not `Phaser.Core.Events.CONTEXT_LOST`, which is never emitted.
+- Listeners on `this.game.events` survive Scene restarts. Remove them on `SHUTDOWN`.
