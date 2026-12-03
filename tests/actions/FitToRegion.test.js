@@ -54,6 +54,21 @@ describe('Phaser.Actions.FitToRegion', function ()
         expect(result).toBe(item);
     });
 
+    it('should return the array when given an array of items', function ()
+    {
+        var items = [ makeItem(), makeItem(), makeItem() ];
+        var result = FitToRegion(items, 0, region);
+        expect(result).toBe(items);
+    });
+
+    it('should fit every item in the array', function ()
+    {
+        var items = [ makeItem({ width: 200 }), makeItem({ width: 50 }) ];
+        FitToRegion(items, 0, region);
+        expect(items[0].scaleX).toBe(2);
+        expect(items[1].scaleX).toBe(8);
+    });
+
     // --- Position (x, y) ---
 
     it('should position item at region origin with default origin (0.5, 0.5)', function ()

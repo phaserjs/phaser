@@ -40,22 +40,23 @@ var GetFastValue = require('../utils/object/GetFastValue');
  * @param {Phaser.Types.Math.RectangleLike} [region] - The region to fit. If not defined, it will be inferred from the first item's scene scale.
  * @param {Phaser.Types.Actions.FitToRegionItemCoverage} [itemCoverage] - Override or define the region covered by the item. This is intended to provide dimensions for objects which don't have them, such as Containers, allowing them to resize.
  *
- * @return {Phaser.GameObjects.GameObject[]} - The items that were fitted.
+ * @return {Phaser.GameObjects.GameObject[]} - The items that were fitted. This is the array of items given, or the Game Object, if a single one was given.
  */
 var FitToRegion = function (items, scaleMode, region, itemCoverage)
 {
-    if (!Array.isArray(items)) { items = [ items ]; }
+    var list = (Array.isArray(items)) ? items : [ items ];
+
     if (scaleMode === undefined) { scaleMode = 0; }
     if (!region)
     {
-        var scene = items[0].scene;
+        var scene = list[0].scene;
         region = new Rectangle(0, 0, scene.scale.width, scene.scale.height);
     }
     if (!itemCoverage) { itemCoverage = {}; }
 
-    for (var i = 0; i < items.length; i++)
+    for (var i = 0; i < list.length; i++)
     {
-        var item = items[i];
+        var item = list[i];
         var itemWidth = GetFastValue(itemCoverage, 'width', GetFastValue(item, 'width', 1));
         var itemHeight = GetFastValue(itemCoverage, 'height', GetFastValue(item, 'height', 1));
         var itemOriginX = GetFastValue(itemCoverage, 'originX', GetFastValue(item, 'originX', 0.5));
@@ -91,7 +92,7 @@ var FitToRegion = function (items, scaleMode, region, itemCoverage)
         }
     }
 
-    return item;
+    return items;
 };
 
 module.exports = FitToRegion;
