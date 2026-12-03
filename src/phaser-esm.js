@@ -43,6 +43,13 @@ export const TintModes = require('./renderer/TintModes');
 export const Tweens = require('./tweens');
 export const Utils = require('./utils');
 
+//  Merge in the optional 3D Game Objects, which need WebGL.
+
+if (typeof WEBGL_RENDERER)
+{
+    require('./utils/object/Extend')(true, GameObjects, require('./gameobjects/world3d'));
+}
+
 export const VERSION = CONST.VERSION;
 export const LOG_VERSION = CONST.LOG_VERSION;
 export const AUTO = CONST.AUTO;

@@ -61,6 +61,14 @@ if (typeof FEATURE_SOUND)
     Phaser.Sound = require('./sound');
 }
 
+//  Merge in the optional 3D Game Objects, which need WebGL.
+//  To build Phaser without them, use an entry point which leaves this out, such as phaser-no-3d.js
+
+if (typeof WEBGL_RENDERER)
+{
+    Extend(true, Phaser.GameObjects, require('./gameobjects/world3d'));
+}
+
 //   Merge in the consts
 
 Phaser = Extend(false, Phaser, CONST);

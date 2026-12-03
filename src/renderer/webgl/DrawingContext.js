@@ -190,6 +190,19 @@ var DrawingContext = new Class({
         this.enableMipmap = !!options.enableMipmap;
 
         /**
+         * Whether the framebuffer has a depth buffer.
+         * This is only used if `useCanvas` is `false`.
+         * It must be set when the DrawingContext is created.
+         *
+         * @name Phaser.Renderer.WebGL.DrawingContext#depthBuffer
+         * @type {boolean}
+         * @since 4.3.0
+         * @readonly
+         * @default false
+         */
+        this.depthBuffer = !!options.depthBuffer;
+
+        /**
          * The pool to return to when this context is no longer needed.
          * Used only for temporary contexts.
          *
@@ -313,7 +326,7 @@ var DrawingContext = new Class({
                     width,
                     height
                 );
-                this.framebuffer = renderer.createFramebuffer(this.texture, renderer.config.stencil, false);
+                this.framebuffer = renderer.createFramebuffer(this.texture, renderer.config.stencil, this.depthBuffer);
             }
             else
             {
