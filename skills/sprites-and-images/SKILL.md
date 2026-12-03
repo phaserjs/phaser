@@ -1,417 +1,149 @@
 ---
 name: sprites-and-images
-description: "Use this skill when creating Sprites or Images in Phaser 4. Covers factory methods, texture/frame selection, position, scale, rotation, tint, flip, alpha, origin, depth, and the component mixin system. Triggers on: Sprite, Image, this.add.sprite, this.add.image, texture, setTint, setAlpha."
+description: "Create and use texture-based Game Objects in Phaser 4: Image and Sprite (this.add.image, this.add.sprite, setTexture, setFrame, setCrop, setDisplaySize, custom classes with scene.add.existing), NineSlice panels, TileSprite scrolling backgrounds (tilePosition, tileScale, tileRotation), Blitter, and pointers to Rope, Mesh2D, Video and SpriteGPULayer. Covers vertexRoundMode for tiles placed edge to edge. Use when adding a player, enemy, pickup, background, parallax layer, button or UI panel, swapping frames, or subclassing Sprite. Corrects v3 habits: setTintFill is gone (use setTint plus setTintMode), this.add.existing(this) inside a class is wrong (use scene.add.existing), TileSprite can't be cropped. Triggers on: Sprite, Image, this.add.sprite, this.add.image, setTexture, setFrame, NineSlice, TileSprite, Blitter, extends Phaser.GameObjects.Sprite."
+metadata:
+  phaser-version: "4.3.0"
 ---
 
 # Sprites and Images
-> Creating and manipulating Sprite and Image game objects in Phaser 4 -- factory methods, texture/frame selection, the component mixin system, and common visual operations (position, scale, rotation, tint, flip, alpha, origin, depth).
 
-**Key source paths:** `src/gameobjects/sprite/`, `src/gameobjects/image/`, `src/gameobjects/GameObject.js`, `src/gameobjects/components/`
-**Related skills:** ../loading-assets/SKILL.md, ../animations/SKILL.md, ../physics-arcade/SKILL.md, ../game-object-components/SKILL.md
+Image, Sprite and the other texture-based display objects. The shared components (transform, alpha, tint, origin, depth, flip, scroll factor, blend mode) are covered once in [game-object-components](../game-object-components/SKILL.md); this skill covers what is specific to these objects.
 
-## Quick Start
+Source: `src/gameobjects/image/Image.js`, `src/gameobjects/sprite/Sprite.js`, `src/gameobjects/components/TextureCrop.js`, `src/gameobjects/nineslice/NineSlice.js`, `src/gameobjects/tilesprite/TileSprite.js`, `src/gameobjects/blitter/`. Related: [game-object-components](../game-object-components/SKILL.md), [animations](../animations/SKILL.md), [loading-assets](../loading-assets/SKILL.md), [physics-arcade](../physics-arcade/SKILL.md), [v4-new-features](../v4-new-features/SKILL.md).
 
-```js
-// In a Scene's create() method:
-
-// Static image (no animation support, slightly cheaper)
-const bg = this.add.image(400, 300, 'background');
-
-// Sprite (supports animations)
-const player = this.add.sprite(100, 200, 'player', 'idle-0');
-
-// Common operations -- all methods return `this` for chaining
-player.setPosition(200, 300);
-player.setScale(2);
-player.setAngle(45);
-player.setTint(0xff0000);
-player.setAlpha(0.8);
-player.setOrigin(0, 1);       // bottom-left
-player.setDepth(10);
-player.setFlip(true, false);  // flip horizontally
-player.setVisible(false);
-
-// Chained
-this.add.sprite(100, 100, 'coin')
-    .setScale(0.5)
-    .setTint(0xffff00)
-    .play('spin');
-```
-
-## Core Concepts
-
-### Sprite vs Image
-
-Both extend `GameObject` and share the **same set of component mixins**. The only difference is that Sprite includes an `AnimationState` instance (`sprite.anims`) and animation convenience methods (`play`, `stop`, `chain`, etc.).
-
-| Feature | Image | Sprite |
-|---|---|---|
-| Static texture display | Yes | Yes |
-| Tint, alpha, flip, scale, rotate | Yes | Yes |
-| Physics body | Yes | Yes |
-| Input / hit area | Yes | Yes |
-| Animation (`play`, `stop`, `chain`) | **No** | **Yes** |
-| `preUpdate` called each frame | No | Yes (updates animation) |
-| Added to Scene `updateList` | No | Yes |
-
-**Rule of thumb:** Use `Image` for anything that does not need frame-by-frame animation. It skips the per-frame `preUpdate` cost and has a smaller API surface. Use `Sprite` only when you need the Animation component.
-
-### The Component Mixin System
-
-Phaser builds Game Object classes by mixing component objects into the prototype. Both `Sprite` and `Image` share this identical Mixins array (sourced from `src/gameobjects/sprite/Sprite.js` and `src/gameobjects/image/Image.js`):
-
-```
-Mixins: [
-    Components.Alpha,
-    Components.BlendMode,
-    Components.Depth,
-    Components.Flip,
-    Components.GetBounds,
-    Components.Lighting,
-    Components.Mask,
-    Components.Origin,
-    Components.RenderNodes,
-    Components.ScrollFactor,
-    Components.Size,
-    Components.TextureCrop,
-    Components.Tint,
-    Components.Transform,
-    Components.Visible,
-    SpriteRender / ImageRender   // render-specific (differs per class)
-]
-```
-
-The base `GameObject` class itself mixes in:
-```
-Mixins: [
-    Components.Filters,
-    Components.RenderSteps
-]
-```
-
-Each component adds specific properties and methods to every instance. For example, `Components.Transform` adds `x`, `y`, `scale`, `rotation`, `setPosition()`, etc. The full list of available components is in `src/gameobjects/components/index.js`.
-
-**Key point for agents:** When you see a method like `setAlpha()` on a Sprite, it comes from `Components.Alpha`, not from the Sprite class itself. The component source file is the authoritative reference for that method's signature and behavior.
-
-### Texture and Frame
-
-Both Sprite and Image use the `TextureCrop` component which provides:
-
-- `texture` -- the `Phaser.Textures.Texture` instance
-- `frame` -- the current `Phaser.Textures.Frame` instance
-- `setTexture(key, frame)` -- change the texture (and optionally the frame)
-- `setFrame(frame, updateSize, updateOrigin)` -- change only the frame
-- `setCrop(x, y, width, height)` -- crop a rectangular region of the texture
-- `isCropped` -- boolean, toggle cropping on/off after `setCrop`
-
-The `texture` parameter in factory methods and constructors accepts either a string key (as registered in the Texture Manager) or a `Phaser.Textures.Texture` instance.
-
-The `frame` parameter accepts a string name or numeric index into the texture's frame collection. If omitted, the base frame (frame 0 / `'__BASE'`) is used.
+## Quick start
 
 ```js
-// Change texture at runtime
-sprite.setTexture('enemies', 'goblin-walk-1');
+const bg = this.add.image(0, 0, 'background').setOrigin(0);           // origin defaults to 0.5
+const player = this.add.sprite(this.scale.width / 2, 600, 'hero', 'idle-0'); // key, frame name or index
 
-// Change only the frame (must belong to current texture)
-sprite.setFrame('goblin-walk-2');
-
-// setFrame signature:
-// setFrame(frame, updateSize=true, updateOrigin=true)
-// Pass false to prevent automatic resize/origin recalculation
-sprite.setFrame('small-frame', false, false);
-
-// Crop to show only a 50x50 region starting at (10, 10)
-sprite.setCrop(10, 10, 50, 50);
-// Reset crop
-sprite.setCrop();
+player.setScale(2).setFlipX(true).setDepth(10);
+player.setTint(0xff0000).setTintMode(Phaser.TintModes.FILL);           // v3's setTintFill(0xff0000)
+player.play('walk');                                                    // Sprite only
 ```
 
-## Common Patterns
+## Image or Sprite?
 
-### Creating and Positioning
+They have the same components. A Sprite also has `anims` (an AnimationState) and is put on the Scene's update list so its `preUpdate` advances animations. Use Image for anything that never animates by frames.
 
-**Transform component** (`src/gameobjects/components/Transform.js`):
+## Textures and frames
 
 ```js
-// Properties (all read/write)
-sprite.x           // horizontal position (default: 0)
-sprite.y           // vertical position (default: 0)
-sprite.z           // z position (does NOT control render order -- use depth)
-sprite.w           // w position
+const enemy = this.add.sprite(300, 200, 'enemies', 'goblin-1');
 
-// Methods
-sprite.setPosition(x, y, z, w)        // y defaults to x if omitted
-sprite.setRandomPosition(x, y, w, h)  // random within area; defaults to game size
-sprite.copyPosition(source)            // copy from any {x, y} object
+enemy.setTexture('enemies', 'goblin-2');     // texture key (or a Texture), optional frame
+enemy.setFrame('goblin-3');                  // frame of the current texture; resizes to it
+enemy.setFrame('goblin-small', false, false); // updateSize, updateOrigin (pixel origin, or the frame's pivot)
+
+enemy.setCrop(0, 0, 32, 16);                 // show part of the frame; setCrop() with no args removes it
+enemy.setDisplaySize(64, 64);                // visual size, by changing scale
 ```
 
-**Size component** (`src/gameobjects/components/Size.js`):
+- With no frame, the texture's first frame is used (`texture.firstFrame`), not the whole atlas.
+- An unknown texture key silently shows the `__MISSING` texture. An unknown frame logs a warning and uses the first frame.
+- `width` / `height` are the frame size; `displayWidth` / `displayHeight` include scale. `setSize` changes the internal size (input, physics), not how it looks.
+- `setFrame` also takes a Frame object. Spritesheet frames are numbers.
+
+## Custom classes
 
 ```js
-sprite.width            // native (un-scaled) width
-sprite.height           // native (un-scaled) height
-sprite.displayWidth      // scaled width (read/write -- setting adjusts scaleX)
-sprite.displayHeight     // scaled height (read/write -- setting adjusts scaleY)
+class Player extends Phaser.GameObjects.Sprite
+{
+    constructor (scene, x, y)
+    {
+        super(scene, x, y, 'hero');
 
-sprite.setSize(width, height)           // set internal size (not visual)
-sprite.setDisplaySize(width, height)    // set visual size (adjusts scale)
-sprite.setSizeToFrame(frame)            // reset size to match frame
+        scene.add.existing(this);            // display list, plus update list because it has preUpdate
+        scene.physics.add.existing(this);    // only with Arcade Physics enabled
+    }
+
+    preUpdate (time, delta)
+    {
+        super.preUpdate(time, delta);        // without this, animations stop
+
+        // per-frame logic
+    }
+}
+
+const hero = new Player(this, 100, 100);
 ```
 
-### Scaling and Rotation
+Use `scene.add.existing(this)`, not `this.add.existing(this)`: inside the class, `this` is the Sprite. To make `this.add.player(...)` work, register a factory with `Phaser.GameObjects.GameObjectFactory.register` (see [game-object-components](../game-object-components/SKILL.md)).
 
-**Transform component** (continued):
+## Objects placed edge to edge
 
-```js
-// Scale properties
-sprite.scale       // uniform scale (getter returns average of scaleX+scaleY)
-sprite.scaleX      // horizontal scale (default: 1)
-sprite.scaleY      // vertical scale (default: 1)
-
-// Scale methods
-sprite.setScale(x, y)    // y defaults to x if omitted
-
-// Rotation properties
-sprite.rotation    // in radians (right-hand clockwise: 0=right, PI/2=down)
-sprite.angle       // in degrees (0=right, 90=down, 180/-180=left, -90=up)
-
-// Rotation methods
-sprite.setRotation(radians)   // defaults to 0
-sprite.setAngle(degrees)      // defaults to 0
-```
-
-### Tinting and Alpha
-
-**Tint component** (`src/gameobjects/components/Tint.js`) -- WebGL only:
+With `roundPixels` on (the game config, or `pixelArt: true`), the default `vertexRoundMode` of `'safeAuto'` rounds an object's vertices only when it isn't scaled or rotated. Tiles of a background where some are scaled and some aren't then round differently and show thin gaps as the Camera moves. Give all of them the same mode:
 
 ```js
-// Properties
-sprite.tint             // overall tint (getter returns tintTopLeft)
-sprite.tintTopLeft      // default: 0xffffff
-sprite.tintTopRight     // default: 0xffffff
-sprite.tintBottomLeft   // default: 0xffffff
-sprite.tintBottomRight  // default: 0xffffff
-sprite.tintMode         // default: Phaser.TintModes.MULTIPLY
-sprite.isTinted         // read-only boolean
-
-// Methods
-sprite.setTint(topLeft, topRight, bottomLeft, bottomRight)
-// If only topLeft given, applies uniformly to all four corners
-sprite.setTintMode(mode)   // Phaser.TintModes.MULTIPLY | FILL | ADD | SCREEN | OVERLAY | HARD_LIGHT
-sprite.clearTint()         // resets to 0xffffff + MULTIPLY mode
-```
-
-**Phaser 4 change:** `setTintFill()` is removed. Use `setTint(color).setTintMode(Phaser.TintModes.FILL)` instead.
-
-**Alpha component** (`src/gameobjects/components/Alpha.js`):
-
-```js
-// Properties
-sprite.alpha             // global alpha 0-1 (default: 1)
-sprite.alphaTopLeft      // per-corner alpha (WebGL only)
-sprite.alphaTopRight
-sprite.alphaBottomLeft
-sprite.alphaBottomRight
-
-// Methods
-sprite.setAlpha(topLeft, topRight, bottomLeft, bottomRight)
-// If only topLeft given, applies uniformly to whole object
-sprite.clearAlpha()     // resets to 1 (fully opaque)
-```
-
-Setting `alpha` to 0 clears the render flag so the object is not drawn. Setting it back to any non-zero value restores it.
-
-### Flipping
-
-**Flip component** (`src/gameobjects/components/Flip.js`):
-
-```js
-// Properties
-sprite.flipX    // boolean (default: false)
-sprite.flipY    // boolean (default: false)
-
-// Methods
-sprite.setFlipX(value)        // set horizontal flip
-sprite.setFlipY(value)        // set vertical flip
-sprite.setFlip(x, y)          // set both at once
-sprite.toggleFlipX()          // invert current horizontal flip
-sprite.toggleFlipY()          // invert current vertical flip
-sprite.resetFlip()            // set both to false
-```
-
-Flipping is a rendering toggle only. It does not affect physics bodies or hit areas. Flip occurs from the middle of the texture and does not change the scale value.
-
-### Origin and Depth
-
-**Origin component** (`src/gameobjects/components/Origin.js`):
-
-```js
-// Properties (normalized 0-1)
-sprite.originX          // default: 0.5 (center)
-sprite.originY          // default: 0.5 (center)
-sprite.displayOriginX   // pixel value (originX * width)
-sprite.displayOriginY   // pixel value (originY * height)
-
-// Methods
-sprite.setOrigin(x, y)           // y defaults to x; defaults to 0.5
-sprite.setDisplayOrigin(x, y)    // set origin in pixels; y defaults to x
-sprite.setOriginFromFrame()      // use Frame pivot if set, else 0.5
-sprite.updateDisplayOrigin()     // recalculate pixel origin from normalized
-```
-
-**Depth component** (`src/gameobjects/components/Depth.js`):
-
-```js
-// Properties
-sprite.depth    // default: 0 (higher = renders on top)
-
-// Methods
-sprite.setDepth(value)
-sprite.setToTop()              // move to top of display list (no depth change)
-sprite.setToBack()             // move to back of display list (no depth change)
-sprite.setAbove(gameObject)    // position above another object in the list
-sprite.setBelow(gameObject)    // position below another object in the list
-```
-
-Setting `depth` queues a depth sort in the Scene. The `setToTop`/`setToBack`/`setAbove`/`setBelow` methods change display list position without modifying the `depth` value.
-
-### Destroying Game Objects
-
-```js
-sprite.destroy();           // removes from display list, update list, and cleans up
-sprite.ignoreDestroy = true; // prevent destruction (you manage lifecycle manually)
-sprite.isDestroyed           // boolean, true after destroy() has been called
-```
-
-For Sprites, `destroy()` also calls `this.anims.destroy()` to clean up the AnimationState.
-
-## Additional Components
-
-**Visible** (`src/gameobjects/components/Visible.js`):
-```js
-sprite.visible              // boolean (default: true)
-sprite.setVisible(value)    // invisible objects skip rendering but still update
-```
-
-**ScrollFactor** (`src/gameobjects/components/ScrollFactor.js`):
-```js
-sprite.scrollFactorX        // default: 1 (moves with camera)
-sprite.scrollFactorY        // default: 1
-sprite.setScrollFactor(x, y)  // 0 = fixed to camera; y defaults to x
-```
-
-**BlendMode** (`src/gameobjects/components/BlendMode.js`):
-```js
-sprite.blendMode            // default: Phaser.BlendModes.NORMAL
-sprite.setBlendMode(value)  // Phaser.BlendModes.ADD, MULTIPLY, SCREEN, ERASE, etc.
-```
-
-**Performance note:** Changing blend mode breaks WebGL batches. Group objects by blend mode when possible (e.g., render all ADD-mode sprites together) to minimize draw calls.
-
-## Factory Methods
-
-### this.add.sprite
-
-Source: `src/gameobjects/sprite/SpriteFactory.js`
-
-```js
-// Signature
-this.add.sprite(x, y, texture, frame);
-```
-
-| Param | Type | Required | Description |
-|---|---|---|---|
-| `x` | `number` | Yes | Horizontal position in world coordinates |
-| `y` | `number` | Yes | Vertical position in world coordinates |
-| `texture` | `string \| Phaser.Textures.Texture` | Yes | Texture key or Texture instance |
-| `frame` | `string \| number` | No | Frame name or index within the texture |
-
-Returns: `Phaser.GameObjects.Sprite`
-
-Internally does: `this.displayList.add(new Sprite(this.scene, x, y, texture, frame))`
-
-The Sprite constructor calls: `setTexture` -> `setPosition` -> `setSizeToFrame` -> `setOriginFromFrame` -> `initRenderNodes`.
-
-### this.add.image
-
-Source: `src/gameobjects/image/ImageFactory.js`
-
-```js
-// Signature
-this.add.image(x, y, texture, frame);
-```
-
-| Param | Type | Required | Description |
-|---|---|---|---|
-| `x` | `number` | Yes | Horizontal position in world coordinates |
-| `y` | `number` | Yes | Vertical position in world coordinates |
-| `texture` | `string \| Phaser.Textures.Texture` | Yes | Texture key or Texture instance |
-| `frame` | `string \| number` | No | Frame name or index within the texture |
-
-Returns: `Phaser.GameObjects.Image`
-
-Internally does: `this.displayList.add(new Image(this.scene, x, y, texture, frame))`
-
-The Image constructor calls the same init sequence as Sprite: `setTexture` -> `setPosition` -> `setSizeToFrame` -> `setOriginFromFrame` -> `initRenderNodes`.
-
-## Specialized Game Objects
-
-### NineSlice
-
-Scalable UI panels with fixed-size corners and stretchable edges/center. Ideal for buttons, panels, and dialog boxes that need to resize without distorting borders.
-
-```js
-// nineslice(x, y, texture, frame, width, height, leftWidth, rightWidth, topHeight, bottomHeight)
-const panel = this.add.nineslice(400, 300, 'panel', null, 300, 200, 20, 20, 20, 20);
-
-// Resize at runtime -- corners stay fixed, edges stretch
-panel.setSize(500, 400);
-```
-
-### TileSprite
-
-Repeating texture that fills an area. Supports atlas frames in v4 and a new `tileRotation` property.
-
-```js
-const bg = this.add.tileSprite(400, 300, 800, 600, 'grass');
-
-// Scroll the tile in update() for parallax backgrounds
-bg.tilePositionX += 0.5;
-bg.tilePositionY += 0.25;
-
-// v4: rotate the tile pattern
-bg.tileRotation = 0.1;
-```
-
-### Blitter
-
-High-performance batched rendering for large numbers of static or semi-static sprites. Blitter children (Bobs) have no rotation, scale, or physics, but render significantly faster than individual Sprites.
-
-```js
-const blitter = this.add.blitter(0, 0, 'particles');
-
-// Create Bobs (lightweight display objects)
-for (let i = 0; i < 1000; i++) {
-    const bob = blitter.create(
-        Phaser.Math.Between(0, 800),
-        Phaser.Math.Between(0, 600),
-        'particle_01'   // frame name within the texture
-    );
-    bob.setAlpha(Math.random());
+for (let i = 0; i < 8; i++)
+{
+    this.add.image(i * 128, 0, 'ground').setOrigin(0).setScale(2).setVertexRoundMode('fullAuto'); // or 'off'
 }
 ```
 
-### Video
+Modes: `'off'`, `'safe'`, `'safeAuto'` (default), `'full'`, `'fullAuto'`. The `Auto` modes only round when the Camera has `roundPixels`. See `GameObject.vertexRoundMode` and `docs/Phaser 4 Pixel Art Guide`.
 
-Video playback as a game object with position, scale, and filter support.
+## Tint
+
+`setTint(color)` or `setTint(tl, tr, bl, br)` sets the color; `setTintMode(mode)` sets how it applies (MULTIPLY, FILL, ADD, SCREEN, OVERLAY, HARD_LIGHT, and MULTIPLY_TWO / MULTIPLY_ADD with `setTint2`). Tint is WebGL only. The full table is in [game-object-components](../game-object-components/SKILL.md).
+
+## NineSlice
+
+A panel or button that resizes without stretching its corners.
 
 ```js
-// Load in preload:
-this.load.video('intro', 'intro.mp4');
+// nineslice(x, y, texture, frame, width, height, leftWidth, rightWidth, topHeight, bottomHeight, tileX, tileY)
+const panel = this.add.nineslice(this.scale.width / 2, 300, 'ui', 'panel', 320, 200, 24, 24, 24, 24);
+panel.setSize(480, 260);                     // corners stay the same size
 
-// Create in create:
-const video = this.add.video(400, 300, 'intro');
-video.play();
+const bar = this.add.nineslice(400, 500, 'ui', 'bar', 300, 0, 16, 16); // left/right only = a 3-slice, width only
+const tiled = this.add.nineslice(400, 400, 'ui', 'frame', 300, 200, 20, 20, 20, 20, true, true); // repeat edges, don't stretch
 ```
 
-For detailed configuration options, API reference tables, and source file maps, see [the reference guide](references/REFERENCE..//SKILL.md).
+- The minimum size is `leftWidth + rightWidth` by `topHeight + bottomHeight`. Scale it to go smaller.
+- Slice sizes can come from a Texture Packer (7.1+) atlas, so `this.add.nineslice(x, y, 'ui', 'panel')` may be enough. Trimmed frames aren't supported.
+- `setSlices(width, height, leftWidth, rightWidth, topHeight, bottomHeight)` changes the slices later.
+- It has one tint color for the whole object (`setTint(color)`) and `setTintMode`. Its alpha is single (`AlphaSingle`).
+
+## TileSprite
+
+A repeating texture across a fixed-size quad: scrolling backgrounds and parallax.
+
+```js
+const sky = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'clouds').setOrigin(0).setScrollFactor(0);
+
+// in update(time, delta):
+sky.tilePositionX += 0.05 * delta;           // scroll the texture, not the object
+sky.setTileScale(2, 2);
+sky.setTileRotation(0.1);                    // radians; also the tileRotation property
+```
+
+- Make it the size of the view and scroll `tilePosition`. Don't make it the size of the world.
+- In v4 it works with atlas frames and textures of any size, not just powers of two.
+- It has the Texture component, not TextureCrop, so `setCrop` isn't available.
+
+## Blitter
+
+Thousands of simple images from one texture, batched. Bobs have position, frame, flip, alpha, tint and visibility, but no rotation, scale or physics.
+
+```js
+const blitter = this.add.blitter(0, 0, 'particles');
+const bob = blitter.create(100, 100, 'spark');   // x, y, frame, visible, index
+bob.setAlpha(0.5);
+```
+
+## Other texture objects
+
+- **Video**: `this.add.video(x, y, key)` after `this.load.video(key, url)`, then `video.play()`. A video from another domain needs CORS to be used as a WebGL texture: `this.load.setCORS('anonymous')`, from a server that allows it.
+- **Rope** (WebGL only): `this.add.rope(x, y, texture, frame, points, horizontal, colors, alphas)`, a texture bent along a list of points.
+- **Mesh2D** (4.2, WebGL only): `this.add.mesh2d(x, y, texture, vertices, indices)`, textured 2D triangles that batch with sprites. It replaces v3's Mesh for 2D. See [v4-new-features](../v4-new-features/SKILL.md).
+- **SpriteGPULayer** (WebGL only): `this.add.spriteGPULayer(texture, size)` for very large numbers of mostly static sprites. See [v4-new-features](../v4-new-features/SKILL.md).
+
+## Gotchas
+
+1. **Alpha or scale of 0 stops rendering.** It clears a render flag. Use `setVisible(false)` to hide on purpose.
+2. **Flip is visual only.** It doesn't flip a physics body or hit area.
+3. **`setFrame` resizes the object to the new frame**, and applies the frame's pivot if it has one, unless you pass `false, false`. This matters when frames differ in size, such as for a physics body or hit area.
+4. **`setTintFill` is gone.** It only logs an error. Use `setTint(c).setTintMode(Phaser.TintModes.FILL)`.
+5. **Default game size is 1024x768.** Position from `this.scale.width` and `this.scale.height` rather than 800x600 habits.
+6. **Overriding `preUpdate` on a Sprite** without calling `super.preUpdate(time, delta)` freezes its animation.
