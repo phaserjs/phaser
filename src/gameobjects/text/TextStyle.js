@@ -9,6 +9,9 @@ var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
 var GetValue = require('../../utils/object/GetValue');
 var MeasureText = require('./MeasureText');
 
+//  Matches a CSS font size (a number with a unit, or a size keyword), with an optional line height
+var FONT_SIZE_REGEX = /^(?:\d*\.?\d+[a-z%]+|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)(?:\/\S+)?$/i;
+
 //  Key: [ Object Key, Default Value ]
 
 var propertyMap = {
@@ -539,6 +542,10 @@ var TextStyle = new Class({
      *
      * If a string is given, the font family is set.
      *
+     * The string can also be a CSS font shorthand, such as `'bold 16px Arial'` or
+     * `'24px "Press Start 2P", monospace'`. Any values before the font size are used as
+     * the font style and everything after the font size is used as the font family.
+     *
      * If an object is given, the `fontFamily`, `fontSize` and `fontStyle`
      * properties of that object are set.
      *
@@ -566,13 +573,41 @@ var TextStyle = new Class({
         }
         else
         {
-            var fontSplit = font.split(' ');
+            var fontSplit = font.trim().split(/\s+/);
+            var sizeIndex = -1;
 
-            var i = 0;
+            //  The font size is the first token that is a CSS size, such as `16px`, `1.5em` or `large`,
+            //  optionally followed by a line height (`16px/20px`). Stop at the first quoted token,
+            //  so a quoted font family such as `"Slabo 13px"` is never read as the size.
+            for (var i = 0; i < fontSplit.length; i++)
+            {
+                if (fontSplit[i].charAt(0) === '"' || fontSplit[i].charAt(0) === '\'')
+                {
+                    break;
+                }
 
-            fontStyle = (fontSplit.length > 2) ? fontSplit[i++] : '';
-            fontSize = fontSplit[i++] || '16px';
-            fontFamily = fontSplit[i++] || 'Courier';
+                if (FONT_SIZE_REGEX.test(fontSplit[i]))
+                {
+                    sizeIndex = i;
+                    break;
+                }
+            }
+
+            if (sizeIndex === -1)
+            {
+                //  No font size was given, so the whole string is the font family
+                fontStyle = this.fontStyle;
+                fontSize = this.fontSize;
+                fontFamily = font.trim() || 'Courier';
+            }
+            else
+            {
+                //  Everything before the size is the style and everything after it is the family,
+                //  which can contain spaces, quotes and a comma separated list of fallback fonts
+                fontStyle = fontSplit.slice(0, sizeIndex).join(' ');
+                fontSize = fontSplit[sizeIndex];
+                fontFamily = fontSplit.slice(sizeIndex + 1).join(' ') || 'Courier';
+            }
         }
 
         if (fontFamily !== this.fontFamily || fontSize !== this.fontSize || fontStyle !== this.fontStyle)
