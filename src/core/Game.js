@@ -26,7 +26,6 @@ var SceneManager = require('../scene/SceneManager');
 var TextureEvents = require('../textures/events');
 var TextureManager = require('../textures/TextureManager');
 var TimeStep = require('./TimeStep');
-var VisibilityHandler = require('./VisibilityHandler');
 
 if (typeof FEATURE_SOUND)
 {
@@ -312,7 +311,7 @@ var Game = new Class({
 
         /**
          * Does the window the game is running in currently have focus or not?
-         * This is modified by the VisibilityHandler.
+         * This is set automatically in response to {@link Phaser.Core.Events#BLUR} and {@link Phaser.Core.Events#FOCUS}.
          *
          * @name Phaser.Game#hasFocus
          * @type {boolean}
@@ -418,9 +417,19 @@ var Game = new Class({
     },
 
     /**
-     * Called automatically by Game.boot once all of the global systems have finished setting themselves up.
-     * By this point the Game is now ready to start the main loop running.
-     * It will also enable the Visibility Handler.
+     * Starts the Game's main loop.
+     *
+     * This is called automatically by {@link Phaser.Game#texturesReady} once the Texture Manager
+     * has finished preparing the default textures. You should not need to call it yourself.
+     *
+     * This method:
+     *
+     * - Sets {@link Phaser.Game#isRunning} to `true`.
+     * - Starts the Time Step.
+     * - Adds the `visibilitychange`, `blur` and `focus` browser listeners, which re-emit as
+     *   the HIDDEN, VISIBLE, BLUR and FOCUS game events.
+     * - If the `autoFocus` config option is enabled, calls `window.focus()` so the game
+     *   receives keyboard input immediately.
      *
      * @method Phaser.Game#start
      * @protected
@@ -441,7 +450,7 @@ var Game = new Class({
             this.loop.start(this.headlessStep.bind(this));
         }
 
-        VisibilityHandler(this);
+        this.addVisibilityHandlers();
 
         var eventEmitter = this.events;
 
@@ -449,6 +458,100 @@ var Game = new Class({
         eventEmitter.on(Events.VISIBLE, this.onVisible, this);
         eventEmitter.on(Events.BLUR, this.onBlur, this);
         eventEmitter.on(Events.FOCUS, this.onFocus, this);
+
+        //  Automatically give the window focus unless config says otherwise
+        if (window.focus && this.config.autoFocus)
+        {
+            window.focus();
+        }
+    },
+
+    /**
+     * Adds `visibilitychange`, `blur`, and `focus` event handlers for the Game.
+     *
+     * These events are re-emitted through {@link Phaser.Game#events the Game's Event Emitter} so that the rest of
+     * the framework can respond appropriately.
+     *
+     * @method Phaser.Game#addVisibilityHandlers
+     * @private
+     * @since 4.3.0
+     *
+     * @fires Phaser.Core.Events#BLUR
+     * @fires Phaser.Core.Events#FOCUS
+     * @fires Phaser.Core.Events#HIDDEN
+     * @fires Phaser.Core.Events#VISIBLE
+     */
+    addVisibilityHandlers: function ()
+    {
+        var eventEmitter = this.events;
+        var doc = document;
+        var win = window;
+        var visibilityEvent = null;
+        var hiddenProp = null;
+
+        if (doc.hidden !== undefined)
+        {
+            visibilityEvent = 'visibilitychange';
+            hiddenProp = 'hidden';
+        }
+        else
+        {
+            //  Fall back to vendor-prefixed names for older browsers
+            var vendors = [ 'webkit', 'moz', 'ms' ];
+
+            for (var i = 0; i < vendors.length; i++)
+            {
+                var prefix = vendors[i];
+
+                if (doc[prefix + 'Hidden'] !== undefined)
+                {
+                    visibilityEvent = prefix + 'visibilitychange';
+                    hiddenProp = prefix + 'Hidden';
+                    break;
+                }
+            }
+        }
+
+        var onChange = function ()
+        {
+            if (doc[hiddenProp])
+            {
+                eventEmitter.emit(Events.HIDDEN);
+            }
+            else
+            {
+                eventEmitter.emit(Events.VISIBLE);
+            }
+        };
+
+        var onBlur = function ()
+        {
+            eventEmitter.emit(Events.BLUR);
+        };
+
+        var onFocus = function ()
+        {
+            eventEmitter.emit(Events.FOCUS);
+        };
+
+        if (visibilityEvent)
+        {
+            doc.addEventListener(visibilityEvent, onChange, false);
+        }
+
+        win.addEventListener('blur', onBlur, false);
+        win.addEventListener('focus', onFocus, false);
+
+        eventEmitter.once(Events.DESTROY, function ()
+        {
+            if (visibilityEvent)
+            {
+                doc.removeEventListener(visibilityEvent, onChange, false);
+            }
+
+            win.removeEventListener('blur', onBlur, false);
+            win.removeEventListener('focus', onFocus, false);
+        });
     },
 
     /**
@@ -578,7 +681,8 @@ var Game = new Class({
     },
 
     /**
-     * Called automatically by the Visibility Handler.
+     * Called automatically by the Game's `visibilitychange` event handler.
+     * This is only called if the browser supports the Page Visibility API.
      * This will pause the main loop and then emit a pause event.
      *
      * @method Phaser.Game#onHidden
@@ -617,7 +721,8 @@ var Game = new Class({
     },
 
     /**
-     * Called automatically by the Visibility Handler.
+     * Called automatically by the `visibilitychange` event handler.
+     * This is only called if the browser supports the Page Visibility API.
      * This will resume the main loop and then emit a resume event.
      *
      * @method Phaser.Game#onVisible
@@ -654,8 +759,8 @@ var Game = new Class({
     },
 
     /**
-     * Called automatically by the Visibility Handler.
-     * This will set the main loop into a 'blurred' state, which pauses it.
+     * Called automatically by Game's `blur` event handler.
+     * This will set the main loop into a 'blurred' state.
      *
      * @method Phaser.Game#onBlur
      * @protected
@@ -669,8 +774,8 @@ var Game = new Class({
     },
 
     /**
-     * Called automatically by the Visibility Handler.
-     * This will set the main loop into a 'focused' state, which resumes it.
+     * Called automatically by Game's `focus` event handler.
+     * This will set the main loop into a 'focused' state.
      *
      * @method Phaser.Game#onFocus
      * @protected
