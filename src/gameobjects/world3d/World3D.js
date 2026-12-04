@@ -867,7 +867,8 @@ var World3D = new Class({
      * ```
      *
      * The geometry is the size you draw it, and its depth runs along the z
-     * axis. See `Geometry3D.Extrude` for more.
+     * axis, half to each side of where the mesh is: a shape 6 deep, in a mesh
+     * at a z of 0, runs from -3 to 3. See `Geometry3D.Extrude` for more.
      *
      * @method Phaser.GameObjects.World3D#createExtrude
      * @since 4.3.0
