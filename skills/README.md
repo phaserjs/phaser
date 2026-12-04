@@ -72,6 +72,7 @@ Start with [phaser4-core](phaser4-core/SKILL.md). It has the rules every piece o
 | [masks-and-stencils](masks-and-stencils/SKILL.md) | Masking: the Mask filter, Stencil, StencilReference, and the Canvas GeometryMask |
 | [lighting](lighting/SKILL.md) | Lights, normal maps, cone lights, self-shadowing and PointLight |
 | [custom-rendering](custom-rendering/SKILL.md) | The Shader Game Object, custom filters and render nodes |
+| [world3d](world3d/SKILL.md) | World3D: a 3D world in a Game Object, with models built from shapes, 3D lights, a 3D camera, terrain and decals |
 
 ### Utilities
 
