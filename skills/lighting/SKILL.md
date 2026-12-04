@@ -7,7 +7,7 @@ metadata:
 
 # Lighting
 
-Per-pixel lights in WebGL. A Scene's lights shade every Game Object which has lighting turned on, using its normal map if it has one. This skill also covers the PointLight Game Object and the ImageLight filter, which are separate from the lights.
+Per-pixel lights in WebGL. A Scene's lights shade every Game Object which has lighting turned on, using its normal map if it has one. This skill also covers the PointLight Game Object and the ImageLight filter, which are separate from the lights. The lights of a World3D are separate too: see [world3d](../world3d/SKILL.md).
 
 Source: `src/gameobjects/lights/LightsManager.js`, `src/gameobjects/lights/Light.js`, `src/gameobjects/components/Lighting.js`, `src/gameobjects/pointlight/PointLight.js`, `src/filters/ImageLight.js`, `docs/Phaser 4 Cone Lights/`. Related: [loading-assets](../loading-assets/SKILL.md), [filters-and-postfx](../filters-and-postfx/SKILL.md), [tilemaps](../tilemaps/SKILL.md), [particles](../particles/SKILL.md), [phaser4-core](../phaser4-core/SKILL.md).
 

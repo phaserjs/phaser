@@ -1,6 +1,6 @@
 ---
 name: v4-new-features
-description: "A map of what Phaser 4.0 to 4.3 added, a few lines each, with the skill which covers it: Filters, render nodes, lighting and cone lights, tint modes and setTint2, CaptureFrame, Gradient, the Noise objects, Sky and its stars, SpriteGPULayer, TilemapGPULayer, Stamp, Mesh2D, Stencil, CustomContext, setFPSLimit, SDF Graphics and Shapes, line joins, clean alpha, the Loader AbortSignal and the Phaser.AUTO fallback to Canvas. Use when asked what's new in Phaser 4 or a 4.x release, or when choosing a v4-only object for huge numbers of sprites, large tilemaps, procedural noise, gradients, banded skies, starfields or meshes. Triggers on: what's new, 4.1, 4.2, 4.3, Salusa, Giedi, Arrakis, changelog, SpriteGPULayer, TilemapGPULayer, Mesh2D, Stencil, noise, gradient, sky, starfield, raster bands."
+description: "A map of what Phaser 4.0 to 4.3 added, a few lines each, with the skill which covers it: Filters, render nodes, lighting and cone lights, tint modes and setTint2, CaptureFrame, Gradient, the Noise objects, Sky and its stars, World3D, SpriteGPULayer, TilemapGPULayer, Stamp, Mesh2D, Stencil, CustomContext, setFPSLimit, SDF Graphics and Shapes, line joins, clean alpha, the Loader AbortSignal and the Phaser.AUTO fallback to Canvas. Use when asked what's new in Phaser 4 or a 4.x release, or when choosing a v4-only object for huge numbers of sprites, large tilemaps, procedural noise, gradients, banded skies, starfields or meshes. Triggers on: what's new, 4.1, 4.2, 4.3, Salusa, Giedi, Arrakis, changelog, SpriteGPULayer, TilemapGPULayer, Mesh2D, Stencil, noise, gradient, sky, starfield, raster bands."
 metadata:
   phaser-version: "4.3.0"
 ---
@@ -122,6 +122,7 @@ Other features:
 | --- | --- | --- |
 | Two-color tint | `TintModes.MULTIPLY_ADD`, with `setTint2()` | [game-object-components](../game-object-components/SKILL.md) |
 | Sky and stars | `this.add.sky(colors)`, `sky.addStars(config)`: banded backdrops and starfields | Quick start above |
+| World3D | `this.add.world3D(x, y, width, height)`: a small, fast 3D world in one Game Object, with models built from shapes, 3D lights, a 3D camera, terrain, particles and decals. WebGL only | [world3d](../world3d/SKILL.md) |
 | WebGL to Canvas fallback | `type: Phaser.AUTO` falls back to Canvas if the WebGL Renderer can't be created. `Phaser.WEBGL` still throws | [game-setup-and-config](../game-setup-and-config/SKILL.md) |
 | Abort loading | `this.load.xhr.signal = controller.signal`, or `signal` in a file's XHR settings | [loading-assets](../loading-assets/SKILL.md) |
 | Loader prefix in config | `loader: { prefix: 'LEVEL1.' }` | [loading-assets](../loading-assets/SKILL.md) |

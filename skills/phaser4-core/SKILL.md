@@ -62,7 +62,7 @@ Don't write them, and replace them when porting:
 | `setTintFill(color)` | `setTint(color).setTintMode(Phaser.TintModes.FILL)`. `setTintFill` still exists, but only logs an error |
 | `Phaser.Geom.Point` | `Phaser.Math.Vector2` |
 | `Phaser.Math.PI2` | `Phaser.Math.TAU`, which is now `Math.PI * 2`. v3's `TAU` was `PI / 2`: that's now `Phaser.Math.PI_OVER_2` |
-| `Mesh`, `Plane` | Gone. `Mesh2D` (4.2) draws a 2D mesh |
+| `Mesh`, `Plane` | Gone. `Mesh2D` (4.2) draws a 2D mesh, and `World3D` (4.3) draws a 3D world |
 | `Phaser.Structs.Set` | Native `Set`. `Phaser.Structs.Map` still exists |
 
 The full tables are in [v3-to-v4-migration](../v3-to-v4-migration/SKILL.md).
@@ -75,7 +75,7 @@ Not 800x600. Set `width` and `height` in the config, and position by `this.scale
 
 `Phaser.AUTO` uses WebGL, and since 4.3 it falls back to Canvas if the WebGL context can't be created. So code for `AUTO` can run in either renderer.
 
-These need WebGL: filters, lighting, Stencil and StencilReference, CustomContext, the Shader, Gradient, Sky and Noise objects, Mesh2D, SpriteGPULayer, TilemapGPULayer, CaptureFrame and clean alpha. In Canvas most of them draw nothing or do nothing, but a Stencil or CustomContext is a plain Container there, so its children are drawn. Guard them:
+These need WebGL: filters, lighting, Stencil and StencilReference, CustomContext, the Shader, Gradient, Sky and Noise objects, World3D, Mesh2D, SpriteGPULayer, TilemapGPULayer, CaptureFrame and clean alpha. In Canvas most of them draw nothing or do nothing, but a Stencil or CustomContext is a plain Container there, so its children are drawn. Guard them:
 
 ```js
 if (this.renderer.type === Phaser.WEBGL)
@@ -163,6 +163,7 @@ See [scale-and-responsive](../scale-and-responsive/SKILL.md) for pixel art.
 | Filters: glow, blur, shadow, Camera effects | [filters-and-postfx](../filters-and-postfx/SKILL.md) |
 | Masks, holes, Stencil, cut-outs | [masks-and-stencils](../masks-and-stencils/SKILL.md) |
 | Lights, normal maps, PointLight | [lighting](../lighting/SKILL.md) |
+| 3D: a World3D, models from shapes, 3D lights and camera | [world3d](../world3d/SKILL.md) |
 | Shaders, custom filters, render nodes | [custom-rendering](../custom-rendering/SKILL.md) |
 | Drawing to textures, snapshots, trails | [render-textures](../render-textures/SKILL.md) |
 | Curves, paths, path followers | [curves-and-paths](../curves-and-paths/SKILL.md) |

@@ -20,6 +20,7 @@
  * @property {Phaser.Types.Renderer.WebGL.WebGLStencilParameters} [stencilParameters] - The stencil parameters to use when rendering.
  * @property {Phaser.Renderer.WebGL.DrawingContext} [copyFrom] - The DrawingContext to copy from.
  * @property {boolean} [enableMipmap=false] - Whether to enable mipmaps on the framebuffer texture, if it exists.
+ * @property {boolean} [depthBuffer=false] - Whether to give the framebuffer a depth buffer, used if `useCanvas` is not set.
  * @property {number} [width] - The width of the framebuffer, used if `copyFrom` and `useCanvas` are not set. Default is the renderer width.
  * @property {number} [height] - The height of the framebuffer, used if `copyFrom` and `useCanvas` are not set. Default is the renderer height.
  * @property {Phaser.Renderer.WebGL.DrawingContextPool} [pool] - The pool to return to when this context is no longer needed. Used only for temporary contexts.
