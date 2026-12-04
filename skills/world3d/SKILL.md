@@ -1,6 +1,6 @@
 ---
 name: world3d
-description: "Phaser 4.3 World3D: a small, fast, retro 3D world inside one Game Object, WebGL only (this.add.world3D). Covers building models in code from shapes (addBox, addSphere, addCylinder, addPlane, addWall, addBillboard, addContainer, Mesh3D.add, createLathe, createExtrude), terrain (addTerrain, getHeightAt), textures and normal maps, 3D lights (setAmbientColor, addLight, addSpotLight, maxLights), fog, sky, reflections, shadows, glow, decals, 3D particles, the Camera3D and its orbit, free and follow controls, and picking with raycast. Use when making a 3D scene, a first or third person game, a dungeon crawler, a racing or flying game, a model from primitives, or a 3D backdrop for a 2D game. It has no model loader, skeletal animation or physics. Triggers on: 3D, World3D, world3D, Mesh3D, Billboard3D, Camera3D, Light3D, first person, FPS, third person, dungeon crawler, low poly, PS1, retro 3D, 3D model, lathe, extrude, heightmap, terrain, skybox, decal, spot light, raycast, orbit camera, z-fighting."
+description: "Phaser 4.3 World3D: a small, fast, retro 3D world inside one Game Object, WebGL only (this.add.world3D). Covers building models in code from shapes (addBox, addSphere, addCylinder, addPlane, addWall, addBillboard, addContainer, Mesh3D.add, createLathe, createExtrude), terrain (addTerrain, getHeightAt), textures and normal maps, 3D lights (setAmbientColor, addLight, addSpotLight, setTiledLights), fog, sky, reflections, shadows, glow, decals, 3D particles, the Camera3D and its orbit, free and follow controls, and picking with raycast. Use when making a 3D scene, a first or third person game, a dungeon crawler, a racing or flying game, a model from primitives, or a 3D backdrop for a 2D game. It has no model loader, skeletal animation or physics. Triggers on: 3D, World3D, world3D, Mesh3D, Billboard3D, Camera3D, Light3D, first person, FPS, third person, dungeon crawler, low poly, PS1, retro 3D, 3D model, lathe, extrude, heightmap, terrain, skybox, decal, spot light, raycast, orbit camera, z-fighting."
 metadata:
   phaser-version: "4.3.0"
 ---
@@ -191,6 +191,7 @@ lamp.startFollow(mesh, 0, 0.5, 0);    //  goes where the mesh goes. The offset t
 - A light fades to nothing at its `radius`. An intensity above 1 is fine, and is how to get strong color.
 - A spot light shines straight down until you call `setDirection(x, y, z)` or `lookAt(x, y, z)`. `setCone(angle, softness)` turns any light into one, and an angle of 0 turns it back. On a light which follows a mesh, the direction is in the space of the mesh, so a headlight turns with its car.
 - Only the `world.maxLights` nearest to the camera are drawn, which is 8 by default. Every pixel of every lit mesh works out every one of them, so raise it with care, and give lights a small radius.
+- **For many lights**, such as one on each rocket, torch or lamp, call `world.setTiledLights()`. Every light in view is then drawn, up to 255, and a pixel works out only those which reach it. The world looks the same, and `maxLights` isn't used. `world.lightsDropped` should stay at 0: if it doesn't, too many lights overlap, so shrink their radius. `clearTiledLights()` turns it off.
 - A `Light3D` has `setPosition`, `setRadius`, `setColor`, `setIntensity` and `setVisible`. `world.removeLight(light)` removes one.
 - These are not the Scene's 2D lights: `this.lights` and `setLighting(true)` do nothing here. `mesh.setLighting(false)` makes a mesh ignore the 3D lights, and show its texture at full brightness.
 
@@ -297,4 +298,4 @@ world.createFollowControl({ target: car, distance: 8, height: 3, lerp: 0.1 });  
 - **Meshes aren't Game Objects.** No input events, no `setDepth`, no Scene lights, no filters on one mesh. Filters go on the World3D as a whole.
 - **`setSize` isn't inherited, `setScale` is.**
 - **The world is a texture of a fixed size.** Call `world.resize(width, height)` if the game is resized. The World3D itself is an Image: `setPosition`, `setScale`, `setDisplaySize`, `setDepth` and `setScrollFactor(0)` place it in the Scene.
-- **Glow, shadows and the sky use GPU memory only once you call them**, and `clearGlow`, `clearShadows` and `clearSky` give it back.
+- **Glow, shadows, the sky and tiled lights use GPU memory only once you call them**, and `clearGlow`, `clearShadows`, `clearSky` and `clearTiledLights` give it back.

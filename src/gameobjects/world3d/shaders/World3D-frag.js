@@ -13,6 +13,18 @@
 //  the cosine of the edge of the cone, times that length. A point light has
 //  no direction, and an edge of -1, which lights everything.
 //
+//  With `TILED_LIGHTS` defined, the lights aren't uniforms. `uLightSampler` has
+//  one light to a row: its position from the camera, as two bytes for each
+//  axis, as a part of `uLightRange.x`, then its radius, its color, and the
+//  square root of its brightness, as a part of `uLightRange.y`. A row past
+//  `uLightRange.z` is a spot light, which has its direction and cone too.
+//  `uTileSampler` lists the rows of the lights which reach each tile of the
+//  screen, at each slice of distance from the camera, four to a texel, and a
+//  0 ends a list. `uTile` is the tiles to a pixel, and the size of a texel of
+//  that texture. `uCluster` is the slices to each doubling of distance, the
+//  last slice, and the rows of tiles in a slice. `TILE_TEXELS` is the texels
+//  which hold the list of one tile.
+//
 //  The texture coordinate also holds how much the mesh glows, and the sign
 //  of its tangent. With `uGlowPass` set, only the glow of a mesh is drawn,
 //  which the World3D then blurs and adds to the world.
@@ -65,6 +77,14 @@ module.exports = [
     '#ifdef SPOT_LIGHTS',
     'uniform vec4 uLightSpot[LIGHT_COUNT];',
     '#endif',
+    '#endif',
+    '#ifdef TILED_LIGHTS',
+    'uniform sampler2D uLightSampler;',
+    'uniform sampler2D uTileSampler;',
+    'uniform vec4 uTile;',
+    'uniform vec3 uLightRange;',
+    'uniform vec3 uCluster;',
+    'const vec2 UNPACK = vec2(65280.0 / 65535.0, 255.0 / 65535.0);',
     '#endif',
     'varying vec3 outWorldPosition;',
     'varying vec3 outNormal;',
@@ -155,6 +175,57 @@ module.exports = [
     '        if (shine > 0.0)',
     '        {',
     '            glint += uLightColor[i] * (falloff * min(facing * 4.0, 1.0) * highlight(normal, toLight / range, view));',
+    '        }',
+    '    }',
+    '#endif',
+    '#ifdef TILED_LIGHTS',
+    '    vec2 tile = floor(gl_FragCoord.xy * uTile.xy);',
+    '    float slice = clamp(floor(log2(max(distance(outWorldPosition, uCameraPosition), 1.0)) * uCluster.x), 0.0, uCluster.y);',
+    '    vec2 tileCoord = vec2(tile.x * float(TILE_TEXELS) + 0.5, tile.y + slice * uCluster.z + 0.5) * uTile.zw;',
+    '    bool done = false;',
+    '    for (int j = 0; j < TILE_TEXELS; j++)',
+    '    {',
+    '        vec4 ids = texture2D(uTileSampler, vec2(tileCoord.x + float(j) * uTile.z, tileCoord.y)) * 255.0;',
+    '        for (int k = 0; k < 4; k++)',
+    '        {',
+    '            float id = ids[k];',
+    '            if (id < 0.5)',
+    '            {',
+    '                done = true;',
+    '                break;',
+    '            }',
+    '            float row = (id - 0.5) * 0.00390625;',
+    '            vec4 dataA = texture2D(uLightSampler, vec2(0.0625, row));',
+    '            vec4 dataB = texture2D(uLightSampler, vec2(0.1875, row));',
+    '            vec4 dataC = texture2D(uLightSampler, vec2(0.3125, row));',
+    '            vec3 place = vec3(dot(dataA.rg, UNPACK), dot(dataA.ba, UNPACK), dot(dataB.rg, UNPACK));',
+    '            vec3 toLight = uCameraPosition + (place * 2.0 - 1.0) * uLightRange.x - outWorldPosition;',
+    '            vec3 lightColor = dataC.rgb * (dataC.a * dataC.a * uLightRange.y);',
+    '            float range = max(length(toLight), 0.0001);',
+    '            float falloff = max(1.0 - range / (dot(dataB.ba, UNPACK) * uLightRange.x), 0.0);',
+    '            float facing = max(dot(normal, toLight / range), 0.0);',
+    '            falloff *= falloff;',
+    '#ifdef SPOT_LIGHTS',
+    '            if (id > uLightRange.z)',
+    '            {',
+    '                vec4 dataD = texture2D(uLightSampler, vec2(0.4375, row));',
+    '                vec4 dataE = texture2D(uLightSampler, vec2(0.5625, row));',
+    '                vec4 dataF = texture2D(uLightSampler, vec2(0.6875, row));',
+    '                vec3 aim = vec3(dot(dataD.rg, UNPACK), dot(dataD.ba, UNPACK), dot(dataE.rg, UNPACK)) * 2.0 - 1.0;',
+    '                float outer = dot(dataE.ba, UNPACK) * 2.0 - 1.0;',
+    '                float cone = clamp((dot(toLight / range, -aim) - outer) / max(dot(dataF.rg, UNPACK) * 2.0, 0.001), 0.0, 1.0);',
+    '                falloff *= cone * cone * (3.0 - 2.0 * cone);',
+    '            }',
+    '#endif',
+    '            light += lightColor * (falloff * facing);',
+    '            if (shine > 0.0)',
+    '            {',
+    '                glint += lightColor * (falloff * min(facing * 4.0, 1.0) * highlight(normal, toLight / range, view));',
+    '            }',
+    '        }',
+    '        if (done)',
+    '        {',
+    '            break;',
     '        }',
     '    }',
     '#endif',

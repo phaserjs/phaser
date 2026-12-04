@@ -44,6 +44,84 @@ var SortByNearest = function (a, b)
     return a.sortDepth - b.sortDepth;
 };
 
+//  The tiled lights split the screen into a grid of tiles, and cut each tile into
+//  slices by distance from the camera, each further and deeper than the last,
+//  so a pixel only works out the lights which are near it on screen and in depth.
+var TILES_X = 32;
+var TILES_Y = 24;
+var TILES_Z = 16;
+
+//  The texels which hold one light in the texture of the lights.
+var LIGHT_TEXELS = 8;
+
+//  Writes a value from 0 to 1 to two bytes of an array, the high byte first.
+var Pack16 = function (out, offset, value)
+{
+    var whole = Math.round(Math.max(0, Math.min(1, value)) * 65535);
+
+    out[offset] = whole >> 8;
+    out[offset + 1] = whole & 0xff;
+};
+
+//  Finds the slice of depth which holds a distance from the camera.
+var GetSlice = function (distance, scale)
+{
+    return Math.max(0, Math.min(TILES_Z - 1, Math.floor(Math.log(Math.max(distance, 1)) / Math.LN2 * scale)));
+};
+
+//  Finds the tiles, along one axis of the screen, which a light reaches, and writes
+//  the first and the last to `out`. Returns false if it is off the screen.
+//  `center` and `depth` are where the light is, as the camera sees it, along that
+//  axis and into the screen. `slope` is the tangent of half the field of view along
+//  that axis, or half the size of the view if the camera is orthographic.
+var GetTileSpan = function (center, depth, radius, slope, ortho, tiles, out, offset)
+{
+    var low = -1;
+    var high = 1;
+
+    if (ortho)
+    {
+        low = (center - radius) / slope;
+        high = (center + radius) / slope;
+    }
+    else
+    {
+        var distance = Math.sqrt(center * center + depth * depth);
+
+        //  If the camera is inside the light, it reaches the whole axis.
+        if (distance > radius)
+        {
+            //  The angles, from straight ahead, of the two edges of the light.
+            var angle = Math.atan2(center, depth);
+            var spread = Math.asin(radius / distance);
+            var limit = Math.PI * 0.5 - 0.0001;
+
+            low = (angle - spread <= -limit) ? -Infinity : Math.tan(angle - spread) / slope;
+            high = (angle + spread >= limit) ? Infinity : Math.tan(angle + spread) / slope;
+
+            if (angle - spread >= limit)
+            {
+                low = Infinity;
+            }
+
+            if (angle + spread <= -limit)
+            {
+                high = -Infinity;
+            }
+        }
+    }
+
+    if (high < -1 || low > 1)
+    {
+        return false;
+    }
+
+    out[offset] = Math.max(0, Math.min(tiles - 1, Math.floor((low * 0.5 + 0.5) * tiles)));
+    out[offset + 1] = Math.max(0, Math.min(tiles - 1, Math.floor((high * 0.5 + 0.5) * tiles)));
+
+    return true;
+};
+
 //  Writes a 0xRRGGBB color to an array, as three values from 0 to 1, multiplied by a scale.
 var SetColor = function (out, offset, color, scale)
 {
@@ -266,6 +344,7 @@ var World3D = new Class({
          * nearest to the camera are drawn.
          *
          * Every pixel of every lit mesh works out every light, so fewer are faster.
+         * For a world with many lights, see `setTiledLights`, which doesn't use this.
          *
          * @name Phaser.GameObjects.World3D#maxLights
          * @type {number}
@@ -273,6 +352,54 @@ var World3D = new Class({
          * @since 4.3.0
          */
         this.maxLights = 8;
+
+        /**
+         * Are the lights of this world drawn from tiles? Turn it on with
+         * `setTiledLights`, and off with `clearTiledLights`.
+         *
+         * @name Phaser.GameObjects.World3D#tiledLights
+         * @type {boolean}
+         * @default false
+         * @readonly
+         * @since 4.3.0
+         */
+        this.tiledLights = false;
+
+        /**
+         * The most lights one tile draws, when the lights are drawn from tiles:
+         * 4, 8, 12 or 16. Set it with `setTiledLights`.
+         *
+         * @name Phaser.GameObjects.World3D#maxTileLights
+         * @type {number}
+         * @default 16
+         * @readonly
+         * @since 4.3.0
+         */
+        this.maxTileLights = 16;
+
+        /**
+         * The number of point and spot lights which were drawn in the last frame.
+         *
+         * @name Phaser.GameObjects.World3D#lightsDrawn
+         * @type {number}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.lightsDrawn = 0;
+
+        /**
+         * The number of point and spot lights which are on, but were left out of
+         * the last frame. They are those past `maxLights`, or, with tiled lights,
+         * those in view which reach a tile that was full.
+         *
+         * If it is often above 0 with tiled lights, give the lights a smaller radius.
+         *
+         * @name Phaser.GameObjects.World3D#lightsDropped
+         * @type {number}
+         * @readonly
+         * @since 4.3.0
+         */
+        this.lightsDropped = 0;
 
         /**
          * The color of the light which reaches every mesh, from every side, as a `0xRRGGBB` value.
@@ -639,6 +766,21 @@ var World3D = new Class({
         this._sorted = [];
         this._lights = [];
         this._textures = [ null, null, null, null ];
+
+        //  The tiled lights: a texture of the lights, one to a row, and a texture
+        //  of which lights reach each tile. Both are only made by `setTiledLights`.
+        this._lightTexture = null;
+        this._lightData = null;
+        this._tileTexture = null;
+        this._tileData = null;
+        this._tileCounts = null;
+        this._tileTexels = 0;
+        this._tilesEmpty = true;
+        this._tileSpot = false;
+        this._delta = 0;
+        this._tile = new Float32Array(4);
+        this._lightRange = new Float32Array(3);
+        this._cluster = new Float32Array(3);
         this._planes = new Float32Array(24);
         this._decals = [];
         this._normal = { x: 0, y: 0, z: 0 };
@@ -694,6 +836,8 @@ var World3D = new Class({
      */
     preUpdate: function (time, delta)
     {
+        this._delta = delta;
+
         var animated = this.animated;
 
         for (var i = 0; i < animated.length; i++)
@@ -2012,6 +2156,120 @@ var World3D = new Class({
     },
 
     /**
+     * Draws the point and spot lights of this world from tiles, so that it can
+     * have many more of them in view than `maxLights`: up to 255.
+     *
+     * As it starts, every pixel of every lit mesh works out every light which
+     * is drawn, so a world draws only the `maxLights` nearest to its camera.
+     * With this, the screen is split into a grid of 32 by 24 tiles, each cut
+     * into 16 slices by distance from the camera, and a pixel works out only
+     * the lights which reach its tile, at its depth. Every light in view is
+     * drawn, and `maxLights` isn't used. The world looks as it did.
+     *
+     * Use it for a world with many small lights: one on each rocket, torch or
+     * street lamp. A world with a handful of lights gains nothing from it.
+     *
+     * `max` is the most lights one tile draws. If more reach a tile, the
+     * furthest of them from the camera fades out, in every tile, and fades
+     * back in when there is room. `lightsDropped` counts them, and
+     * `lightsDrawn` the rest.
+     *
+     * This creates two textures: one of the lights, and one of the tiles.
+     * Together they use from 56 KB of GPU memory, with a `max` of 4, to 200 KB,
+     * with 16, and as much again in memory, and are sent to the GPU in each
+     * frame which has a light in view. They are only made when you call this,
+     * and `clearTiledLights` frees them.
+     *
+     * It needs a GPU with high precision in its fragment shaders, and 6
+     * texture units, which nearly all have. On one without, this does nothing,
+     * and `tiledLights` stays false.
+     *
+     * @method Phaser.GameObjects.World3D#setTiledLights
+     * @since 4.3.0
+     *
+     * @param {number} [max=16] - The most lights one tile draws: 4, 8, 12 or 16.
+     *
+     * @return {this} This World3D.
+     */
+    setTiledLights: function (max)
+    {
+        if (max === undefined) { max = 16; }
+
+        var texels = Math.max(1, Math.min(4, Math.round(max / 4)));
+
+        if (this.drawingContext)
+        {
+            var renderer = this.renderer;
+            var gl = renderer.gl;
+            var precision = (gl.getShaderPrecisionFormat) ? gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT) : null;
+
+            //  The lights are unpacked from two bytes each, which medium precision can't hold.
+            if (renderer.maxTextures < 6 || !precision || precision.precision === 0)
+            {
+                return this;
+            }
+
+            if (!this._lightTexture)
+            {
+                this._lightData = new Uint8Array(LIGHT_TEXELS * 256 * 4);
+                this._tileCounts = new Uint8Array(TILES_X * TILES_Y * TILES_Z);
+                this._lightTexture = renderer.createUint8ArrayTexture(this._lightData, LIGHT_TEXELS, 256, false, false);
+            }
+
+            if (this._tileTexels !== texels)
+            {
+                if (this._tileTexture)
+                {
+                    renderer.deleteTexture(this._tileTexture);
+                }
+
+                //  It starts as zeroes, which is a list with no lights for every tile.
+                this._tileData = new Uint8Array(TILES_X * TILES_Y * TILES_Z * texels * 4);
+                this._tileTexture = renderer.createUint8ArrayTexture(this._tileData, TILES_X * texels, TILES_Y * TILES_Z, false, false);
+                this._tilesEmpty = true;
+            }
+        }
+
+        this._tileTexels = texels;
+
+        this.tiledLights = true;
+        this.maxTileLights = texels * 4;
+
+        return this;
+    },
+
+    /**
+     * Stops drawing the lights of this world from tiles, and destroys the
+     * two textures which that used. The world then draws the nearest
+     * `maxLights` lights to its camera, as it did before `setTiledLights`.
+     *
+     * @method Phaser.GameObjects.World3D#clearTiledLights
+     * @since 4.3.0
+     *
+     * @return {this} This World3D.
+     */
+    clearTiledLights: function ()
+    {
+        if (this._lightTexture)
+        {
+            this.renderer.deleteTexture(this._lightTexture);
+            this.renderer.deleteTexture(this._tileTexture);
+        }
+
+        this._lightTexture = null;
+        this._lightData = null;
+        this._tileTexture = null;
+        this._tileData = null;
+        this._tileCounts = null;
+        this._tileTexels = 0;
+        this._tileSpot = false;
+
+        this.tiledLights = false;
+
+        return this;
+    },
+
+    /**
      * Gives this world a glow: the meshes, and particles, which have been
      * told to glow spread their color past their edges, as a lamp, a flame,
      * lava or a laser bolt does. Call `Mesh3D.setGlow` on each mesh which
@@ -2536,6 +2794,329 @@ var World3D = new Class({
     },
 
     /**
+     * Gets the shader program which draws the lights from tiles, creating it if needed.
+     *
+     * @method Phaser.GameObjects.World3D#getTiledProgram
+     * @private
+     * @since 4.3.0
+     *
+     * @param {number} texels - The number of texels which hold the lights of a tile, four to each.
+     * @param {boolean} [spot=false] - Is one of the lights a spot light?
+     *
+     * @return {object} The program.
+     */
+    getTiledProgram: function (texels, spot)
+    {
+        var id = 't' + texels + ((spot) ? 's' : '');
+        var entry = this.programs[id];
+
+        if (!entry)
+        {
+            entry = {
+                id: id,
+                lights: 0,
+                tiled: true,
+                program: this.renderer.createProgram(VertexShader, '#define LIGHT_COUNT 0\n#define TILED_LIGHTS\n#define TILE_TEXELS ' + texels + '\n' + ((spot) ? '#define SPOT_LIGHTS\n' : '') + FragmentShader),
+                lightPosition: null,
+                lightColor: null,
+                lightSpot: null
+            };
+
+            this.programs[id] = entry;
+        }
+
+        return entry;
+    },
+
+    /**
+     * Chooses the lights in view, writes them to a texture, and writes which
+     * of them reach each tile of the screen, at each depth, to another.
+     *
+     * @method Phaser.GameObjects.World3D#updateTiledLights
+     * @private
+     * @since 4.3.0
+     *
+     * @return {object} The program which draws them.
+     */
+    updateTiledLights: function ()
+    {
+        var gl = this.renderer.gl;
+        var camera = this.camera;
+        var lights = this.lights;
+        var chosen = this._lights;
+        var texels = this._tileTexels;
+        var cap = texels * 4;
+        var light;
+        var i;
+        var x;
+        var y;
+        var z;
+        var dx;
+        var dy;
+        var dz;
+        var tile;
+
+        var right = camera.right;
+        var up = camera.up;
+        var forward = camera.forward;
+        var near = camera.near;
+        var far = camera.far;
+
+        var ortho = (camera.orthographicHeight > 0);
+        var slopeY = (ortho) ? camera.orthographicHeight * 0.5 : Math.tan(camera.fov * Math.PI / 360);
+        var slopeX = slopeY * this.width / this.height;
+
+        chosen.length = 0;
+
+        for (i = 0; i < lights.length; i++)
+        {
+            light = lights[i];
+
+            if (light.visible && light.intensity > 0 && light.radius > 0)
+            {
+                if (light.follow || light.spot)
+                {
+                    light.update();
+                }
+
+                dx = light.x - camera.x;
+                dy = light.y - camera.y;
+                dz = light.z - camera.z;
+
+                var radius = light.radius;
+                var viewX = dx * right.x + dy * right.y + dz * right.z;
+                var viewY = dx * up.x + dy * up.y + dz * up.z;
+                var viewZ = dx * forward.x + dy * forward.y + dz * forward.z;
+
+                //  Leave out a light which reaches nothing the camera sees. It lights no pixel.
+                if (viewZ + radius < near || viewZ - radius > far ||
+                    !GetTileSpan(viewX, viewZ, radius, slopeX, ortho, TILES_X, light._tiles, 0) ||
+                    !GetTileSpan(viewY, viewZ, radius, slopeY, ortho, TILES_Y, light._tiles, 2))
+                {
+                    //  It comes back at full strength.
+                    light._fade = -1;
+
+                    continue;
+                }
+
+                //  How far the camera is from the edge of the light.
+                light.sortDepth = Math.sqrt(dx * dx + dy * dy + dz * dz) - radius;
+
+                chosen.push(light);
+            }
+        }
+
+        var seen = chosen.length;
+
+        if (seen === 0 && this._tilesEmpty)
+        {
+            //  No lights, and the tiles say so already.
+            this.lightsDrawn = 0;
+            this.lightsDropped = 0;
+
+            return this.getTiledProgram(texels, this._tileSpot);
+        }
+
+        //  The order only matters when a tile fills up, which it can't with this few.
+        if (seen > cap)
+        {
+            chosen.sort(SortByNearest);
+        }
+
+        var data = this._lightData;
+        var tiles = this._tileData;
+        var counts = this._tileCounts;
+        var tileCount = TILES_X * TILES_Y * TILES_Z;
+
+        for (i = 0; i < tileCount; i++)
+        {
+            counts[i] = 0;
+        }
+
+        //  The slices get deeper with distance: this many to each doubling of it.
+        var sliceScale = TILES_Z / (Math.log(Math.max(far, 2)) / Math.LN2);
+
+        //  Positions and brightness are stored as parts of the furthest and the brightest,
+        //  rounded up to a power of two, so that they don't all shift a little as one light moves.
+        var reach = 1;
+        var brightest = 0.0625;
+
+        for (i = 0; i < seen; i++)
+        {
+            light = chosen[i];
+
+            reach = Math.max(reach, Math.abs(light.x - camera.x), Math.abs(light.y - camera.y), Math.abs(light.z - camera.z), light.radius);
+            brightest = Math.max(brightest, light.intensity);
+        }
+
+        reach = Math.pow(2, Math.ceil(Math.log(reach) / Math.LN2));
+        brightest = Math.pow(2, Math.ceil(Math.log(brightest) / Math.LN2));
+
+        //  A light fades in and out over a quarter of a second.
+        var fadeStep = Math.min(this._delta / 250, 1);
+
+        //  Point lights take the rows of the texture from the first up, and spot lights
+        //  from the last down, so the shader knows which is which from the row.
+        var pointRow = 1;
+        var spotRow = 255;
+        var drawn = 0;
+        var dropped = 0;
+
+        for (i = 0; i < seen; i++)
+        {
+            light = chosen[i];
+
+            var span = light._tiles;
+            var x0 = span[0];
+            var x1 = span[1];
+            var y0 = span[2];
+            var y1 = span[3];
+            var z0 = GetSlice(light.sortDepth, sliceScale);
+            var z1 = GetSlice(light.sortDepth + light.radius * 2, sliceScale);
+
+            //  Is there room for it in every tile it reaches? The nearest lights come first.
+            var fits = (drawn < 255);
+
+            for (z = z0; fits && z <= z1; z++)
+            {
+                for (y = y0; fits && y <= y1; y++)
+                {
+                    tile = (z * TILES_Y + y) * TILES_X + x0;
+
+                    for (x = x0; x <= x1; x++)
+                    {
+                        if (counts[tile++] >= cap)
+                        {
+                            fits = false;
+
+                            break;
+                        }
+                    }
+                }
+            }
+
+            //  A light which is left out of one tile would end at the edge of it,
+            //  so it fades out of them all, and back in when there is room.
+            var fade = light._fade;
+
+            if (fade < 0)
+            {
+                //  It has just come into view.
+                fade = (fits) ? 1 : 0;
+            }
+            else
+            {
+                fade = (fits) ? Math.min(fade + fadeStep, 1) : Math.max(fade - fadeStep, 0);
+            }
+
+            light._fade = fade;
+
+            if (!fits)
+            {
+                dropped++;
+            }
+
+            if (fade === 0 || drawn === 255)
+            {
+                continue;
+            }
+
+            drawn++;
+
+            var row = (light.spot) ? spotRow-- : pointRow++;
+            var offset = (row - 1) * LIGHT_TEXELS * 4;
+
+            Pack16(data, offset, (light.x - camera.x) / reach * 0.5 + 0.5);
+            Pack16(data, offset + 2, (light.y - camera.y) / reach * 0.5 + 0.5);
+            Pack16(data, offset + 4, (light.z - camera.z) / reach * 0.5 + 0.5);
+            Pack16(data, offset + 6, light.radius / reach);
+
+            //  The color, at its brightest, and how bright it is, as a square root to keep the dim ones exact.
+            var r = (light.color >> 16) & 0xff;
+            var g = (light.color >> 8) & 0xff;
+            var b = light.color & 0xff;
+            var peak = Math.max(r, g, b, 1);
+
+            data[offset + 8] = Math.round(r / peak * 255);
+            data[offset + 9] = Math.round(g / peak * 255);
+            data[offset + 10] = Math.round(b / peak * 255);
+            data[offset + 11] = Math.round(Math.sqrt(Math.min(peak / 255 * light.intensity * fade / brightest, 1)) * 255);
+
+            if (light.spot)
+            {
+                //  The cosine of the angle from the middle of the cone to its edge,
+                //  and to where it starts to fade.
+                var half = light.cone * 0.5;
+                var outer = Math.cos(half);
+                var inner = Math.cos(half * (1 - Math.max(0, Math.min(1, light.softness))));
+
+                Pack16(data, offset + 12, light._directionX * 0.5 + 0.5);
+                Pack16(data, offset + 14, light._directionY * 0.5 + 0.5);
+                Pack16(data, offset + 16, light._directionZ * 0.5 + 0.5);
+                Pack16(data, offset + 18, outer * 0.5 + 0.5);
+                Pack16(data, offset + 20, (inner - outer) * 0.5);
+            }
+
+            //  Add it to each tile it reaches which has room.
+            for (z = z0; z <= z1; z++)
+            {
+                for (y = y0; y <= y1; y++)
+                {
+                    tile = (z * TILES_Y + y) * TILES_X + x0;
+
+                    for (x = x0; x <= x1; x++)
+                    {
+                        var count = counts[tile];
+
+                        if (count < cap)
+                        {
+                            tiles[tile * cap + count] = row;
+
+                            counts[tile] = count + 1;
+                        }
+
+                        tile++;
+                    }
+                }
+            }
+        }
+
+        //  A 0 ends the list of a tile which isn't full.
+        for (i = 0; i < tileCount; i++)
+        {
+            if (counts[i] < cap)
+            {
+                tiles[i * cap + counts[i]] = 0;
+            }
+        }
+
+        this.lightsDrawn = drawn;
+        this.lightsDropped = dropped;
+
+        this._tilesEmpty = (drawn === 0);
+
+        this._lightTexture.update(data, LIGHT_TEXELS, 256, false, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.NEAREST, gl.NEAREST, gl.RGBA);
+        this._tileTexture.update(tiles, TILES_X * texels, TILES_Y * TILES_Z, false, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.NEAREST, gl.NEAREST, gl.RGBA);
+
+        this._lightRange[0] = reach;
+        this._lightRange[1] = brightest;
+        this._lightRange[2] = spotRow + 0.5;
+
+        this._cluster[0] = sliceScale;
+        this._cluster[1] = TILES_Z - 1;
+        this._cluster[2] = TILES_Y;
+
+        //  Once a spot light has been drawn, keep to the program which draws them,
+        //  as changing program can cost a frame the first time.
+        if (spotRow < 255)
+        {
+            this._tileSpot = true;
+        }
+
+        return this.getTiledProgram(texels, this._tileSpot);
+    },
+
+    /**
      * Chooses the lights to draw this frame, and gets the shader program which draws that many.
      *
      * @method Phaser.GameObjects.World3D#updateLights
@@ -2546,6 +3127,11 @@ var World3D = new Class({
      */
     updateLights: function ()
     {
+        if (this.tiledLights && this._lightTexture)
+        {
+            return this.updateTiledLights();
+        }
+
         var camera = this.camera;
         var lights = this.lights;
         var chosen = this._lights;
@@ -2576,12 +3162,18 @@ var World3D = new Class({
             }
         }
 
+        this.lightsDropped = 0;
+
         if (chosen.length > this.maxLights)
         {
             chosen.sort(SortByNearest);
 
+            this.lightsDropped = chosen.length - this.maxLights;
+
             chosen.length = this.maxLights;
         }
+
+        this.lightsDrawn = chosen.length;
 
         //  A program draws a set number of lights, and one is compiled for each
         //  number used. So round the number up to a power of two, to compile few.
@@ -2773,6 +3365,29 @@ var World3D = new Class({
         program.setUniform('uGlowPass', 0);
 
         var textures = this._textures;
+
+        if (entry.tiled)
+        {
+            //  The tiles are of the texture of the world. The shadow map and the glow
+            //  are other sizes, but neither is lit.
+            this._tile[0] = TILES_X / drawingContext.width;
+            this._tile[1] = TILES_Y / drawingContext.height;
+            this._tile[2] = 1 / (TILES_X * this._tileTexels);
+            this._tile[3] = 1 / (TILES_Y * TILES_Z);
+
+            program.setUniform('uLightSampler', 4);
+            program.setUniform('uTileSampler', 5);
+            program.setUniform('uTile', this._tile);
+            program.setUniform('uLightRange', this._lightRange);
+            program.setUniform('uCluster', this._cluster);
+
+            textures[4] = this._lightTexture;
+            textures[5] = this._tileTexture;
+        }
+        else
+        {
+            textures.length = 4;
+        }
         var shadowContext = this.shadowContext;
         var culling = (this.cullSize > 0);
 
@@ -3709,6 +4324,8 @@ var World3D = new Class({
         this.clearSky();
         this.clearShadows();
         this.clearGlow();
+
+        this.clearTiledLights();
 
         if (this.glowProgram)
         {

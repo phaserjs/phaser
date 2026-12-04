@@ -231,6 +231,11 @@ var Light3D = new Class({
         this._directionX = 0;
         this._directionY = -1;
         this._directionZ = 0;
+
+        //  For tiled lights: the tiles of the screen it reaches, across and then down, and
+        //  how far it has faded in, where -1 is a light which wasn't in view in the last frame.
+        this._tiles = new Int16Array(4);
+        this._fade = -1;
     },
 
     /**

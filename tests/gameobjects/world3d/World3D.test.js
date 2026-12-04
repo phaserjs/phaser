@@ -1034,6 +1034,82 @@ describe('Phaser.GameObjects.World3D', function ()
         });
     });
 
+    describe('setTiledLights', function ()
+    {
+        it('should be off by default', function ()
+        {
+            expect(world.tiledLights).toBe(false);
+            expect(world.maxTileLights).toBe(16);
+            expect(world.lightsDrawn).toBe(0);
+            expect(world.lightsDropped).toBe(0);
+        });
+
+        it('should turn the tiled lights on, with 16 to a tile', function ()
+        {
+            expect(world.setTiledLights()).toBe(world);
+            expect(world.tiledLights).toBe(true);
+            expect(world.maxTileLights).toBe(16);
+        });
+
+        it('should set the most lights in a tile', function ()
+        {
+            world.setTiledLights(4);
+
+            expect(world.maxTileLights).toBe(4);
+
+            world.setTiledLights(8);
+
+            expect(world.maxTileLights).toBe(8);
+
+            world.setTiledLights(12);
+
+            expect(world.maxTileLights).toBe(12);
+        });
+
+        it('should keep the most lights in a tile to a multiple of 4, from 4 to 16', function ()
+        {
+            world.setTiledLights(1);
+
+            expect(world.maxTileLights).toBe(4);
+
+            world.setTiledLights(7);
+
+            expect(world.maxTileLights).toBe(8);
+
+            world.setTiledLights(100);
+
+            expect(world.maxTileLights).toBe(16);
+        });
+
+        it('should not change maxLights', function ()
+        {
+            world.setTiledLights();
+
+            expect(world.maxLights).toBe(8);
+        });
+
+        it('should turn them off with clearTiledLights', function ()
+        {
+            world.setTiledLights(8);
+
+            expect(world.clearTiledLights()).toBe(world);
+            expect(world.tiledLights).toBe(false);
+        });
+
+        it('should be safe to clear when it was never set, and to destroy when it was', function ()
+        {
+            expect(world.clearTiledLights()).toBe(world);
+
+            world.setTiledLights();
+            world.addLight(0, 1, 0, 4);
+
+            expect(function ()
+            {
+                world.destroy();
+            }).not.toThrow();
+        });
+    });
+
     describe('createFollowControl', function ()
     {
         it('should make a control for the camera of the world', function ()
