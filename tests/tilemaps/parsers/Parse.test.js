@@ -254,4 +254,56 @@ describe('Phaser.Tilemaps.Parsers.Parse', function ()
 
         expect(result.format).toBe(Formats.WELTMEISTER);
     });
+
+    it('should load a hexagonal TILED_JSON map with tiles rotated by 120 degrees', function ()
+    {
+        // Tiled marks a tile rotated by 120 degrees on a hexagonal map with 0x10000000
+        var hexJSON = {
+            orientation: 'hexagonal',
+            width: 2,
+            height: 1,
+            tilewidth: 32,
+            tileheight: 32,
+            hexsidelength: 16,
+            staggeraxis: 'y',
+            staggerindex: 'odd',
+            version: 1.10,
+            infinite: false,
+            layers: [
+                {
+                    type: 'tilelayer',
+                    name: 'ground',
+                    id: 1,
+                    x: 0,
+                    y: 0,
+                    width: 2,
+                    height: 1,
+                    opacity: 1,
+                    visible: true,
+                    data: [ 2 | 0x10000000, 3 ]
+                },
+                {
+                    type: 'objectgroup',
+                    name: 'objects',
+                    id: 2,
+                    x: 0,
+                    y: 0,
+                    opacity: 1,
+                    visible: true,
+                    objects: [
+                        { id: 1, gid: 4 | 0x10000000, x: 0, y: 32, width: 32, height: 32, name: '', type: '', rotation: 0, visible: true }
+                    ]
+                }
+            ],
+            tilesets: [
+                { firstgid: 1, name: 'hexes', image: 'hexes.png', imagewidth: 128, imageheight: 32, tilewidth: 32, tileheight: 32, margin: 0, spacing: 0, tilecount: 4, columns: 4 }
+            ]
+        };
+
+        var result = Parse('hex', Formats.TILED_JSON, hexJSON, 32, 32, false);
+
+        expect(result.layers[0].data[0][0].index).toBe(2);
+        expect(result.layers[0].data[0][1].index).toBe(3);
+        expect(result.objects[0].objects[0].gid).toBe(4);
+    });
 });
