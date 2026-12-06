@@ -221,6 +221,65 @@ describe('TextStyle', function ()
             expect(style.fontFamily).toBe('Georgia');
         });
 
+        it('should keep a multi-word font family after the size', function ()
+        {
+            var style = createStyle(parent);
+            style.setFont('bold 32px Times New Roman', false);
+
+            expect(style.fontStyle).toBe('bold');
+            expect(style.fontSize).toBe('32px');
+            expect(style.fontFamily).toBe('Times New Roman');
+        });
+
+        it('should keep a quoted font family and a fallback list after the size', function ()
+        {
+            var style = createStyle(parent);
+            style.setFont('16px "Press Start 2P", monospace', false);
+
+            expect(style.fontStyle).toBe('');
+            expect(style.fontSize).toBe('16px');
+            expect(style.fontFamily).toBe('"Press Start 2P", monospace');
+        });
+
+        it('should treat every token before the size as the font style', function ()
+        {
+            var style = createStyle(parent);
+            style.setFont('italic bold 20px Arial', false);
+
+            expect(style.fontStyle).toBe('italic bold');
+            expect(style.fontSize).toBe('20px');
+            expect(style.fontFamily).toBe('Arial');
+        });
+
+        it('should set only the font family if the string has no font size', function ()
+        {
+            var style = createStyle(parent, { fontSize: '24px', fontStyle: 'bold' });
+            style.setFont('Arial', false);
+
+            expect(style.fontFamily).toBe('Arial');
+            expect(style.fontSize).toBe('24px');
+            expect(style.fontStyle).toBe('bold');
+        });
+
+        it('should set a quoted font family containing digits and spaces', function ()
+        {
+            var style = createStyle(parent, { fontSize: '24px' });
+            style.setFont('"Press Start 2P"', false);
+
+            expect(style.fontFamily).toBe('"Press Start 2P"');
+            expect(style.fontSize).toBe('24px');
+            expect(style.fontStyle).toBe('');
+        });
+
+        it('should not read a size from inside a quoted font family', function ()
+        {
+            var style = createStyle(parent, { fontSize: '24px' });
+            style.setFont('Georgia, "Slabo 13px", serif', false);
+
+            expect(style.fontFamily).toBe('Georgia, "Slabo 13px", serif');
+            expect(style.fontSize).toBe('24px');
+        });
+
         it('should accept an object with fontFamily, fontSize and fontStyle', function ()
         {
             var style = createStyle(parent);
