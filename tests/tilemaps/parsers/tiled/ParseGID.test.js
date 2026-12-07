@@ -3,6 +3,7 @@ var ParseGID = require('../../../../src/tilemaps/parsers/tiled/ParseGID');
 var FLIPPED_HORIZONTAL = 0x80000000;
 var FLIPPED_VERTICAL = 0x40000000;
 var FLIPPED_ANTI_DIAGONAL = 0x20000000;
+var ROTATED_HEXAGONAL_120 = 0x10000000;
 
 describe('Phaser.Tilemaps.Parsers.Tiled.ParseGID', function ()
 {
@@ -153,6 +154,34 @@ describe('Phaser.Tilemaps.Parsers.Tiled.ParseGID', function ()
         expect(typeof result.flippedVertical).toBe('boolean');
         expect(typeof result.flippedAntiDiagonal).toBe('boolean');
         expect(typeof result.flipped).toBe('boolean');
+    });
+
+    it('should strip the hexagonal 120 degree rotation flag and report it', function ()
+    {
+        var result = ParseGID(5 | ROTATED_HEXAGONAL_120);
+
+        expect(result.gid).toBe(5);
+        expect(result.rotatedHexagonal120).toBe(true);
+        expect(result.flippedHorizontal).toBe(false);
+        expect(result.flippedVertical).toBe(false);
+        expect(result.flippedAntiDiagonal).toBe(false);
+    });
+
+    it('should strip all four flag bits and return the raw tile index', function ()
+    {
+        var rawGID = 7;
+        var gid = rawGID | FLIPPED_HORIZONTAL | FLIPPED_VERTICAL | FLIPPED_ANTI_DIAGONAL | ROTATED_HEXAGONAL_120;
+        var result = ParseGID(gid);
+
+        expect(result.gid).toBe(rawGID);
+        expect(result.rotatedHexagonal120).toBe(true);
+    });
+
+    it('should report rotatedHexagonal120 as false when the flag is not set', function ()
+    {
+        var result = ParseGID(3 | FLIPPED_ANTI_DIAGONAL);
+
+        expect(result.rotatedHexagonal120).toBe(false);
     });
 
     it('should return number types for gid and rotation', function ()

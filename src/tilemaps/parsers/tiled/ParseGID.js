@@ -7,13 +7,17 @@
 var FLIPPED_HORIZONTAL = 0x80000000;
 var FLIPPED_VERTICAL = 0x40000000;
 var FLIPPED_ANTI_DIAGONAL = 0x20000000; // Top-right is swapped with bottom-left corners
+var ROTATED_HEXAGONAL_120 = 0x10000000; // Hexagonal maps only: rotated 120 degrees clockwise
 
 /**
  * Parses a Tiled Global Tile ID (GID), extracting the tile index and any flip flags encoded
  * in the high bits of the value. In the Tiled TMX format, the top three bits of a GID are used
  * to indicate horizontal flip, vertical flip, and anti-diagonal flip (i.e. 90-degree rotation).
  *
- * This function strips those flag bits from the GID to recover the raw tile index, then
+ * The fourth bit is used by Tiled on hexagonal maps to mark a tile rotated by 120 degrees.
+ * It is reported as `rotatedHexagonal120` and is not converted into a rotation.
+ *
+ * This function strips all four flag bits from the GID to recover the raw tile index, then
  * interprets all eight possible combinations of the three flags and converts them into a
  * rotation value (in radians) and a boolean `flipped` state that Phaser can apply directly
  * to a tile when rendering.
@@ -33,7 +37,8 @@ var ParseGID = function (gid)
     var flippedHorizontal = Boolean(gid & FLIPPED_HORIZONTAL);
     var flippedVertical = Boolean(gid & FLIPPED_VERTICAL);
     var flippedAntiDiagonal = Boolean(gid & FLIPPED_ANTI_DIAGONAL);
-    gid = gid & ~(FLIPPED_HORIZONTAL | FLIPPED_VERTICAL | FLIPPED_ANTI_DIAGONAL);
+    var rotatedHexagonal120 = Boolean(gid & ROTATED_HEXAGONAL_120);
+    gid = gid & ~(FLIPPED_HORIZONTAL | FLIPPED_VERTICAL | FLIPPED_ANTI_DIAGONAL | ROTATED_HEXAGONAL_120);
 
     // Parse the flip flags into something Phaser can use
     var rotation = 0;
@@ -85,6 +90,7 @@ var ParseGID = function (gid)
         flippedHorizontal: flippedHorizontal,
         flippedVertical: flippedVertical,
         flippedAntiDiagonal: flippedAntiDiagonal,
+        rotatedHexagonal120: rotatedHexagonal120,
         rotation: rotation,
         flipped: flipped
     };

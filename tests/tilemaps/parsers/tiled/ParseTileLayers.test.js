@@ -609,6 +609,25 @@ describe('Phaser.Tilemaps.Parsers.Tiled.ParseTileLayers', function ()
         expect(result[0].staggerIndex).toBe('odd');
     });
 
+    it('should clear the hexagonal 120 degree rotation flag from tile indexes', function ()
+    {
+        // Tiled sets 0x10000000 on a tile rotated by 120 degrees on a hexagonal map
+        var json = makeFiniteJSON(
+            [ makeTileLayer({ data: [ 2 | 0x10000000, 3, 0, 4 | 0x10000000 | 0x20000000 ] }) ],
+            {
+                orientation: 'hexagonal',
+                hexsidelength: 18,
+                staggeraxis: 'y',
+                staggerindex: 'odd'
+            }
+        );
+        var result = ParseTileLayers(json, false);
+
+        expect(result[0].data[0][0].index).toBe(2);
+        expect(result[0].data[0][1].index).toBe(3);
+        expect(result[0].data[1][1].index).toBe(4);
+    });
+
     it('should calculate widthInPixels and heightInPixels for hexagonal staggerAxis y', function ()
     {
         // tileWidth=32, tileHeight=32, hexSideLength=16, width=4, height=3
