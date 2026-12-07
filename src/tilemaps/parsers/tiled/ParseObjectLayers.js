@@ -55,10 +55,6 @@ var ParseObjectLayers = function (json)
         var curo = curGroupState.layers[curGroupState.i];
         curGroupState.i++;
 
-        // Modify inherited properties
-        curo.opacity *= curGroupState.opacity;
-        curo.visible = curGroupState.visible && curo.visible;
-
         if (curo.type !== 'objectgroup')
         {
             if (curo.type === 'group')
@@ -74,6 +70,11 @@ var ParseObjectLayers = function (json)
             // Skip this layer OR 'recurse' (iterative style) into the group
             continue;
         }
+
+        // Modify inherited properties. CreateGroupLayer already multiplies a group's own
+        // opacity into the state, so only the object layer itself is changed here.
+        curo.opacity *= curGroupState.opacity;
+        curo.visible = curGroupState.visible && curo.visible;
 
         curo.name = curGroupState.name + curo.name;
         var offsetX = curGroupState.x + GetFastValue(curo, 'startx', 0) + GetFastValue(curo, 'offsetx', 0);
