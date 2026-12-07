@@ -13,9 +13,10 @@ var JS_BLOCK_LANGUAGES = [ '', 'js', 'javascript', 'ts', 'typescript' ];
 //  DOM events, which a DOMElement emits from its node, and which aren't in src
 var DOM_EVENTS = [ 'click', 'dblclick', 'input', 'change', 'submit', 'focus', 'blur', 'keypress', 'mouseover', 'mouseout' ];
 
+//  Git can check files out with CRLF line endings on Windows, so they're read as LF.
 function readText (file)
 {
-    return fs.readFileSync(file, 'utf8');
+    return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
 
 function walk (dir, test, results)
