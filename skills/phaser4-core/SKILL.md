@@ -176,6 +176,8 @@ See [scale-and-responsive](../scale-and-responsive/SKILL.md) for pixel art.
 
 ## Finding more
 
+Paths in these skills, such as `src/` and `types/`, are in the Phaser package: `node_modules/phaser/` in a project, or [phaserjs/phaser](https://github.com/phaserjs/phaser) on GitHub.
+
 - Every Game Object is in `src/gameobjects/<name>/`. Its factory (`this.add.x`) is in the `*Factory.js` file beside it.
 - Every config key, with its default, is in `src/core/typedefs/GameConfig.js` and `src/core/Config.js`.
 - The JSDoc in `src/` is the API reference, and `types/phaser.d.ts` is built from it.

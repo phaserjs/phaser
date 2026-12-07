@@ -6,10 +6,11 @@ Each skill's frontmatter has a `metadata.phaser-version`, which is the version o
 
 ## Using them
 
-The skills ship in the npm package, so after `npm install phaser` they're in `node_modules/phaser/skills/`.
+- **Any agent:** `npx skills add phaserjs/skills` installs them for Claude Code, Cursor, Codex or any agent the [skills CLI](https://github.com/vercel-labs/skills) supports. Add `--skill tweens` to install one skill, or a version, as in `phaserjs/skills@v4.3.0`, to get the skills for that Phaser release.
+- **Claude Code plugin:** `claude plugin marketplace add phaserjs/skills`, then `claude plugin install phaser@phaserjs`.
+- **npm:** the skills ship in the Phaser package, so after `npm install phaser` they're in `node_modules/phaser/skills/`. Copy the folders you want into your project's `.claude/skills/` folder, or point your agent at that folder.
 
-- **Claude Code:** copy the skill folders you want into your project's `.claude/skills/` folder, or into `~/.claude/skills/` to use them in every project.
-- **Other agents:** point the agent at this folder, and tell it to read `phaser4-core` first.
+The [phaserjs/skills](https://github.com/phaserjs/skills) repo is a copy of this folder, updated at each Phaser release.
 
 Start with [phaser4-core](phaser4-core/SKILL.md). It has the rules every piece of Phaser 4 code needs, and says which skill to load for each task.
 
