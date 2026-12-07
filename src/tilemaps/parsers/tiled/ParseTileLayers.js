@@ -14,6 +14,38 @@ var ParseGID = require('./ParseGID');
 var Tile = require('../../Tile');
 
 /**
+ * Sets the rotation and flips of a Tile on a hexagonal map from its parsed GID.
+ *
+ * On hexagonal maps Tiled rotates tiles in steps of 60 degrees, rather than flipping them across
+ * the anti-diagonal. The anti-diagonal flag is a 60 degree clockwise rotation, and the
+ * `rotatedHexagonal120` flag is a 120 degree clockwise rotation. The horizontal and vertical flips
+ * are applied before the rotation, which is also the order a Tile is rendered in.
+ *
+ * @ignore
+ *
+ * @param {Phaser.Tilemaps.Tile} tile - The Tile to set the rotation and flips of.
+ * @param {Phaser.Types.Tilemaps.GIDData} gidInfo - The parsed GID of the Tile.
+ */
+var SetHexagonalTransform = function (tile, gidInfo)
+{
+    var rotation = 0;
+
+    if (gidInfo.flippedAntiDiagonal)
+    {
+        rotation += Math.PI / 3;
+    }
+
+    if (gidInfo.rotatedHexagonal120)
+    {
+        rotation += 2 * Math.PI / 3;
+    }
+
+    tile.rotation = rotation;
+    tile.flipX = gidInfo.flippedHorizontal;
+    tile.flipY = gidInfo.flippedVertical;
+};
+
+/**
  * Parses all tile layers from a Tiled JSON object and returns them as an array of LayerData
  * objects. Each tile layer in the JSON becomes one LayerData instance populated with Tile objects.
  *
@@ -29,7 +61,9 @@ var Tile = require('../../Tile');
  *
  * Each tile's flip flags and rotation are derived from the GID bit-packing that Tiled uses, so
  * FlippedHorizontal, FlippedVertical, and FlippedAntiDiagonal are translated into the tile's
- * `flipX` and `rotation` properties.
+ * `flipX` and `rotation` properties. On hexagonal maps Tiled rotates tiles in steps of 60 degrees,
+ * so the anti-diagonal and 120 degree rotation flags are translated into a rotation, and the
+ * horizontal and vertical flips into `flipX` and `flipY`.
  *
  * @function Phaser.Tilemaps.Parsers.Tiled.ParseTileLayers
  * @since 3.0.0
@@ -205,8 +239,15 @@ var ParseTileLayers = function (json, insertNull)
 
                         // Turning Tiled's FlippedHorizontal, FlippedVertical and FlippedAntiDiagonal
                         // propeties into flipX, flipY and rotation
-                        tile.rotation = gidInfo.rotation;
-                        tile.flipX = gidInfo.flipped;
+                        if (layerData.orientation === CONST.HEXAGONAL)
+                        {
+                            SetHexagonalTransform(tile, gidInfo);
+                        }
+                        else
+                        {
+                            tile.rotation = gidInfo.rotation;
+                            tile.flipX = gidInfo.flipped;
+                        }
 
                         output[newOffsetY][newOffsetX] = tile;
                     }
@@ -279,8 +320,15 @@ var ParseTileLayers = function (json, insertNull)
 
                     // Turning Tiled's FlippedHorizontal, FlippedVertical and FlippedAntiDiagonal
                     // propeties into flipX, flipY and rotation
-                    tile.rotation = gidInfo.rotation;
-                    tile.flipX = gidInfo.flipped;
+                    if (layerData.orientation === CONST.HEXAGONAL)
+                    {
+                        SetHexagonalTransform(tile, gidInfo);
+                    }
+                    else
+                    {
+                        tile.rotation = gidInfo.rotation;
+                        tile.flipX = gidInfo.flipped;
+                    }
 
                     row.push(tile);
                 }

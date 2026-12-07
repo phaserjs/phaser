@@ -628,6 +628,86 @@ describe('Phaser.Tilemaps.Parsers.Tiled.ParseTileLayers', function ()
         expect(result[0].data[1][1].index).toBe(4);
     });
 
+    it('should rotate tiles on hexagonal maps in steps of 60 degrees from the anti-diagonal and 120 degree flags', function ()
+    {
+        var H = 0x80000000;
+        var V = 0x40000000;
+        var D = 0x20000000;
+        var R = 0x10000000;
+
+        var json = makeFiniteJSON(
+            [ makeTileLayer({ width: 3, height: 2, data: [ 1 | D, 1 | R, 1 | D | R, (1 | H | D) >>> 0, (1 | V) >>> 0, (1 | H | V | R) >>> 0 ] }) ],
+            {
+                orientation: 'hexagonal',
+                hexsidelength: 18,
+                staggeraxis: 'y',
+                staggerindex: 'odd'
+            }
+        );
+        var data = ParseTileLayers(json, false)[0].data;
+
+        //  60 degrees
+        expect(data[0][0].rotation).toBeCloseTo(Math.PI / 3, 10);
+        expect(data[0][0].flipX).toBe(false);
+        expect(data[0][0].flipY).toBe(false);
+
+        //  120 degrees
+        expect(data[0][1].rotation).toBeCloseTo(2 * Math.PI / 3, 10);
+
+        //  60 + 120 degrees
+        expect(data[0][2].rotation).toBeCloseTo(Math.PI, 10);
+
+        //  Flipped horizontally, then rotated 60 degrees
+        expect(data[1][0].rotation).toBeCloseTo(Math.PI / 3, 10);
+        expect(data[1][0].flipX).toBe(true);
+        expect(data[1][0].flipY).toBe(false);
+
+        //  Flipped vertically, not rotated
+        expect(data[1][1].rotation).toBe(0);
+        expect(data[1][1].flipX).toBe(false);
+        expect(data[1][1].flipY).toBe(true);
+
+        //  Flipped both ways, then rotated 120 degrees
+        expect(data[1][2].rotation).toBeCloseTo(2 * Math.PI / 3, 10);
+        expect(data[1][2].flipX).toBe(true);
+        expect(data[1][2].flipY).toBe(true);
+        expect(data[1][2].index).toBe(1);
+    });
+
+    it('should rotate tiles in the chunks of an infinite hexagonal map', function ()
+    {
+        var json = makeInfiniteJSON(
+            [ makeInfiniteTileLayer({ chunks: [ { x: 0, y: 0, width: 2, height: 1, data: [ 1 | 0x20000000, 1 | 0x10000000 ] } ] }) ],
+            {
+                orientation: 'hexagonal',
+                hexsidelength: 18,
+                staggeraxis: 'y',
+                staggerindex: 'odd'
+            }
+        );
+        var data = ParseTileLayers(json, false)[0].data;
+
+        expect(data[0][0].rotation).toBeCloseTo(Math.PI / 3, 10);
+        expect(data[0][1].rotation).toBeCloseTo(2 * Math.PI / 3, 10);
+    });
+
+    it('should treat the anti-diagonal flag as a flip on staggered maps', function ()
+    {
+        var json = makeFiniteJSON(
+            [ makeTileLayer({ width: 1, height: 1, data: [ 1 | 0x20000000 ] }) ],
+            {
+                orientation: 'staggered',
+                staggeraxis: 'y',
+                staggerindex: 'odd'
+            }
+        );
+        var tile = ParseTileLayers(json, false)[0].data[0][0];
+
+        expect(tile.rotation).toBeCloseTo(3 * Math.PI / 2, 10);
+        expect(tile.flipX).toBe(true);
+        expect(tile.flipY).toBe(false);
+    });
+
     it('should calculate widthInPixels and heightInPixels for hexagonal staggerAxis y', function ()
     {
         // tileWidth=32, tileHeight=32, hexSideLength=16, width=4, height=3

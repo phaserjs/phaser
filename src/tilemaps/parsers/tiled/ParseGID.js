@@ -15,7 +15,9 @@ var ROTATED_HEXAGONAL_120 = 0x10000000; // Hexagonal maps only: rotated 120 degr
  * to indicate horizontal flip, vertical flip, and anti-diagonal flip (i.e. 90-degree rotation).
  *
  * The fourth bit is used by Tiled on hexagonal maps to mark a tile rotated by 120 degrees.
- * It is reported as `rotatedHexagonal120` and is not converted into a rotation.
+ * It is reported as `rotatedHexagonal120`. On hexagonal maps the anti-diagonal flag is a 60 degree
+ * rotation rather than a flip, so `rotation` and `flipped` are only correct for other maps:
+ * `ParseTileLayers` sets the rotation of tiles on hexagonal maps from the flags instead.
  *
  * This function strips all four flag bits from the GID to recover the raw tile index, then
  * interprets all eight possible combinations of the three flags and converts them into a
