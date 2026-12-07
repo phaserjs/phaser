@@ -2,15 +2,21 @@
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
+ * @skills       npx skills add phaserjs/skills
  */
 
 var CONST = require('../const');
+
+//  The command which installs the Phaser agent skills, shown at the end of the banner
+var SKILLS_COMMAND = 'npx skills add phaserjs/skills';
 
 /**
  * Called automatically by Phaser.Game during initialization to output a styled banner to the browser
  * console. The banner displays the Phaser version number, the active renderer (WebGL, Canvas, or
  * Headless), the audio system in use (Web Audio, HTML5 Audio, or No Audio), and optionally the
- * game title, version, and URL as configured. In browsers that support CSS console styling the
+ * game title, version, and URL as configured. Unless `banner.hidePhaser` is set, it ends with
+ * `npx skills add phaserjs/skills`, the command which installs the Phaser agent skills for AI
+ * coding agents. In browsers that support CSS console styling the
  * banner is rendered with the colors defined in the Game Config; in IE it falls back to a plain
  * text log. The banner is skipped entirely when `config.hideBanner` is `true`.
  *
@@ -61,8 +67,6 @@ var DebugHeader = function (game)
 
     if (!game.device.browser.ie)
     {
-        var logoDataURI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAARBJREFUeNpi/P//P0OHsPB/BiCoePuWkYFEwALSXJElzMBgLwE2CNkQxgWr/yMr/p8QimlBu5DQ//+8vBBco/ofzAe6imH+qv/53/6jYJAYSA4ZoxoANYTPKhiuCQZwGcJU+e4dqpMmvsDq14krV2MPAxDha2CMKvoXoiE/PBQUDgQD8j82UFae9B9bOIC8B9UD9gIjjIMN7Ns6lWHn4XMoYu62RgxO3tkMjIyMII2MYAOAtmFVhA+ADHf2ycGMRhANjUq8YO+WKWCvgAORIV8CkpDCrzIwsLIymC1qAtuAD4Bsh3sBmqAY3qcGwL2AC4DCpKtzHlgzOLWihwEuzTCN0GhDJHeYC4gByBphACDAAH2dDIxdjr+VAAAAAElFTkSuQmCC';
-
         var mainStyle = 'color: ' + config.bannerTextColor + ';';
 
         var bannerBackgroundColor = Array.isArray(config.bannerBackgroundColor)
@@ -77,11 +81,8 @@ var DebugHeader = function (game)
 
         var gradient = 'linear-gradient(to bottom, ' + bannerBackgroundColor.join(', ') + ')';
 
-        mainStyle += ' background-image: url("' + logoDataURI + '"), ' + gradient + ';';
-        mainStyle += ' background-repeat: no-repeat;';
-        mainStyle += ' background-position: 4px center, 0 0;';
-
-        mainStyle += ' padding: 2px 6px 2px 24px;';
+        mainStyle += ' background: ' + gradient + ';';
+        mainStyle += ' padding: 2px 6px;';
 
         var c = '%c';
         var args = [ null, mainStyle ];
@@ -109,7 +110,25 @@ var DebugHeader = function (game)
             c = c.concat('Phaser v' + CONST.VERSION + ' (' + renderType + ' | ' + audioType + ')');
         }
 
-        c = c.concat('%c ' + config.gameURL);
+        //  The game URL and the skills command follow, each after a slash
+        var links = [];
+
+        if (config.gameURL)
+        {
+            links.push(config.gameURL);
+        }
+
+        if (!config.hidePhaser)
+        {
+            links.push(SKILLS_COMMAND);
+        }
+
+        c = c.concat('%c');
+
+        if (links.length > 0)
+        {
+            c = c.concat(' / ' + links.join(' / '));
+        }
 
         //  Inject the new string back into the args array
         args[0] = c;
@@ -118,7 +137,7 @@ var DebugHeader = function (game)
     }
     else if (window['console'])
     {
-        console.log('Phaser v' + CONST.VERSION + ' / https://phaser.io');
+        console.log('Phaser v' + CONST.VERSION + ' / https://phaser.io / ' + SKILLS_COMMAND);
     }
 };
 

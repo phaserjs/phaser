@@ -4,6 +4,7 @@
  * @copyright    2018 CodeAndWeb GmbH
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
+ * @skills       npx skills add phaserjs/skills
  */
 
 var Bodies = require('./lib/factory/Bodies');

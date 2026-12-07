@@ -2,6 +2,7 @@
  * @author       Benjamin D. Richards <benjamindrichards@gmail.com>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      None
+ * @skills       npx skills add phaserjs/skills
  */
 
 var TransformMatrix = require('../../../../gameobjects/components/TransformMatrix');

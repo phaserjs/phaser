@@ -2,6 +2,7 @@
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
+ * @skills       npx skills add phaserjs/skills
  */
 
 var Class = require('../utils/Class');
@@ -318,7 +319,7 @@ var Config = new Class({
         this.hideBanner = (GetValue(config, 'banner', null) === false);
 
         /**
-         * @const {boolean} Phaser.Core.Config#hidePhaser - Omit Phaser's name and version from the banner.
+         * @const {boolean} Phaser.Core.Config#hidePhaser - Omit Phaser's name and version, and the command which installs the Phaser agent skills, from the banner.
          */
         this.hidePhaser = GetValue(config, 'banner.hidePhaser', false);
 

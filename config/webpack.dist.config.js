@@ -1,8 +1,19 @@
 'use strict';
 
+const fs = require('fs');
 const webpack = require('webpack');
 const TerserPlugin = require('terser-webpack-plugin');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
+
+//  The minified builds start with the header block from the top of src/phaser.js.
+//  It's added after Terser has run, because Terser removes every comment.
+
+const bannerOptions = {
+    banner: fs.readFileSync(`${__dirname}/../src/phaser.js`, 'utf8').match(/^\/\*\*[\s\S]*?\*\//)[0].replace(/\r\n/g, '\n'),
+    raw: true,
+    include: /\.min\.js$/,
+    stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT
+};
 
 module.exports = [
     {
@@ -57,6 +68,8 @@ module.exports = [
                 "typeof WEBGL_DEBUG": JSON.stringify(false),
                 "typeof FEATURE_SOUND": JSON.stringify(true)
             }),
+
+            new webpack.BannerPlugin(bannerOptions),
 
             new CleanWebpackPlugin()
         ]
@@ -113,7 +126,9 @@ module.exports = [
                 "typeof WEBGL_DEBUG": JSON.stringify(false),
                 "typeof EXPERIMENTAL": JSON.stringify(false),
                 "typeof FEATURE_SOUND": JSON.stringify(true)
-            })
+            }),
+
+            new webpack.BannerPlugin(bannerOptions)
         ]
     }
 ];
