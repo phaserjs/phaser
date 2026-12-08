@@ -717,32 +717,68 @@ var ScaleManager = new Class({
     },
 
     /**
-     * Attempts to lock the orientation of the web browser.
+     * Asks the browser to lock the orientation of the screen, using the
+     * {@link https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock Screen Orientation API}.
      *
-     * This method only uses the old, deprecated `screen.lockOrientation` API, which most current
-     * browsers don't have, so in them it returns `false` and doesn't lock anything.
-     * See https://developer.mozilla.org/en-US/docs/Web/API/Screen/lockOrientation for details.
+     * The browser locks the orientation after this method has returned, or refuses to, so the
+     * value this method returns can't tell you if it worked. Listen for the `ORIENTATION_LOCK`
+     * event, which is emitted once the orientation is locked, and the `ORIENTATION_LOCK_FAILED`
+     * event, which is emitted if it can't be, with the reason the browser gave:
      *
-     * In current browsers, call `screen.orientation.lock` directly instead. It returns a Promise,
-     * which rejects if the browser can't lock the orientation. Most browsers only allow it in
-     * fullscreen, and iOS doesn't support it.
-     * See https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock for details.
+     * ```javascript
+     * this.scale.once(Phaser.Scale.Events.ORIENTATION_LOCK, (orientation) => { ... });
+     * this.scale.once(Phaser.Scale.Events.ORIENTATION_LOCK_FAILED, (orientation, error) => { ... });
+     *
+     * this.scale.lockOrientation('landscape');
+     * ```
+     *
+     * Most browsers only lock the orientation of a page that is fullscreen, so call this once the
+     * `ENTER_FULLSCREEN` event has been emitted, after `startFullscreen`. Most desktop browsers,
+     * and iOS, can't lock it at all. The browser releases the lock when the page leaves fullscreen.
+     *
+     * A browser without the Screen Orientation API, but with the old `screen.lockOrientation` API,
+     * uses that instead. It locks the orientation, or fails to, straight away, so the event is
+     * emitted before this method returns.
      *
      * @method Phaser.Scale.ScaleManager#lockOrientation
+     * @fires Phaser.Scale.Events#ORIENTATION_LOCK
+     * @fires Phaser.Scale.Events#ORIENTATION_LOCK_FAILED
      * @since 3.16.0
      *
      * @param {string} orientation - The orientation you'd like to lock the browser in. Should be an API string such as 'landscape', 'landscape-primary', 'portrait', etc.
      *
-     * @return {boolean} `true` if the orientation was successfully locked, otherwise `false`.
+     * @return {boolean} `true` if the browser was asked to lock the orientation, or `false` if it can't lock it. `true` doesn't mean the orientation is locked yet: listen for the events to find out.
      */
     lockOrientation: function (orientation)
     {
+        var _this = this;
+        var screenOrientation = screen.orientation;
+
+        if (screenOrientation && typeof screenOrientation.lock === 'function')
+        {
+            screenOrientation.lock(orientation).then(function ()
+            {
+                _this.emit(Events.ORIENTATION_LOCK, orientation);
+
+            }, function (error)
+            {
+                _this.emit(Events.ORIENTATION_LOCK_FAILED, orientation, error);
+            });
+
+            return true;
+        }
+
+        //  Browsers without the Screen Orientation API
         var lock = screen.lockOrientation || screen.mozLockOrientation || screen.msLockOrientation;
 
-        if (lock)
+        if (lock && lock.call(screen, orientation))
         {
-            return lock.call(screen, orientation);
+            this.emit(Events.ORIENTATION_LOCK, orientation);
+
+            return true;
         }
+
+        this.emit(Events.ORIENTATION_LOCK_FAILED, orientation, null);
 
         return false;
     },

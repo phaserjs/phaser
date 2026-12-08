@@ -169,7 +169,7 @@ create ()
 - `this.scale.orientation` is a string: `'landscape-primary'`, `'landscape-secondary'`, `'portrait-primary'` or `'portrait-secondary'`. The constants are `Phaser.Scale.LANDSCAPE`, `LANDSCAPE_SECONDARY`, `PORTRAIT` and `PORTRAIT_SECONDARY`.
 - Test with `startsWith('landscape')` or `startsWith('portrait')`. `isLandscape`, `isPortrait` and `=== Phaser.Scale.LANDSCAPE` are only true for the `-primary` orientation, so an upside-down device reads as neither.
 - `ORIENTATION_CHANGE` is for the screen's orientation. A desktop window made tall doesn't change it. For the shape of the game, use `isGamePortrait` and `isGameLandscape`, or the `RESIZE` event.
-- `lockOrientation()` only tries the old `screen.lockOrientation` APIs, so it returns `false` in current browsers. Use `screen.orientation.lock('landscape')`, which returns a promise, usually needs fullscreen, and isn't on iOS. Catch its rejection.
+- `this.scale.lockOrientation('landscape')` asks the browser to lock the orientation, with `screen.orientation.lock` since 4.3. It returns `true` when the browser was asked, not when it's locked. Listen for `Phaser.Scale.Events.ORIENTATION_LOCK` and `ORIENTATION_LOCK_FAILED` (sent the orientation and the browser's error). Most browsers only lock in fullscreen, so call it after `ENTER_FULLSCREEN`. Desktop browsers and iOS refuse, and the lock ends when fullscreen does.
 
 ## CSS transforms
 

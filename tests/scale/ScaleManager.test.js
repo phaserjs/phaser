@@ -344,4 +344,166 @@ describe('ScaleManager', function ()
             expect(ScaleManager.prototype.getInverseCSSTransform.call(manager)).toBeNull();
         });
     });
+
+    describe('lockOrientation', function ()
+    {
+        var screenDescriptors;
+
+        var setScreen = function (props)
+        {
+            [ 'orientation', 'lockOrientation', 'mozLockOrientation', 'msLockOrientation' ].forEach(function (key)
+            {
+                Object.defineProperty(window.screen, key, { value: props[key], configurable: true, writable: true });
+            });
+        };
+
+        var createEmitter = function ()
+        {
+            var emitted = [];
+
+            return {
+                emitted: emitted,
+                emit: function ()
+                {
+                    emitted.push(Array.prototype.slice.call(arguments));
+                }
+            };
+        };
+
+        beforeEach(function ()
+        {
+            screenDescriptors = {};
+
+            [ 'orientation', 'lockOrientation', 'mozLockOrientation', 'msLockOrientation' ].forEach(function (key)
+            {
+                screenDescriptors[key] = Object.getOwnPropertyDescriptor(window.screen, key);
+            });
+        });
+
+        afterEach(function ()
+        {
+            Object.keys(screenDescriptors).forEach(function (key)
+            {
+                if (screenDescriptors[key])
+                {
+                    Object.defineProperty(window.screen, key, screenDescriptors[key]);
+                }
+                else
+                {
+                    delete window.screen[key];
+                }
+            });
+        });
+
+        it('should ask the Screen Orientation API to lock, and emit ORIENTATION_LOCK when it has', async function ()
+        {
+            var asked = null;
+
+            setScreen({
+                orientation: { lock: function (orientation) { asked = orientation; return Promise.resolve(); } }
+            });
+
+            var scale = createEmitter();
+            var result = ScaleManager.prototype.lockOrientation.call(scale, 'landscape');
+
+            expect(result).toBe(true);
+            expect(asked).toBe('landscape');
+            expect(scale.emitted.length).toBe(0);
+
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(scale.emitted).toEqual([ [ 'orientationlock', 'landscape' ] ]);
+        });
+
+        it('should emit ORIENTATION_LOCK_FAILED with the error when the browser rejects the lock', async function ()
+        {
+            var error = new Error('Not fullscreen');
+            error.name = 'SecurityError';
+
+            setScreen({
+                orientation: { lock: function () { return Promise.reject(error); } }
+            });
+
+            var scale = createEmitter();
+            var result = ScaleManager.prototype.lockOrientation.call(scale, 'portrait');
+
+            expect(result).toBe(true);
+
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(scale.emitted).toEqual([ [ 'orientationlockfailed', 'portrait', error ] ]);
+        });
+
+        it('should not emit ORIENTATION_LOCK_FAILED if an ORIENTATION_LOCK listener throws', async function ()
+        {
+            setScreen({
+                orientation: { lock: function () { return Promise.resolve(); } }
+            });
+
+            var emitted = [];
+            var scale = {
+                emit: function (event)
+                {
+                    emitted.push(event);
+
+                    if (event === 'orientationlock')
+                    {
+                        throw new Error('listener');
+                    }
+                }
+            };
+
+            var unhandled = function () {};
+            process.on('unhandledRejection', unhandled);
+
+            ScaleManager.prototype.lockOrientation.call(scale, 'landscape');
+
+            await new Promise(function (resolve) { setTimeout(resolve, 0); });
+
+            process.off('unhandledRejection', unhandled);
+
+            expect(emitted).toEqual([ 'orientationlock' ]);
+        });
+
+        it('should use the old screen.lockOrientation API when there is no Screen Orientation API, and emit ORIENTATION_LOCK at once', function ()
+        {
+            setScreen({
+                lockOrientation: function () { return true; }
+            });
+
+            var scale = createEmitter();
+            var result = ScaleManager.prototype.lockOrientation.call(scale, 'landscape');
+
+            expect(result).toBe(true);
+            expect(scale.emitted).toEqual([ [ 'orientationlock', 'landscape' ] ]);
+        });
+
+        it('should return false, and emit ORIENTATION_LOCK_FAILED with a null error, when the old API fails', function ()
+        {
+            setScreen({
+                mozLockOrientation: function () { return false; }
+            });
+
+            var scale = createEmitter();
+            var result = ScaleManager.prototype.lockOrientation.call(scale, 'landscape');
+
+            expect(result).toBe(false);
+            expect(scale.emitted).toEqual([ [ 'orientationlockfailed', 'landscape', null ] ]);
+        });
+
+        it('should return false, and emit ORIENTATION_LOCK_FAILED with a null error, when the browser has no way to lock', function ()
+        {
+            setScreen({
+                orientation: { type: 'landscape-primary' }
+            });
+
+            var scale = createEmitter();
+            var result = ScaleManager.prototype.lockOrientation.call(scale, 'landscape');
+
+            expect(result).toBe(false);
+            expect(scale.emitted).toEqual([ [ 'orientationlockfailed', 'landscape', null ] ]);
+        });
+    });
 });
