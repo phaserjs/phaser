@@ -116,6 +116,44 @@ var VideoFile = new Class({
 });
 
 /**
+ * Creates a new VideoFile instance, if one of the given URLs is in a format the browser can play.
+ *
+ * If none of them are, a warning is logged and `null` is returned. This is used by the
+ * `LoaderPlugin#video` method, which skips the file if `null` is returned.
+ *
+ * @function Phaser.Loader.FileTypes.VideoFile.create
+ * @since 4.3.0
+ *
+ * @param {Phaser.Loader.LoaderPlugin} loader - A reference to the Loader that is responsible for this file.
+ * @param {(string|Phaser.Types.Loader.FileTypes.VideoFileConfig)} key - The key to use for this file, or a file configuration object.
+ * @param {(string|string[]|Phaser.Types.Loader.FileTypes.VideoFileURLConfig|Phaser.Types.Loader.FileTypes.VideoFileURLConfig[])} [urls] - The absolute or relative URL to load the video files from.
+ * @param {boolean} [noAudio=false] - Does the video have an audio track? If not you can enable auto-playing on it.
+ *
+ * @return {?Phaser.Loader.FileTypes.VideoFile} The new VideoFile, or `null` if none of the URLs are in a supported format.
+ */
+VideoFile.create = function (loader, key, urls, noAudio)
+{
+    var fileKey = key;
+    var url = urls;
+
+    //  url may be inside key, which may be an object
+    if (IsPlainObject(key))
+    {
+        fileKey = GetFastValue(key, 'key');
+        url = GetFastValue(key, 'url', []);
+    }
+
+    if (!loader.systems.game.device.video.getVideoURL(url))
+    {
+        console.warn('VideoFile: No supported format for ' + fileKey);
+
+        return null;
+    }
+
+    return new VideoFile(loader, key, urls, noAudio);
+};
+
+/**
  * Adds a Video file, or array of video files, to the current load queue.
  *
  * You can call this method from within your Scene's `preload`, along with any other files you wish to load:
@@ -156,7 +194,8 @@ var VideoFile = new Class({
  *
  * Due to different browsers supporting different video file types you should usually provide your video files in a variety of formats.
  * mp4, mov and webm are the most common. If you provide an array of URLs then the Loader will determine which _one_ file to load based on
- * browser support, starting with the first in the array and progressing to the end.
+ * browser support, starting with the first in the array and progressing to the end. If none of them are supported, a warning is logged
+ * and the video is not added to the load queue.
  *
  * Unlike most asset-types, videos do not _need_ to be preloaded. You can create a Video Game Object and then call its `loadURL` method,
  * to load a video at run-time, rather than in advance.
@@ -176,16 +215,28 @@ var VideoFile = new Class({
  */
 FileTypesManager.register('video', function (key, urls, noAudio)
 {
+    var videoFile;
+
     if (Array.isArray(key))
     {
         for (var i = 0; i < key.length; i++)
         {
-            this.addFile(new VideoFile(this, key[i]));
+            videoFile = VideoFile.create(this, key[i]);
+
+            if (videoFile)
+            {
+                this.addFile(videoFile);
+            }
         }
     }
     else
     {
-        this.addFile(new VideoFile(this, key, urls, noAudio));
+        videoFile = VideoFile.create(this, key, urls, noAudio);
+
+        if (videoFile)
+        {
+            this.addFile(videoFile);
+        }
     }
 
     return this;

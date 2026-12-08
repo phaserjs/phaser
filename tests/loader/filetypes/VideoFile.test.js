@@ -278,5 +278,90 @@ describe('VideoFile', function ()
             var result = loader.video('myvideo', 'video.mp4', false);
             expect(result).toBe(loader);
         });
+
+        it('should warn and skip the file, rather than throw, when no URL is in a supported format', function ()
+        {
+            var loader = createMockLoader(null);
+            loader.addFile = vi.fn();
+            FileTypesManager.install(loader);
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            var result;
+
+            expect(function () { result = loader.video('myvideo', 'video.mkv'); }).not.toThrow();
+            expect(result).toBe(loader);
+            expect(loader.addFile).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith('VideoFile: No supported format for myvideo');
+
+            warnSpy.mockRestore();
+        });
+
+        it('should skip only the unsupported files in an array key', function ()
+        {
+            var loader = createMockLoader();
+            loader.systems.game.device.video.getVideoURL = function (url)
+            {
+                return (url === 'video1.mp4') ? { type: 'mp4', url: url } : null;
+            };
+            loader.addFile = vi.fn();
+            FileTypesManager.install(loader);
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            loader.video([
+                { key: 'video1', url: 'video1.mp4' },
+                { key: 'video2', url: 'video2.mkv' }
+            ]);
+
+            expect(loader.addFile).toHaveBeenCalledTimes(1);
+            expect(loader.addFile.mock.calls[0][0].key).toBe('video1');
+            expect(warnSpy).toHaveBeenCalledWith('VideoFile: No supported format for video2');
+
+            warnSpy.mockRestore();
+        });
+    });
+
+    describe('VideoFile.create', function ()
+    {
+        it('should return a VideoFile when a URL is in a supported format', function ()
+        {
+            var loader = createMockLoader();
+            var file = VideoFile.create(loader, 'myvideo', 'video.mp4', true);
+            expect(file instanceof VideoFile).toBe(true);
+            expect(file.key).toBe('myvideo');
+            expect(file.config.noAudio).toBe(true);
+        });
+
+        it('should accept a plain object as the key argument', function ()
+        {
+            var loader = createMockLoader();
+            var file = VideoFile.create(loader, { key: 'objvideo', url: 'video.mp4', noAudio: true });
+            expect(file instanceof VideoFile).toBe(true);
+            expect(file.key).toBe('objvideo');
+            expect(file.config.noAudio).toBe(true);
+        });
+
+        it('should check the url of a plain object key', function ()
+        {
+            var loader = createMockLoader();
+            var received;
+            loader.systems.game.device.video.getVideoURL = function (url)
+            {
+                received = url;
+                return { type: 'mp4', url: 'video.mp4' };
+            };
+            VideoFile.create(loader, { key: 'objvideo', url: [ 'video.webm', 'video.mp4' ] });
+            expect(received).toEqual([ 'video.webm', 'video.mp4' ]);
+        });
+
+        it('should warn and return null when no URL is in a supported format', function ()
+        {
+            var loader = createMockLoader(null);
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            expect(VideoFile.create(loader, 'myvideo', 'video.mkv')).toBeNull();
+            expect(VideoFile.create(loader, { key: 'objvideo', url: 'video.mkv' })).toBeNull();
+            expect(warnSpy).toHaveBeenCalledWith('VideoFile: No supported format for myvideo');
+            expect(warnSpy).toHaveBeenCalledWith('VideoFile: No supported format for objvideo');
+            warnSpy.mockRestore();
+        });
     });
 });
