@@ -15,7 +15,7 @@ var Clamp = require('./Clamp');
  *
  * @param {number} percent - A value representing the percentage, between 0 and 1. Values outside this range are clamped to it.
  * @param {number} min - The minimum value.
- * @param {number} [max] - The maximum value.
+ * @param {number} max - The maximum value. It is required, and leaving it out returns `NaN`.
  *
  * @return {number} The value that is `percent` percent between `min` and `max`.
  */
