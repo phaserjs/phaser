@@ -19,9 +19,9 @@ var Text = require('./Text');
  * word wrapping, padding, fixed dimensions, and right-to-left rendering. The text content and
  * style can be updated at any time after creation.
  *
- * Unlike the factory method (`scene.add.text`), this creator method returns the Text Game Object
- * without automatically adding it to the Scene's display list. Use the `add` property in the
- * config object, or pass `true` as the `addToScene` argument, to add it to the Scene.
+ * As with the factory method (`scene.add.text`), the Text Game Object is added to the Scene's
+ * display list. Set the `add` property in the config object to `false`, or pass `false` as the
+ * `addToScene` argument, to return it without adding it to the Scene.
  *
  * Note: This method will only be available if the Text Game Object has been built into Phaser.
  *
