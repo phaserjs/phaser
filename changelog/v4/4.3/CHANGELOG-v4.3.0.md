@@ -318,6 +318,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - An Extern threw an error under the Canvas Renderer, because `ExternCanvasRenderer.js` was an empty file, so its `renderCanvas` was an empty object. An Extern is WebGL only, and now draws nothing in Canvas. The empty file is removed, and the Extern docs no longer say it can make Canvas draw calls. Updated unit tests.
 - A StencilReference had no Depth component, so it had no `depth` or `setDepth`, and Display List depth sorting compared `undefined`, which could leave other Game Objects in the wrong order. It now has the Depth component. Added unit tests.
 - A CaptureFrame didn't remove its texture from the Texture Manager, or destroy its framebuffer, when it was destroyed. So restarting its Scene logged "Texture key already in use", and the new CaptureFrame had no texture, while Game Objects using the key showed the last frame of the old one. The new `CaptureFrame#preDestroy` method removes the texture and destroys the framebuffer. Added unit tests.
+- A Mesh2D drawn with `renderAsTriangles` ignored its `tint2` color, because `BatchHandlerTri.batchTriangles` wrote only the tint mode to the secondary tint. It now packs `tint2` with the tint mode, as the quad path does. Added unit tests.
 
 ### Documentation and TypeScript
 

@@ -153,7 +153,9 @@ var BatchHandlerTri = new Class({
         var flipV = gameObject.flipV;
         var tintEffect = gameObject.tintMode;
         var tint = getTint(gameObject.tint, gameObject.alpha);
-        var tint2 = tintEffect << 24;
+
+        // Pack the tint mode with the secondary tint color, as `BatchHandlerQuad#batch` does.
+        var tint2 = getTint(gameObject.tint2, tintEffect / 255);
 
         var textureSources = gameObject.texture.source;
 
