@@ -200,7 +200,16 @@ var Zone = new Class({
 
     /**
      * Sets this Zone to be a Circular Drop Zone.
-     * The circle is centered on this Zone's `x` and `y` coordinates.
+     *
+     * The circle is centered on the top-left corner of this Zone, because a hit area is
+     * placed in the local space of the Zone, where 0 x 0 is its top-left. For a Zone made
+     * without a size, which is 1 x 1, that is within half a pixel of its `x` and `y`
+     * coordinates. For a Zone with a size, the circle is not centered on the Zone. To
+     * center it, call `setDropZone` with a Circle placed in the middle of the Zone:
+     *
+     * ```javascript
+     * zone.setDropZone(new Phaser.Geom.Circle(zone.width / 2, zone.height / 2, radius), Phaser.Geom.Circle.Contains);
+     * ```
      *
      * @method Phaser.GameObjects.Zone#setCircleDropZone
      * @since 3.0.0
@@ -216,7 +225,11 @@ var Zone = new Class({
 
     /**
      * Sets this Zone to be a Rectangle Drop Zone.
-     * The rectangle is centered on this Zone's `x` and `y` coordinates.
+     *
+     * The top-left of the rectangle is at the top-left corner of this Zone, because a hit
+     * area is placed in the local space of the Zone, where 0 x 0 is its top-left. Give it
+     * the same size as this Zone to cover the whole Zone. For a Zone made without a size,
+     * the rectangle starts at its `x` and `y` coordinates, and extends right and down.
      *
      * @method Phaser.GameObjects.Zone#setRectangleDropZone
      * @since 3.0.0
