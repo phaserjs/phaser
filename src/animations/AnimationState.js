@@ -1738,7 +1738,7 @@ var AnimationState = new Class({
      *
      * @param {Phaser.Types.Animations.Animation} config - The configuration settings for the Animation.
      *
-     * @return {(Phaser.Animations.Animation|false)} The Animation that was created, or `false` if the key is already in use.
+     * @return {(Phaser.Animations.Animation|false)} The Animation that was created, the Animation which already has the key, or `false` if the config has no key.
      */
     create: function (config)
     {
