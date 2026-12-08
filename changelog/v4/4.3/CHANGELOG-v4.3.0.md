@@ -337,6 +337,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - Loading a video when none of its URLs were in a format the browser supports logged a warning and then threw an error, because `VideoFile` read the `type` of a URL it hadn't found. The check which skipped the file was lost in 3.60. The new `VideoFile.create` function returns `null` in this case, and `load.video`, and pack files, now skip the video after the warning, as they do for audio. Added unit tests.
 - Adding an object that isn't a Game Object, such as a plain object with a `preUpdate` method, to the Update List made it throw when the Scene shut down, as `UpdateList.shutdown` called `destroy` on every entry. Game Objects after it in the list weren't destroyed. It now only calls `destroy` on entries that have one. Added unit tests.
 - `BaseCache.remove` passed `entry.data` to the `REMOVE` event, rather than the entry, as its docs and the `ADD` event do. So it was `undefined` for most caches, and only the inner `data` for tilemap and bitmap font entries. It also didn't remove an entry that was falsy, such as an empty string from a text file. It now removes any entry it has and emits it. Added unit tests.
+- `Device.Video.hasRequestVideoFrame` was never set, so it was always `false`. It's now `true` if video elements have `requestVideoFrameCallback`, including through the polyfill Phaser adds. Added unit tests.
 
 ### Documentation and TypeScript
 

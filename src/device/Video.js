@@ -26,7 +26,7 @@ var GetFastValue = require('../utils/object/GetFastValue');
  * @property {boolean} ogg - Can this device play ogg video files?
  * @property {boolean} vp9 - Can this device play vp9 video files?
  * @property {boolean} webm - Can this device play webm video files?
- * @property {boolean} hasRequestVideoFrame - Does this device support the `requestVideoFrameCallback` API?
+ * @property {boolean} hasRequestVideoFrame - Does this device support the `requestVideoFrameCallback` API? This is also `true` where Phaser has added its polyfill for the API.
  * @property {function} getVideoURL - Given an array of video URLs (or a single URL string), returns an object with `url` and `type` properties for the first entry that can be played by this browser, or `null` if none of the provided formats are supported.
  */
 var Video = {
@@ -53,6 +53,8 @@ function init ()
     var videoElement = document.createElement('video');
     var result = !!videoElement.canPlayType;
     var no = /^no$/;
+
+    Video.hasRequestVideoFrame = ('requestVideoFrameCallback' in videoElement);
 
     try
     {
