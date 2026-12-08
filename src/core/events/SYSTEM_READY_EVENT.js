@@ -15,6 +15,7 @@
  * @type {'systemready'}
  * @since 3.70.0
  *
- * @param {Phaser.Scenes.Systems} sys - A reference to the Scene Systems class of the Scene that emitted this event.
+ * @param {Phaser.Scene} scene - A reference to the System Scene.
+ * @param {Phaser.Scenes.SceneManager} sceneManager - A reference to the Scene Manager that created the System Scene.
  */
 module.exports = 'systemready';
