@@ -240,18 +240,18 @@ var LightsManager = new Class({
 
     /**
      * Sort function to sort lights by distance from the camera.
-     * The sort is in reverse order, so that the furthest light is culled first.
+     * The closest light is sorted first, so that the furthest lights are culled.
      *
      * @method Phaser.GameObjects.LightsManager#sortByDistance
      * @since 4.0.0
      *
      * @param {number} a - A light entry object with a `distance` property representing its distance from the camera center.
      * @param {number} b - A light entry object with a `distance` property representing its distance from the camera center.
-     * @return {boolean} True if `a` is further than `b`, otherwise false.
+     * @return {number} A negative number if `a` is closer than `b`, a positive number if it is further away, or 0 if they are the same distance.
      */
     sortByDistance: function (a, b)
     {
-        return (a.distance >= b.distance);
+        return a.distance - b.distance;
     },
 
     /**
