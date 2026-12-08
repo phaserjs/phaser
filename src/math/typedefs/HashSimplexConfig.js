@@ -3,6 +3,7 @@
  * @since 4.0.0
  *
  * @property {number[]} [noiseCells=[ 32, 32, 32 ]] - The number of cells in each dimension.
+ * @property {number[]} [noiseOffset=[ 0, 0, 0 ]] - The offset of the noise field, in cells, on each axis. It is added to the input after the input is scaled by `noiseCells`.
  * @property {number[]} [noisePeriod] - How many cells in each dimension before the pattern repeats. By default, this is the same as `noiseCells`.
  * @property {number} [noiseFlow=0] - The initial flow of the noise field. Use this to evolve the field along a period.
  * @property {number} [noiseWarpAmount=0] - How much turbulence to apply to the noise field.
