@@ -24,6 +24,11 @@ var StampRender = require('./StampRender');
  * of a full scene Game Object lifecycle. It is otherwise functionally similar to
  * an Image Game Object.
  *
+ * Input doesn't know that a Stamp ignores the Camera. Hit tests use the world position
+ * of the pointer, as they do for every Game Object. If you make a Stamp interactive,
+ * give it a scroll factor of 0, and use a Camera at 0 x 0, with a zoom of 1 and no
+ * rotation, or its hit area won't match where it is drawn.
+ *
  * @class Stamp
  * @extends Phaser.GameObjects.Image
  * @memberof Phaser.GameObjects
