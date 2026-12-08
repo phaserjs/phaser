@@ -2,7 +2,7 @@
  * @typedef {object} Phaser.Types.Physics.Matter.MatterSetBodyConfig
  * @since 3.22.0
  *              
- * @property {string} [type='rectangle'] - The shape type. Either `rectangle`, `circle`, `trapezoid`, `polygon`, `fromVertices`, `fromVerts` or `fromPhysicsEditor`.
+ * @property {string} [type='rectangle'] - The shape type. Either `rectangle`, `circle`, `trapezoid`, `polygon`, `fromVertices`, `fromVerts`, `fromPhysicsEditor` or `fromPhysicsTracer`.
  * @property {number} [x] - The horizontal world position to place the body at.
  * @property {number} [y] - The vertical world position to place the body at.
  * @property {number} [width] - The width of the body.
