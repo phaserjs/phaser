@@ -27,7 +27,7 @@
  * @since 3.0.0
  *
  * @param {Phaser.Physics.Matter.Events.CollisionStartEvent} event - The Collision Event object.
- * @param {MatterJS.BodyType} bodyA - The first body of the first colliding pair. The `event.pairs` array may contain more colliding bodies.
- * @param {MatterJS.BodyType} bodyB - The second body of the first colliding pair. The `event.pairs` array may contain more colliding bodies.
+ * @param {MatterJS.BodyType} bodyA - The first body of the last colliding pair. Read the `event.pairs` array for the other colliding pairs.
+ * @param {MatterJS.BodyType} bodyB - The second body of the last colliding pair. Read the `event.pairs` array for the other colliding pairs.
  */
 module.exports = 'collisionstart';
