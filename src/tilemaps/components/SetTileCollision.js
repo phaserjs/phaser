@@ -13,7 +13,7 @@
  * @since 3.0.0
  *
  * @param {Phaser.Tilemaps.Tile} tile - The Tile to set the collision on.
- * @param {boolean} [collides=true] - Should the tile collide or not?
+ * @param {boolean} [collides] - Should the tile collide or not? If not given, collision is turned off.
  */
 var SetTileCollision = function (tile, collides)
 {
