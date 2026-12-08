@@ -7,6 +7,7 @@
 
 var DefaultParticleEmitterNodes = require('../../renderer/webgl/renderNodes/defaults/DefaultParticleEmitterNodes');
 var Class = require('../../utils/Class');
+var Clone = require('../../utils/object/Clone');
 var Components = require('../components');
 var ComponentsToJSON = require('../components/ToJSON');
 var CopyFrom = require('../../geom/rectangle/CopyFrom');
@@ -25,7 +26,6 @@ var HasValue = require('../../utils/object/HasValue');
 var Inflate = require('../../geom/rectangle/Inflate');
 var List = require('../../structs/List');
 var MergeRect = require('../../geom/rectangle/MergeRect');
-var MergeRight = require('../../utils/object/MergeRight');
 var Particle = require('./Particle');
 var ParticleBounds = require('./ParticleBounds');
 var RandomZone = require('./zones/RandomZone');
@@ -1113,6 +1113,10 @@ var ParticleEmitter = new Class({
      * updated configuration is then passed to the `setConfig` method to reset
      * the Emitter with the updated configuration.
      *
+     * The emit zones, death zones, bounds and reserved particles of the current
+     * configuration are already on this Emitter, so they are only added again
+     * if the given configuration has them.
+     *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#updateConfig
      * @since 3.85.0
      *
@@ -1130,7 +1134,41 @@ var ParticleEmitter = new Class({
             }
             else
             {
-                this.setConfig(MergeRight(this.config, config));
+                //  Values in the given config replace those in the current config, and new ones are added
+                var merged = Clone(this.config);
+
+                for (var key in config)
+                {
+                    merged[key] = config[key];
+                }
+
+                //  setConfig adds these to the Emitter, rather than setting them,
+                //  so skip those the given config doesn't have
+                var applied = Clone(merged);
+
+                if (!HasValue(config, 'emitZone'))
+                {
+                    delete applied.emitZone;
+                }
+
+                if (!HasValue(config, 'deathZone'))
+                {
+                    delete applied.deathZone;
+                }
+
+                if (!HasAny(config, [ 'bounds', 'collideLeft', 'collideRight', 'collideTop', 'collideBottom' ]))
+                {
+                    delete applied.bounds;
+                }
+
+                if (!HasValue(config, 'reserve'))
+                {
+                    delete applied.reserve;
+                }
+
+                this.setConfig(applied);
+
+                this.config = merged;
             }
         }
 
