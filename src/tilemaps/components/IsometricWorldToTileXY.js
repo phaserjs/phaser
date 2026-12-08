@@ -21,7 +21,7 @@ var Vector2 = require('../../math/Vector2');
  * @param {Phaser.Math.Vector2} point - A Vector2 to store the coordinates in. If not given a new Vector2 is created.
  * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to use when calculating the tile index from the world values.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to act upon.
- * @param {boolean} [originTop=true] - Which is the active face of the isometric tile? The top (default, true), or the base? (false)
+ * @param {boolean} [originTop=false] - Which is the active face of the isometric tile? The top (true), or the base (false, the default)? The base is one tile height below the top, as on a block twice as tall as the map's tiles. Use the top for flat tiles.
  *
  * @return {Phaser.Math.Vector2} The XY location in tile units.
  */

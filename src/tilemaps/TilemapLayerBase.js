@@ -498,6 +498,9 @@ var TilemapLayerBase = new Class({
     /**
      * Gets a tile at the given world coordinates from the given isometric layer.
      *
+     * On an isometric layer, `getTileAtWorldXY` tests the base of each tile, one tile height
+     * below its top. This method tests the top by default, which is the one to use for flat tiles.
+     *
      * @method Phaser.Tilemaps.TilemapLayerBase#getIsoTileAtWorldXY
      * @since 3.60.0
      *
