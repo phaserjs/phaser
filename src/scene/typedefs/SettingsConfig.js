@@ -12,4 +12,7 @@
  * @property {Phaser.Types.Core.PhysicsConfig} [physics={}] - The physics configuration object for the Scene.
  * @property {Phaser.Types.Core.LoaderConfig} [loader={}] - The loader configuration object for the Scene.
  * @property {(false|string[])} [plugins=false] - The keys of the Scene plugins to install in this Scene, such as `[ 'Clock', 'InputPlugin', 'TweenManager' ]`. If `false`, the default Scene plugins are installed: Phaser's own, listed in `Phaser.Plugins.DefaultPlugins.DefaultScene`, and every Scene plugin added in the game config. To install only Phaser's own plugins, use `Phaser.Plugins.DefaultPlugins.DefaultScene`. The core Scene plugins, such as the Camera Manager and Display List, are always installed.
+ * @property {object} [input] - The input configuration object for the Scene. Its `keyboard` and `gamepad` are used in this Scene in place of those of the game config.
+ * @property {(boolean|Phaser.Types.Core.KeyboardInputConfig)} [input.keyboard] - `false` disables keyboard input in this Scene. Give an object with a `capture` array to add those key captures. Its `target` is not used. Defaults to the `input.keyboard` of the game config.
+ * @property {(boolean|Phaser.Types.Core.GamepadInputConfig)} [input.gamepad] - `true` enables gamepad input in this Scene, if the device supports it, and `false` disables it. Give an object with a `target` to set where the Gamepad Plugin listens for gamepad events. Defaults to the `input.gamepad` of the game config.
  */
