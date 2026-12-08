@@ -8,15 +8,15 @@
  * @since 4.3.0
  *
  * @property {Phaser.GameObjects.Camera3D} [camera] - The camera to move. The default is the camera of the world.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [forward] - The keys which move the camera forward. The default is W and the up cursor key.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [backward] - The keys which move the camera back. The default is S and the down cursor key.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [left] - The keys which move the camera to its left. The default is A and the left cursor key.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [right] - The keys which move the camera to its right. The default is D and the right cursor key.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [up] - The keys which move the camera up. The default is E.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [down] - The keys which move the camera down. The default is Q.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [turnLeft] - The keys which turn the camera to its left. It has none by default.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [turnRight] - The keys which turn the camera to its right. It has none by default.
- * @property {(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [fast] - The keys which move the camera faster while held. The default is shift.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [forward] - The keys which move the camera forward. The default is W and the up cursor key.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [backward] - The keys which move the camera back. The default is S and the down cursor key.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [left] - The keys which move the camera to its left. The default is A and the left cursor key.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [right] - The keys which move the camera to its right. The default is D and the right cursor key.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [up] - The keys which move the camera up. The default is E.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [down] - The keys which move the camera down. The default is Q.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [turnLeft] - The keys which turn the camera to its left. It has none by default.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [turnRight] - The keys which turn the camera to its right. It has none by default.
+ * @property {?(string|number|Phaser.Input.Keyboard.Key|Array.<(string|number|Phaser.Input.Keyboard.Key)>)} [fast] - The keys which move the camera faster while held. The default is shift.
  * @property {number} [speed=5] - How fast the camera moves, in units a second.
  * @property {number} [fastScale=3] - How many times faster the camera moves while a `fast` key is held.
  * @property {number} [lookSpeed=0.004] - How far the camera turns, in radians, for each pixel the pointer moves. 0 stops the pointer turning it.
