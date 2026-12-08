@@ -2067,7 +2067,7 @@ var WebGLRenderer = new Class({
      * @param {Phaser.Renderer.WebGL.Wrappers.WebGLVAOWrapper} vao - The Vertex Array Object to bind. It must have an index buffer attached.
      * @param {number} count - The number of vertices to draw. Because of the TRIANGLE_STRIP topology, this should be `n + 2`, where `n` is the number of triangles to draw, including degenerate triangles.
      * @param {number} offset - The offset to start drawing from in the index buffer. This is in bytes, and should be a multiple of 2 (for 16-bit `UNSIGNED_SHORT` indices).
-     * @param {number} topology - The type of primitives to render. Defaults to `TRIANGLE_STRIP`.
+     * @param {number} [topology] - The type of primitives to render. Defaults to `TRIANGLE_STRIP`.
      */
     drawElements: function (drawingContext, textures, program, vao, count, offset, topology)
     {
