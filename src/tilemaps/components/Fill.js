@@ -27,6 +27,8 @@ var SetTileCollision = require('./SetTileCollision');
  */
 var Fill = function (index, tileX, tileY, width, height, recalculateFaces, layer)
 {
+    if (recalculateFaces === undefined) { recalculateFaces = true; }
+
     var doesIndexCollide = (layer.collideIndexes.indexOf(index) !== -1);
 
     var tiles = GetTilesWithin(tileX, tileY, width, height, null, layer);

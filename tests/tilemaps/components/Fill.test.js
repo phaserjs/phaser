@@ -168,6 +168,18 @@ describe('Phaser.Tilemaps.Components.Fill', function ()
         expect(layer.data[0][0].faceRight).toBe(false);
     });
 
+    it('should recalculate faces when recalculateFaces is undefined', function ()
+    {
+        // TilemapLayer.fill passes recalculateFaces through without a default,
+        // so undefined must be treated as true
+        var layer = makeLayer(3, 1, [ 3 ]);
+
+        Fill(3, 0, 0, 2, 1, undefined, layer);
+
+        expect(layer.data[0][0].faceRight).toBe(false);
+        expect(layer.data[0][1].faceLeft).toBe(false);
+    });
+
     it('should call CalculateFacesWithin with area expanded by 1 on each side', function ()
     {
         // Create a large enough layer and fill a sub-region
