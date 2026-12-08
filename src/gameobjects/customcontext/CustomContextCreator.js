@@ -8,6 +8,7 @@
 var BuildGameObject = require('../BuildGameObject');
 var GameObjectCreator = require('../GameObjectCreator');
 var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
+var GetFastValue = require('../../utils/object/GetFastValue');
 var CustomContext = require('./CustomContext');
 
 /**
@@ -29,8 +30,8 @@ GameObjectCreator.register('customContext', function (config, addToScene)
 
     var x = GetAdvancedValue(config, 'x', 0);
     var y = GetAdvancedValue(config, 'y', 0);
-    var children = GetAdvancedValue(config, 'children', null);
-    var customContextCallback = GetAdvancedValue(config, 'customContextCallback', undefined);
+    var children = GetFastValue(config, 'children', null);
+    var customContextCallback = GetFastValue(config, 'customContextCallback', undefined);
 
     var customContext = new CustomContext(this.scene, x, y, children, customContextCallback);
 
