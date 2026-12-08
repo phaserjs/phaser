@@ -717,10 +717,16 @@ var ScaleManager = new Class({
     },
 
     /**
-     * Attempts to lock the orientation of the web browser using the Screen Orientation API.
+     * Attempts to lock the orientation of the web browser.
      *
-     * This API is only available on modern mobile browsers.
+     * This method only uses the old, deprecated `screen.lockOrientation` API, which most current
+     * browsers don't have, so in them it returns `false` and doesn't lock anything.
      * See https://developer.mozilla.org/en-US/docs/Web/API/Screen/lockOrientation for details.
+     *
+     * In current browsers, call `screen.orientation.lock` directly instead. It returns a Promise,
+     * which rejects if the browser can't lock the orientation. Most browsers only allow it in
+     * fullscreen, and iOS doesn't support it.
+     * See https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock for details.
      *
      * @method Phaser.Scale.ScaleManager#lockOrientation
      * @since 3.16.0

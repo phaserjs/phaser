@@ -408,3 +408,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `TileSprite` `textureKey` docs said it can't be a Dynamic Texture. That was true in Phaser 3. In Phaser 4 it can be, as the class docs say.
 - The Camera Manager docs said 31 Cameras can have an ID, which they need to ignore Game Objects. 32 can.
 - The `Group.rotate`, `scaleX`, `scaleY` and `scaleXY` docs said they set the value. They add to it, as they use the `Rotate` and `Scale` Actions.
+- The `ScaleManager.lockOrientation` docs said it uses the Screen Orientation API. It only uses the old `screen.lockOrientation`, which most current browsers don't have, so it returns `false` in them. The docs now say to use `screen.orientation.lock`.
