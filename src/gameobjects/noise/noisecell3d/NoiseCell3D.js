@@ -21,6 +21,8 @@ var NoiseWorley3DFrag = require('../../../renderer/webgl/shaders/NoiseWorley3D-f
  * Behind the scenes, a NoiseCell3D is a {@link Phaser.GameObjects.Shader}
  * using a specific shader program.
  *
+ * This Game Object is WebGL only and does not have a Canvas counterpart.
+ *
  * Cellular noise, also called Worley Noise or Voronoi Noise,
  * consists of a pattern of cells. This is good for modeling natural phenomena
  * like waves, clouds, or scales.

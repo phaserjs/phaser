@@ -21,6 +21,8 @@ var NoiseFrag = require('../../renderer/webgl/shaders/Noise-frag');
  * Behind the scenes, a Noise is a {@link Phaser.GameObjects.Shader}
  * using a specific shader program.
  *
+ * This Game Object is WebGL only and does not have a Canvas counterpart.
+ *
  * Noise or 'white noise' is simply random values.
  * These are created by hashing the offset pixel coordinates,
  * so the same noise is always created at the same position.

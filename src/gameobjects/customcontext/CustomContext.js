@@ -29,6 +29,9 @@ var Container = require('../container/Container');
  * It is very inefficient to create a new framebuffer every frame,
  * though, so you should use a `DynamicTexture` with a retained framebuffer instead.
  *
+ * The callback is only called by the WebGL Renderer. Under the Canvas Renderer
+ * the children are drawn as a Container draws them.
+ *
  * @class CustomContext
  * @extends Phaser.GameObjects.Container
  * @memberof Phaser.GameObjects

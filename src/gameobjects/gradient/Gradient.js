@@ -22,6 +22,8 @@ var Shader = require('../shader/Shader');
  *
  * Behind the scenes, a Gradient is a {@link Phaser.GameObjects.Shader} using a specific shader program.
  *
+ * This Game Object is WebGL only and does not have a Canvas counterpart.
+ *
  * The gradient color is determined by a {@link Phaser.Display.ColorRamp},
  * containing one or more {@link Phaser.Display.ColorBand} objects.
  * The ramp is laid out along the `shape` of the gradient,

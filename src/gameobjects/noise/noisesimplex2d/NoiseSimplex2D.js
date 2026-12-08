@@ -21,6 +21,8 @@ var NoiseSimplex2DFrag = require('../../../renderer/webgl/shaders/NoiseSimplex2D
  * Behind the scenes, a NoiseSimplex2D is a {@see Phaser.GameObjects.Shader}
  * using a specific shader program.
  *
+ * This Game Object is WebGL only and does not have a Canvas counterpart.
+ *
  * Simplex noise is a smooth pattern ideal for soft, natural phenomena.
  * It is useful for clouds, flame, water, and many other effects.
  * Ken Perlin, the creator of Perlin Noise, created Simplex Noise

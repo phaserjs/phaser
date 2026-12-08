@@ -91,6 +91,8 @@ var Vertex = require('./NineSliceVertex');
  * This object does not support trimmed textures from Texture Packer.
  * Trimming interferes with the ability to stretch the texture correctly.
  *
+ * This Game Object is WebGL only. Under the Canvas Renderer it draws nothing.
+ *
  * @class NineSlice
  * @extends Phaser.GameObjects.GameObject
  * @memberof Phaser.GameObjects

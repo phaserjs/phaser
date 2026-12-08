@@ -26,6 +26,8 @@ var ShaderRender = require('./ShaderRender');
  * The Shader can be made interactive and used for input events.
  * It can also be used in filters to create visually stunning effects.
  *
+ * This Game Object is WebGL only and does not have a Canvas counterpart.
+ *
  * It works by creating a custom RenderNode which runs a custom shader program
  * to draw a quad. The shader program can be loaded from the Shader Cache,
  * or provided in-line as strings.
