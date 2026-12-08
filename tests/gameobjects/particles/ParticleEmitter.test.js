@@ -121,6 +121,127 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             expect(emitter.frequency).toBe(50);
             expect(emitter.emitZones.length).toBe(1);
         });
+
+        it('should replace the emit zone of the current config with the given one', function ()
+        {
+            var emitter = createEmitter();
+
+            var oldZone = emitter.emitZones[0];
+
+            emitter.updateConfig({ emitZone: { type: 'random', source: new Rectangle(0, 0, 10, 10) } });
+
+            expect(emitter.emitZones.length).toBe(1);
+            expect(emitter.emitZones[0]).not.toBe(oldZone);
+            expect(emitter.emitZones[0].source.width).toBe(10);
+        });
+
+        it('should keep an emit zone added with addEmitZone when it replaces the zone of the config', function ()
+        {
+            var emitter = createEmitter();
+
+            var added = emitter.addEmitZone({ type: 'random', source: new Circle(0, 0, 5) })[0];
+
+            emitter.updateConfig({ emitZone: { type: 'random', source: new Rectangle(0, 0, 10, 10) } });
+            emitter.updateConfig({ emitZone: { type: 'random', source: new Rectangle(0, 0, 20, 20) } });
+
+            expect(emitter.emitZones.length).toBe(2);
+            expect(emitter.emitZones[0]).toBe(added);
+            expect(emitter.emitZones[1].source.width).toBe(20);
+        });
+
+        it('should replace every emit zone made from an array of zones in the config', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', {
+                emitZone: [
+                    { type: 'random', source: new Circle(0, 0, 5) },
+                    { type: 'random', source: new Circle(0, 0, 10) }
+                ]
+            });
+
+            expect(emitter.emitZones.length).toBe(2);
+
+            emitter.updateConfig({ emitZone: { type: 'random', source: new Rectangle(0, 0, 10, 10) } });
+
+            expect(emitter.emitZones.length).toBe(1);
+        });
+
+        it('should replace the death zone of the current config, and keep one added with addDeathZone', function ()
+        {
+            var emitter = createEmitter();
+
+            var added = emitter.addDeathZone({ type: 'onEnter', source: new Circle(0, 0, 5) })[0];
+
+            emitter.updateConfig({ deathZone: { type: 'onEnter', source: new Rectangle(0, 0, 10, 10) } });
+
+            expect(emitter.deathZones.length).toBe(2);
+            expect(emitter.deathZones[0]).toBe(added);
+            expect(emitter.deathZones[1].source.width).toBe(10);
+            expect(emitter.deathZones[1].killOnEnter).toBe(true);
+        });
+
+        it('should replace the bounds of the current config, and keep bounds added with addParticleBounds', function ()
+        {
+            var emitter = createEmitter();
+
+            var oldBounds = emitter.processors.getAt(0);
+            var added = emitter.addParticleBounds(0, 0, 400, 400);
+
+            emitter.updateConfig({ bounds: { x: 0, y: 0, width: 300, height: 300 } });
+
+            expect(emitter.processors.length).toBe(2);
+            expect(emitter.processors.exists(oldBounds)).toBe(false);
+            expect(oldBounds.emitter).toBe(null);
+            expect(emitter.processors.getAt(0)).toBe(added);
+            expect(emitter.processors.getAt(1).bounds.width).toBe(300);
+        });
+
+        it('should replace the bounds of the current config when only a collide setting is given', function ()
+        {
+            var emitter = createEmitter();
+
+            emitter.updateConfig({ collideTop: false });
+
+            expect(emitter.processors.length).toBe(1);
+
+            var bounds = emitter.processors.getAt(0);
+
+            expect(bounds.bounds.width).toBe(100);
+            expect(bounds.collideTop).toBe(false);
+            expect(bounds.collideBottom).toBe(false);
+            expect(bounds.collideLeft).toBe(true);
+        });
+    });
+
+    describe('setConfig', function ()
+    {
+        it('should replace the zones and bounds made by an earlier config', function ()
+        {
+            var emitter = createEmitter();
+
+            emitter.setConfig({
+                emitZone: { type: 'random', source: new Rectangle(0, 0, 10, 10) },
+                deathZone: { type: 'onEnter', source: new Rectangle(0, 0, 10, 10) },
+                bounds: { x: 0, y: 0, width: 300, height: 300 }
+            });
+
+            expect(emitter.emitZones.length).toBe(1);
+            expect(emitter.emitZones[0].source.width).toBe(10);
+            expect(emitter.deathZones.length).toBe(1);
+            expect(emitter.deathZones[0].killOnEnter).toBe(true);
+            expect(emitter.processors.length).toBe(1);
+            expect(emitter.processors.getAt(0).bounds.width).toBe(300);
+        });
+
+        it('should keep the zones and bounds of an earlier config when the new one has none', function ()
+        {
+            var emitter = createEmitter();
+
+            emitter.setConfig({ frequency: 50 });
+
+            expect(emitter.emitZones.length).toBe(1);
+            expect(emitter.deathZones.length).toBe(1);
+            expect(emitter.processors.length).toBe(1);
+        });
     });
 
     describe('reserve', function ()

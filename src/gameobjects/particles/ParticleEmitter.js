@@ -670,6 +670,42 @@ var ParticleEmitter = new Class({
         this.deathZones = [];
 
         /**
+         * The Emission Zones made from the `emitZone` of the last config given to `setConfig`
+         * or `updateConfig` which had one. The next config with an `emitZone` replaces them,
+         * leaving any added with `addEmitZone`.
+         *
+         * @name Phaser.GameObjects.Particles.ParticleEmitter#_configEmitZones
+         * @type {Phaser.Types.GameObjects.Particles.EmitZoneObject[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._configEmitZones = [];
+
+        /**
+         * The Death Zones made from the `deathZone` of the last config given to `setConfig`
+         * or `updateConfig` which had one. The next config with a `deathZone` replaces them,
+         * leaving any added with `addDeathZone`.
+         *
+         * @name Phaser.GameObjects.Particles.ParticleEmitter#_configDeathZones
+         * @type {Phaser.GameObjects.Particles.Zones.DeathZone[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._configDeathZones = [];
+
+        /**
+         * The Particle Bounds made from the `bounds` of the last config given to `setConfig`
+         * or `updateConfig` which had them. The next config with `bounds` replaces them,
+         * leaving any added with `addParticleBounds`.
+         *
+         * @name Phaser.GameObjects.Particles.ParticleEmitter#_configBounds
+         * @type {?Phaser.GameObjects.Particles.ParticleBounds}
+         * @private
+         * @since 4.3.0
+         */
+        this._configBounds = null;
+
+        /**
          * An optional Rectangle object that is used during rendering to cull Particles from
          * display. For example, if your particles are limited to only move within a 300x300
          * sized area from their origin, then you can set this Rectangle to those dimensions.
@@ -968,6 +1004,10 @@ var ParticleEmitter = new Class({
      * Takes an Emitter Configuration file and resets this Emitter, using any
      * properties defined in the config to then set it up again.
      *
+     * The emit zones, death zones and bounds in the config replace those made by
+     * an earlier config. Those added with `addEmitZone`, `addDeathZone` or
+     * `addParticleBounds` are kept.
+     *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#setConfig
      * @since 3.60.0
      *
@@ -1041,19 +1081,39 @@ var ParticleEmitter = new Class({
             this.deathCallbackScope = callbackScope;
         }
 
+        //  Zones and bounds from a config replace those made by an earlier config,
+        //  but not those added with addEmitZone, addDeathZone or addParticleBounds
+
         if (HasValue(config, 'emitZone'))
         {
-            this.addEmitZone(config.emitZone);
+            for (i = 0; i < this._configEmitZones.length; i++)
+            {
+                this.removeEmitZone(this._configEmitZones[i]);
+            }
+
+            this._configEmitZones = this.addEmitZone(config.emitZone);
         }
 
         if (HasValue(config, 'deathZone'))
         {
-            this.addDeathZone(config.deathZone);
+            for (i = 0; i < this._configDeathZones.length; i++)
+            {
+                this.removeDeathZone(this._configDeathZones[i]);
+            }
+
+            this._configDeathZones = this.addDeathZone(config.deathZone);
         }
 
         if (HasValue(config, 'bounds'))
         {
+            if (this._configBounds)
+            {
+                this.removeParticleProcessor(this._configBounds);
+            }
+
             var bounds = this.addParticleBounds(config.bounds);
+
+            this._configBounds = bounds;
 
             bounds.collideLeft = GetFastValue(config, 'collideLeft', true);
             bounds.collideRight = GetFastValue(config, 'collideRight', true);
@@ -1106,9 +1166,11 @@ var ParticleEmitter = new Class({
      * updated configuration is then passed to the `setConfig` method to reset
      * the Emitter with the updated configuration.
      *
-     * The emit zones, death zones, bounds and reserved particles of the current
-     * configuration are already on this Emitter, so they are only added again
-     * if the given configuration has them.
+     * The emit zones, death zones, bounds and reserved particles of the
+     * current configuration are already on this Emitter, so they are only set again
+     * if the given configuration has them. Zones and bounds in the given configuration
+     * replace those made by the current one, and those added with `addEmitZone`,
+     * `addDeathZone` or `addParticleBounds` are kept.
      *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#updateConfig
      * @since 3.85.0
@@ -4028,6 +4090,9 @@ var ParticleEmitter = new Class({
         this.deathCallbackScope = null;
         this.emitZones = null;
         this.deathZones = null;
+        this._configEmitZones = null;
+        this._configDeathZones = null;
+        this._configBounds = null;
         this.bounds = null;
         this.follow = null;
         this.counters = null;
