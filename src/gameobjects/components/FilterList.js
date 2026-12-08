@@ -887,8 +887,8 @@ var FilterList = new Class({
      *
      * * left to right: direction 0, axis 0
      * * right to left: direction 1, axis 0
-     * * top to bottom: direction 0, axis 1
-     * * bottom to top: direction 1, axis 1
+     * * top to bottom: direction 1, axis 1
+     * * bottom to top: direction 0, axis 1
      *
      * It is up to you to set the `progress` value yourself, e.g. via a Tween, in order to transition the effect.
      *
@@ -896,7 +896,7 @@ var FilterList = new Class({
      * @since 4.0.0
      *
      * @param {number} [wipeWidth=0.1] - The width of the wipe effect. This value is normalized in the range 0 to 1.
-     * @param {number} [direction=0] - The direction of the wipe effect. Either 0 (left to right, or top to bottom) or 1 (right to left, or bottom to top). Set in conjunction with the axis property.
+     * @param {number} [direction=0] - The direction of the wipe effect. Either 0 (left to right, or bottom to top) or 1 (right to left, or top to bottom). Set in conjunction with the axis property.
      * @param {number} [axis=0] - The axis of the wipe effect. Either 0 (X) or 1 (Y). Set in conjunction with the direction property.
      * @param {number} [reveal=0] - Is this a reveal (1) or a fade (0) effect? Reveal shows the input in wiped areas; fade shows the input in unwiped areas.
      * @param {string | Phaser.Textures.Texture} [wipeTexture='__DEFAULT'] - Texture or texture key to use where the input texture is not shown. The default texture is blank. Use another texture for a wipe transition.
