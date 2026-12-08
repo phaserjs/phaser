@@ -307,6 +307,7 @@ var RotateTo = new Class({
      * Called internally when the effect completes.
      *
      * @method Phaser.Cameras.Scene2D.Effects.RotateTo#effectComplete
+     * @fires Phaser.Cameras.Scene2D.Events#ROTATE_COMPLETE
      * @since 3.23.0
      */
     effectComplete: function ()

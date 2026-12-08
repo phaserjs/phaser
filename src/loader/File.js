@@ -407,6 +407,7 @@ var File = new Class({
      * Called by the XHRLoader if it was given a File with base64 data to load.
      *
      * @method Phaser.Loader.File#onBase64Load
+     * @fires Phaser.Loader.Events#FILE_PROGRESS
      * @since 3.80.0
      *
      * @param {XMLHttpRequest} xhr - The FakeXHR object containing the decoded base64 data.

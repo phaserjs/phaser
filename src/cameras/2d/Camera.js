@@ -533,6 +533,7 @@ var Camera = new Class({
      * Updates camera matrix. Also resets any active effects on this Camera (such as shake, flash and fade) and quickly clears them all.
      *
      * @method Phaser.Cameras.Scene2D.Camera#preRender
+     * @fires Phaser.Cameras.Scene2D.Events#FOLLOW_UPDATE
      * @since 3.0.0
      */
     preRender: function ()

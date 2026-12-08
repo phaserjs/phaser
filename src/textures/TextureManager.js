@@ -237,6 +237,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#updatePending
      * @private
+     * @fires Phaser.Textures.Events#READY
      * @since 3.0.0
      */
     updatePending: function ()
@@ -291,6 +292,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#remove
      * @fires Phaser.Textures.Events#REMOVE
+     * @fires Phaser.Textures.Events#REMOVE_KEY
      * @since 3.7.0
      *
      * @param {(string|Phaser.Textures.Texture)} key - The key of the Texture to remove, or a reference to it.
@@ -359,6 +361,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addBase64
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @fires Phaser.Textures.Events#ERROR
      * @fires Phaser.Textures.Events#LOAD
      * @since 3.0.0
@@ -473,6 +476,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addImage
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -516,6 +520,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addGLTexture
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.19.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -554,6 +559,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addCompressedTexture
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.60.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -611,6 +617,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addRenderTexture
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.12.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -671,6 +678,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addCanvas
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -722,6 +730,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addDynamicTexture
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.60.0
      *
      * @param {(string|Phaser.Textures.DynamicTexture)} key - The string-based key of this Texture. Must be unique within the Texture Manager. Or, a DynamicTexture instance.
@@ -822,6 +831,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addAtlasJSONArray
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -891,6 +901,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addAtlasJSONHash
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -955,6 +966,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addAtlasPCT
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 4.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -1006,6 +1018,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addAtlasXML
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.7.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -1057,6 +1070,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addUnityAtlas
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -1108,6 +1122,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addSpriteSheet
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture. Give an empty string if you provide a Phaser Texture as the 2nd argument.
@@ -1158,6 +1173,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addSpriteSheetFromAtlas
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.0.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -1219,6 +1235,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addUint8Array
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 3.80.0
      *
      * @param {string} key - The unique string-based key of the Texture.
@@ -1261,6 +1278,7 @@ var TextureManager = new Class({
      *
      * @method Phaser.Textures.TextureManager#addFlatColor
      * @fires Phaser.Textures.Events#ADD
+     * @fires Phaser.Textures.Events#ADD_KEY
      * @since 4.0.0
      * @webglonly
      *

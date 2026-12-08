@@ -110,6 +110,7 @@ var Camera = new Class({
      * applied as appropriate.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.Camera#run
+     * @fires Phaser.Cameras.Scene2D.Events#POST_RENDER
      * @since 4.0.0
      * @param {Phaser.Renderer.WebGL.DrawingContext} drawingContext - The context currently in use.
      * @param {Phaser.GameObjects.GameObject[]} children - The list of children to render.

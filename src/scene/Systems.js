@@ -520,6 +520,7 @@ var Systems = new Class({
      *
      * @method Phaser.Scenes.Systems#wake
      * @fires Phaser.Scenes.Events#WAKE
+     * @fires Phaser.Scenes.Events#TRANSITION_WAKE
      * @since 3.0.0
      *
      * @param {object} [data] - A data object that will be passed in the 'wake' event.

@@ -178,6 +178,7 @@ var KeyboardManager = new Class({
      * This is called automatically and does not need to be manually invoked.
      *
      * @method Phaser.Input.Keyboard.KeyboardManager#startListeners
+     * @fires Phaser.Input.Events#MANAGER_PROCESS
      * @since 3.16.0
      */
     startListeners: function ()

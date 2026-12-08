@@ -102,6 +102,7 @@ var Sleep = {
      * Enables or disables the Sleep Start event for this body.
      *
      * @method Phaser.Physics.Matter.Components.Sleep#setSleepStartEvent
+     * @fires Phaser.Physics.Matter.Events#SLEEP_START
      * @since 3.0.0
      *
      * @param {boolean} value - `true` to enable the `SLEEP_START` event for this body, or `false` to disable it.
@@ -131,6 +132,7 @@ var Sleep = {
      * Enables or disables the Sleep End event for this body.
      *
      * @method Phaser.Physics.Matter.Components.Sleep#setSleepEndEvent
+     * @fires Phaser.Physics.Matter.Events#SLEEP_END
      * @since 3.0.0
      *
      * @param {boolean} value - `true` to enable the `SLEEP_END` event for this body, or `false` to disable it.

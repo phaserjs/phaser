@@ -765,6 +765,7 @@ var BaseSoundManager = new Class({
      * @name Phaser.Sound.BaseSoundManager#rate
      * @type {number}
      * @default 1
+     * @fires Phaser.Sound.Events#GLOBAL_RATE
      * @since 3.0.0
      */
     rate: {
@@ -814,6 +815,7 @@ var BaseSoundManager = new Class({
      * @name Phaser.Sound.BaseSoundManager#detune
      * @type {number}
      * @default 0
+     * @fires Phaser.Sound.Events#GLOBAL_DETUNE
      * @since 3.0.0
      */
     detune: {

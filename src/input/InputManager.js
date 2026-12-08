@@ -364,6 +364,7 @@ var InputManager = new Class({
      *
      * @method Phaser.Input.InputManager#preRender
      * @private
+     * @fires Phaser.Input.Events#MANAGER_UPDATE
      * @since 3.18.0
      */
     preRender: function ()

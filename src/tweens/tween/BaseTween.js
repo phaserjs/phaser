@@ -393,6 +393,7 @@ var BaseTween = new Class({
      * and callback.
      *
      * @method Phaser.Tweens.BaseTween#onCompleteHandler
+     * @fires Phaser.Tweens.Events#TWEEN_COMPLETE
      * @since 3.60.0
      */
     onCompleteHandler: function ()
@@ -534,6 +535,7 @@ var BaseTween = new Class({
      * the dispatch of related events. Called automatically by `Tween.update`.
      *
      * @method Phaser.Tweens.BaseTween#updateLoopCountdown
+     * @fires Phaser.Tweens.Events#TWEEN_LOOP
      * @since 3.60.0
      *
      * @param {number} delta - The delta time in ms since the last frame. This is a smoothed and capped value based on the FPS rate.
@@ -555,6 +557,7 @@ var BaseTween = new Class({
      * the dispatch of related events. Called automatically by `Tween.update`.
      *
      * @method Phaser.Tweens.BaseTween#updateStartCountdown
+     * @fires Phaser.Tweens.Events#TWEEN_START
      * @since 3.60.0
      *
      * @param {number} delta - The delta time in ms since the last frame. This is a smoothed and capped value based on the FPS rate.

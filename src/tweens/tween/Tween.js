@@ -490,6 +490,7 @@ var Tween = new Class({
      * to the desired point and then pause it again.
      *
      * @method Phaser.Tweens.Tween#seek
+     * @fires Phaser.Tweens.Events#TWEEN_ACTIVE
      * @since 3.0.0
      *
      * @param {number} [amount=0] - The number of milliseconds to seek into the Tween from the beginning.

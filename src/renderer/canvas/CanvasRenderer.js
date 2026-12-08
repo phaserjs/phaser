@@ -432,6 +432,8 @@ var CanvasRenderer = new Class({
      *
      * @method Phaser.Renderer.Canvas.CanvasRenderer#render
      * @fires Phaser.Renderer.Events#RENDER
+     * @fires Phaser.Cameras.Scene2D.Events#PRE_RENDER
+     * @fires Phaser.Cameras.Scene2D.Events#POST_RENDER
      * @since 3.0.0
      *
      * @param {Phaser.Scene} scene - The Scene to render.

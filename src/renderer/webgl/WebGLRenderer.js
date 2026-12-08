@@ -993,6 +993,7 @@ var WebGLRenderer = new Class({
      * If you override the context loss handler via the `setContextHandlers` method then be sure to invoke this method in due course.
      *
      * @method Phaser.Renderer.WebGL.WebGLRenderer#dispatchContextLost
+     * @fires Phaser.Renderer.Events#LOSE_WEBGL
      * @since 3.85.0
      *
      * @param {WebGLContextEvent } event - The WebGL context lost Event.
@@ -1016,6 +1017,7 @@ var WebGLRenderer = new Class({
      * If you override the context restored handler via the `setContextHandlers` method then be sure to invoke this method in due course.
      *
      * @method Phaser.Renderer.WebGL.WebGLRenderer#dispatchContextRestored
+     * @fires Phaser.Renderer.Events#RESTORE_WEBGL
      * @since 3.85.0
      *
      * @param {WebGLContextEvent } event - The WebGL context restored Event.

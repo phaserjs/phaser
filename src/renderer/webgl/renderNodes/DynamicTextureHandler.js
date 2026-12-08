@@ -63,6 +63,7 @@ var DynamicTextureHandler = new Class({
      * event is emitted.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.DynamicTextureHandler#run
+     * @fires Phaser.Cameras.Scene2D.Events#POST_RENDER
      * @since 4.0.0
      * @param {Phaser.Textures.DynamicTexture} dynamicTexture - The DynamicTexture to render.
      */

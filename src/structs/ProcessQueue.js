@@ -269,6 +269,8 @@ var ProcessQueue = new Class({
      * active state. Finally, it will return a list of active items for further processing.
      *
      * @method Phaser.Structs.ProcessQueue#update
+     * @fires Phaser.Structs.Events#PROCESS_QUEUE_REMOVE
+     * @fires Phaser.Structs.Events#PROCESS_QUEUE_ADD
      * @since 3.0.0
      *
      * @genericUse {T[]} - [$return]

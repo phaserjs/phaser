@@ -727,6 +727,10 @@ var KeyboardPlugin = new Class({
      *
      * @method Phaser.Input.Keyboard.KeyboardPlugin#update
      * @private
+     * @fires Phaser.Input.Keyboard.Events#KEY_DOWN
+     * @fires Phaser.Input.Keyboard.Events#ANY_KEY_DOWN
+     * @fires Phaser.Input.Keyboard.Events#KEY_UP
+     * @fires Phaser.Input.Keyboard.Events#ANY_KEY_UP
      * @since 3.10.0
      */
     update: function ()

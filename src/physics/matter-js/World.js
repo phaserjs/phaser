@@ -567,6 +567,15 @@ var World = new Class({
      * via this class.
      *
      * @method Phaser.Physics.Matter.World#setEventsProxy
+     * @fires Phaser.Physics.Matter.Events#BEFORE_ADD
+     * @fires Phaser.Physics.Matter.Events#AFTER_ADD
+     * @fires Phaser.Physics.Matter.Events#BEFORE_REMOVE
+     * @fires Phaser.Physics.Matter.Events#AFTER_REMOVE
+     * @fires Phaser.Physics.Matter.Events#BEFORE_UPDATE
+     * @fires Phaser.Physics.Matter.Events#AFTER_UPDATE
+     * @fires Phaser.Physics.Matter.Events#COLLISION_START
+     * @fires Phaser.Physics.Matter.Events#COLLISION_ACTIVE
+     * @fires Phaser.Physics.Matter.Events#COLLISION_END
      * @since 3.0.0
      */
     setEventsProxy: function ()

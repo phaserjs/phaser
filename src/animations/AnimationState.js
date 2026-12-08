@@ -1046,6 +1046,7 @@ var AnimationState = new Class({
      *
      * @method Phaser.Animations.AnimationState#handleStart
      * @private
+     * @fires Phaser.Animations.Events#ANIMATION_START
      * @since 3.50.0
      */
     handleStart: function ()
@@ -1067,6 +1068,7 @@ var AnimationState = new Class({
      *
      * @method Phaser.Animations.AnimationState#handleRepeat
      * @private
+     * @fires Phaser.Animations.Events#ANIMATION_REPEAT
      * @since 3.50.0
      */
     handleRepeat: function ()
@@ -1081,6 +1083,7 @@ var AnimationState = new Class({
      *
      * @method Phaser.Animations.AnimationState#handleStop
      * @private
+     * @fires Phaser.Animations.Events#ANIMATION_STOP
      * @since 3.50.0
      */
     handleStop: function ()
@@ -1097,6 +1100,8 @@ var AnimationState = new Class({
      *
      * @method Phaser.Animations.AnimationState#handleComplete
      * @private
+     * @fires Phaser.Animations.Events#ANIMATION_COMPLETE
+     * @fires Phaser.Animations.Events#ANIMATION_COMPLETE_KEY
      * @since 3.50.0
      */
     handleComplete: function ()

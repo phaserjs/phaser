@@ -636,6 +636,9 @@ var Game = new Class({
      * This process emits `prerender` and `postrender` events, even though nothing actually displays.
      *
      * @method Phaser.Game#headlessStep
+     * @fires Phaser.Core.Events#PRE_STEP
+     * @fires Phaser.Core.Events#STEP
+     * @fires Phaser.Core.Events#POST_STEP
      * @fires Phaser.Core.Events#PRE_RENDER
      * @fires Phaser.Core.Events#POST_RENDER
      * @since 3.2.0
@@ -849,6 +852,7 @@ var Game = new Class({
      *
      * @method Phaser.Game#runDestroy
      * @private
+     * @fires Phaser.Core.Events#DESTROY
      * @since 3.5.0
      */
     runDestroy: function ()

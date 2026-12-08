@@ -1008,6 +1008,7 @@ var ParticleEmitter = new Class({
      * `addParticleBounds` are kept.
      *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#setConfig
+     * @fires Phaser.GameObjects.Particles.Events#START
      * @since 3.60.0
      *
      * @param {Phaser.Types.GameObjects.Particles.ParticleEmitterConfig} config - Settings for this emitter.
