@@ -1166,7 +1166,7 @@ var ParticleEmitter = new Class({
      * updated configuration is then passed to the `setConfig` method to reset
      * the Emitter with the updated configuration.
      *
-     * The emit zones, death zones, bounds and reserved particles of the
+     * The emit zones, death zones, bounds, reserved particles and advance of the
      * current configuration are already on this Emitter, so they are only set again
      * if the given configuration has them. Zones and bounds in the given configuration
      * replace those made by the current one, and those added with `addEmitZone`,
@@ -1219,6 +1219,11 @@ var ParticleEmitter = new Class({
                 if (!HasValue(config, 'reserve'))
                 {
                     delete applied.reserve;
+                }
+
+                if (!HasValue(config, 'advance'))
+                {
+                    delete applied.advance;
                 }
 
                 this.setConfig(applied);

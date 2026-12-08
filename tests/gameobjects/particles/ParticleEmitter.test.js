@@ -63,6 +63,32 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             expect(emitter.dead.length).toBe(10);
         });
 
+        it('should not advance the emitter by the advance of the current config again', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', {
+                frequency: 100,
+                advance: 500
+            });
+
+            var advanced = [];
+
+            emitter.fastForward = function (time)
+            {
+                advanced.push(time);
+
+                return this;
+            };
+
+            emitter.updateConfig({ frequency: 50 });
+
+            expect(advanced).toEqual([]);
+            expect(emitter.config.advance).toBe(500);
+
+            emitter.updateConfig({ advance: 200 });
+
+            expect(advanced).toEqual([ 200 ]);
+        });
+
         it('should keep the zones, bounds and reserve in the merged config', function ()
         {
             var emitter = createEmitter();
