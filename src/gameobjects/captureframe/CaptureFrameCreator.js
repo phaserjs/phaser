@@ -18,7 +18,7 @@ var CaptureFrame = require('./CaptureFrame');
  * effects such as a layer of water or a distortion overlay. The captured texture can then be
  * referenced by key and used on other Game Objects or filters.
  *
- * This is a WebGL-only feature and has no effect in Canvas mode. The Camera must have
+ * This is a WebGL only feature and is not available in Canvas mode. The Camera must have
  * `forceComposite` enabled, or the CaptureFrame must be used within a framebuffer context
  * (such as a Filter, DynamicTexture, or a Camera with alpha between 0 and 1).
  *
