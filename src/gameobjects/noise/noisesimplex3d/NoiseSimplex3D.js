@@ -501,6 +501,10 @@ var NoiseSimplex3D = new Class({
     /**
      * Randomize the noise seed, creating a unique pattern.
      *
+     * Each value of the seed is set to a random integer from 0 to 288,
+     * as the seed must be integers. Seeds which differ by 289
+     * create the same pattern, so this range covers every pattern.
+     *
      * @method Phaser.GameObjects.NoiseSimplex3D#randomizeNoiseSeed
      * @since 4.0.0
      * @return {this} This game object.
@@ -510,7 +514,8 @@ var NoiseSimplex3D = new Class({
         var len = this.noiseSeed.length;
         for (var i = 0; i < len; i++)
         {
-            this.noiseSeed[i] = Math.random();
+            //  The shader hashes the seed modulo 289.
+            this.noiseSeed[i] = Math.floor(Math.random() * 289);
         }
         return this;
     },
