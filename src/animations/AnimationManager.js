@@ -98,7 +98,7 @@ var AnimationManager = new Class({
         /**
          * A list of animation mix times.
          *
-         * See the {@link #setMix} method for more details.
+         * See the {@link #addMix} method for more details.
          *
          * @name Phaser.Animations.AnimationManager#mixes
          * @type {Phaser.Structs.Map.<string, Phaser.Animations.Animation>}
