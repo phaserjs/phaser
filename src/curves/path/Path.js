@@ -390,6 +390,10 @@ var Path = new Class({
                 case 'QuadraticBezierCurve':
                     this.add(QuadraticBezierCurve.fromJSON(curve));
                     break;
+
+                case 'MoveTo':
+                    this.add(new MovePathTo(curve.points[0], curve.points[1]));
+                    break;
             }
         }
 

@@ -724,6 +724,41 @@ describe('Path', function ()
             expect(path.curves.length).toBe(1);
         });
 
+        it('should reconstruct MoveTo from JSON', function ()
+        {
+            var json = {
+                type: 'Path',
+                x: 0,
+                y: 0,
+                autoClose: false,
+                curves: [ { type: 'MoveTo', points: [ 200, 300 ] } ]
+            };
+            var path = new Path(json);
+            expect(path.curves.length).toBe(1);
+            expect(path.curves[0].active).toBe(false);
+            expect(path.curves[0].p0.x).toBe(200);
+            expect(path.curves[0].p0.y).toBe(300);
+        });
+
+        it('should keep the gaps made by moveTo in a round trip through toJSON', function ()
+        {
+            var path = new Path(0, 0);
+            path.lineTo(100, 0);
+            path.moveTo(200, 200);
+            path.lineTo(300, 200);
+            path.moveTo(500, 500);
+
+            var json = path.toJSON();
+            var path2 = new Path(json);
+
+            expect(path2.curves.length).toBe(4);
+            expect(path2.toJSON()).toEqual(json);
+
+            var end = path2.getEndPoint();
+            expect(end.x).toBe(500);
+            expect(end.y).toBe(500);
+        });
+
         it('should return the path', function ()
         {
             var path = new Path();
