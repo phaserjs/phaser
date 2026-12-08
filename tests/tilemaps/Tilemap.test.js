@@ -701,6 +701,116 @@ describe('Phaser.Tilemaps.Tilemap', function ()
         });
     });
 
+    describe('destroyLayer', function ()
+    {
+        var TilemapLayerBase = require('../../src/tilemaps/TilemapLayerBase');
+
+        //  A bare TilemapLayer, using the real destroy method, linked to its LayerData
+        function addLayer (name)
+        {
+            var layerData = { name: name, tilemapLayer: undefined };
+            var tilemapLayer = Object.create(TilemapLayerBase.prototype);
+
+            tilemapLayer.tilemap = tilemap;
+            tilemapLayer.layer = layerData;
+            tilemapLayer.layerIndex = tilemap.layers.length;
+
+            layerData.tilemapLayer = tilemapLayer;
+
+            tilemap.layers.push(layerData);
+
+            return tilemapLayer;
+        }
+
+        beforeEach(function ()
+        {
+            tilemap.layers = [];
+        });
+
+        it('should remove only the destroyed layer', function ()
+        {
+            addLayer('A');
+            addLayer('B');
+            addLayer('C');
+
+            tilemap.destroyLayer('B');
+
+            expect(tilemap.layers.length).toBe(2);
+            expect(tilemap.layers[0].name).toBe('A');
+            expect(tilemap.layers[1].name).toBe('C');
+        });
+
+        it('should remove only the destroyed layer when given the TilemapLayer', function ()
+        {
+            addLayer('A');
+            var b = addLayer('B');
+
+            tilemap.destroyLayer(b);
+
+            expect(tilemap.layers.length).toBe(1);
+            expect(tilemap.layers[0].name).toBe('A');
+        });
+
+        it('should update the layerIndex of the layers after the destroyed one', function ()
+        {
+            addLayer('A');
+            addLayer('B');
+            var c = addLayer('C');
+
+            tilemap.destroyLayer(0);
+
+            expect(c.layerIndex).toBe(1);
+            expect(tilemap.getLayerIndex(c)).toBe(1);
+            expect(tilemap.layers[c.layerIndex].name).toBe('C');
+        });
+
+        it('should destroy the TilemapLayer', function ()
+        {
+            var a = addLayer('A');
+
+            tilemap.destroyLayer('A');
+
+            expect(a.tilemap).toBeUndefined();
+            expect(a.layer).toBeUndefined();
+        });
+
+        it('should remove a layer that has no TilemapLayer', function ()
+        {
+            tilemap.layers = [ { name: 'A' }, { name: 'B' } ];
+
+            tilemap.destroyLayer('A');
+
+            expect(tilemap.layers.length).toBe(1);
+            expect(tilemap.layers[0].name).toBe('B');
+        });
+
+        it('should reset currentLayerIndex to 0 when the current layer is destroyed', function ()
+        {
+            addLayer('A');
+            addLayer('B');
+
+            tilemap.currentLayerIndex = 1;
+            tilemap.destroyLayer(1);
+
+            expect(tilemap.currentLayerIndex).toBe(0);
+        });
+
+        it('should return this on success', function ()
+        {
+            addLayer('A');
+
+            expect(tilemap.destroyLayer('A')).toBe(tilemap);
+        });
+
+        it('should return null when the layer does not exist', function ()
+        {
+            addLayer('A');
+
+            expect(tilemap.destroyLayer('missing')).toBeNull();
+            expect(tilemap.layers.length).toBe(1);
+        });
+    });
+
     describe('filterObjects', function ()
     {
         it('should filter objects on an ObjectLayer instance by callback', function ()

@@ -1881,16 +1881,13 @@ var Tilemap = new Class({
         {
             layer = this.layers[index];
 
-            layer.tilemapLayer.destroy();
-
-            SpliceOne(this.layers, index);
-
-            if (this.currentLayerIndex === index)
+            //  Don't let the layer remove itself, as removeLayer does that below
+            if (layer.tilemapLayer)
             {
-                this.currentLayerIndex = 0;
+                layer.tilemapLayer.destroy(false);
             }
 
-            return this;
+            return this.removeLayer(index);
         }
         else
         {
