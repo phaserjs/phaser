@@ -11,7 +11,7 @@ var GameObjectFactory = require('../../GameObjectFactory');
 /**
  * Creates a new Dynamic Bitmap Text Game Object and adds it to the Scene.
  * 
- * BitmapText objects work by taking a texture file and an XML or JSON file that describes the font structure.
+ * BitmapText objects work by taking a texture file and an XML file that describes the font structure.
  * 
  * During rendering, each letter of the text is rendered to the display, proportionally spaced out and aligned to
  * match the font structure.
@@ -34,8 +34,8 @@ var GameObjectFactory = require('../../GameObjectFactory');
  * Glyph Designer (OS X, commercial): http://www.71squared.com/en/glyphdesigner
  * Littera (Web-based, free): http://kvazars.com/littera/
  *
- * For most use cases it is recommended to use XML. If you wish to use JSON, the formatting should be equal to the result of
- * converting a valid XML file through the popular X2JS library. An online tool for conversion can be found here: http://codebeautify.org/xmltojson
+ * Phaser only reads font data in the XML format that these apps export. Load it, along with the font texture,
+ * using the Loader's `bitmapFont` method, i.e. `this.load.bitmapFont`.
  *
  * Note: This method will only be available if the Dynamic Bitmap Text Game Object has been built into Phaser.
  *

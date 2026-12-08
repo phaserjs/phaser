@@ -11,7 +11,7 @@ var Render = require('./DynamicBitmapTextRender');
 
 /**
  * @classdesc
- * BitmapText objects work by taking a texture file and an XML or JSON file that describes the font structure.
+ * BitmapText objects work by taking a texture file and an XML file that describes the font structure.
  *
  * During rendering, each letter of the text is rendered to the display, proportionally spaced out and aligned to
  * match the font structure.
@@ -35,8 +35,8 @@ var Render = require('./DynamicBitmapTextRender');
  * Snow BMF (Web-based, free): {@link https://snowb.org//|https://snowb.org/}
  * Littera (Flash-based, free): {@link http://kvazars.com/littera/|http://kvazars.com/littera/}
  *
- * For most use cases it is recommended to use XML. If you wish to use JSON, the formatting should be equal to the result of
- * converting a valid XML file through the popular X2JS library. An online tool for conversion can be found here: {@link http://codebeautify.org/xmltojson|http://codebeautify.org/xmltojson}
+ * Phaser only reads font data in the XML format that these apps export. Load it, along with the font texture,
+ * using the Loader's `bitmapFont` method, i.e. `this.load.bitmapFont`.
  *
  * @class DynamicBitmapText
  * @extends Phaser.GameObjects.BitmapText

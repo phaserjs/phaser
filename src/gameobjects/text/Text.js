@@ -43,8 +43,9 @@ var UUID = require('../../utils/string/UUID');
  * ```
  *
  * You can only display fonts that are currently loaded and available to the browser: therefore fonts must
- * be pre-loaded. Phaser does not do this for you, so you will require the use of a 3rd party font loader,
- * or have the fonts readily available in the CSS on the page in which your Phaser game resides.
+ * be pre-loaded. You can load a font file with the Loader's `font` method, i.e. `this.load.font`, which
+ * adds it to the browser using the FontFace API. You can also use a 3rd party font loader, or have the
+ * fonts readily available in the CSS on the page in which your Phaser game resides.
  *
  * See {@link http://www.jordanm.co.uk/tinytype this compatibility table} for the available default fonts
  * across mobile browsers.
