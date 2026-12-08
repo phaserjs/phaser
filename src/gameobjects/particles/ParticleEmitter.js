@@ -2217,7 +2217,7 @@ var ParticleEmitter = new Class({
 
             if (total + count > this.maxParticles)
             {
-                count = this.maxParticles - (total + count);
+                count = this.maxParticles - total;
             }
         }
 

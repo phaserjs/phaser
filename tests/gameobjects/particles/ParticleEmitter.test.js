@@ -122,4 +122,26 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             expect(emitter.emitZones.length).toBe(1);
         });
     });
+
+    describe('reserve', function ()
+    {
+        it('should reserve the given number of particles', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT');
+
+            emitter.reserve(5);
+
+            expect(emitter.dead.length).toBe(5);
+        });
+
+        it('should reserve only up to maxParticles', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { maxParticles: 8 });
+
+            emitter.reserve(5);
+            emitter.reserve(5);
+
+            expect(emitter.dead.length).toBe(8);
+        });
+    });
 });
