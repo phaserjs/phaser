@@ -4,6 +4,7 @@
  *
  * @property {boolean} complete - Has this event completed yet?
  * @property {boolean} once - Is this a once only event?
+ * @property {boolean} [stop=false] - If set, the Timeline will stop and enter a complete state when this Event fires.
  * @property {number} time - The time (in elapsed ms) at which this event will fire.
  * @property {number} [repeat=0] - The amount of times this Event has repeated.
  * @property {function} [if=null] - User-land callback which will be called if set. If it returns `true` then this event run all of its actions, otherwise it will be skipped.
