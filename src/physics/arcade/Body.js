@@ -466,7 +466,7 @@ var Body = new Class({
          * @type {boolean}
          * @default false
          * @since 3.0.0
-         * @see Phaser.Physics.Arcade.World#WORLD_BOUNDS
+         * @see Phaser.Physics.Arcade.Events#WORLD_BOUNDS
          */
         this.onWorldBounds = false;
 
@@ -477,7 +477,7 @@ var Body = new Class({
          * @type {boolean}
          * @default false
          * @since 3.0.0
-         * @see Phaser.Physics.Arcade.World#COLLIDE
+         * @see Phaser.Physics.Arcade.Events#COLLIDE
          */
         this.onCollide = false;
 
@@ -488,7 +488,7 @@ var Body = new Class({
          * @type {boolean}
          * @default false
          * @since 3.0.0
-         * @see Phaser.Physics.Arcade.World#OVERLAP
+         * @see Phaser.Physics.Arcade.Events#OVERLAP
          */
         this.onOverlap = false;
 
@@ -660,7 +660,7 @@ var Body = new Class({
          * @type {boolean}
          * @default true
          * @since 3.50.0
-         * @see Phaser.GameObjects.Components.Pushable#setPushable
+         * @see Phaser.Physics.Arcade.Components.Pushable#setPushable
          */
         this.pushable = true;
 
@@ -685,7 +685,7 @@ var Body = new Class({
          * @name Phaser.Physics.Arcade.Body#slideFactor
          * @type {Phaser.Math.Vector2}
          * @since 3.70.0
-         * @see Phaser.GameObjects.Components.Pushable#setSlideFactor
+         * @see Phaser.Physics.Arcade.Body#setSlideFactor
          */
         this.slideFactor = new Vector2(1, 1);
 

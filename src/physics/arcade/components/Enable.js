@@ -61,7 +61,7 @@ var Enable = {
      * @see Phaser.Physics.Arcade.Body#reset
      * @see Phaser.Physics.Arcade.StaticBody#reset
      * @see Phaser.GameObjects.GameObject#active
-     * @see Phaser.GameObjects.GameObject#visible
+     * @see Phaser.GameObjects.Components.Visible#visible
      */
     enableBody: function (reset, x, y, enableGameObject, showGameObject)
     {
@@ -102,7 +102,7 @@ var Enable = {
      * @see Phaser.Physics.Arcade.Body#enable
      * @see Phaser.Physics.Arcade.StaticBody#enable
      * @see Phaser.GameObjects.GameObject#active
-     * @see Phaser.GameObjects.GameObject#visible
+     * @see Phaser.GameObjects.Components.Visible#visible
      */
     disableBody: function (disableGameObject, hideGameObject)
     {

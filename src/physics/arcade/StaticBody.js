@@ -335,7 +335,7 @@ var StaticBody = new Class({
          * @type {boolean}
          * @default false
          * @since 3.50.0
-         * @see Phaser.GameObjects.Components.Pushable#setPushable
+         * @see Phaser.Physics.Arcade.Components.Pushable#setPushable
          */
         this.pushable = false;
 
