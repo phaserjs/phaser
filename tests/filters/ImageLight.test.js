@@ -118,6 +118,26 @@ describe('ImageLight', function ()
             var filter = new ImageLight(camera, {});
             expect(filter.camera).toBe(camera);
         });
+
+        it('should use the defaults when no config is given', function ()
+        {
+            var glTexture = makeMockGlTexture();
+            var camera = makeMockCamera(glTexture);
+            var filter = new ImageLight(camera);
+            expect(filter.modelRotation).toBe(0);
+            expect(filter.modelRotationSource).toBeNull();
+            expect(filter.bulge).toBe(0);
+            expect(filter.colorFactor).toEqual([ 1, 1, 1 ]);
+            expect(filter.environmentGlTexture).toBe(glTexture);
+            expect(filter.normalGlTexture).toBe(glTexture);
+        });
+
+        it('should use the defaults when the config is null', function ()
+        {
+            var filter = new ImageLight(makeMockCamera(), null);
+            expect(filter.modelRotation).toBe(0);
+            expect(filter.bulge).toBe(0);
+        });
     });
 
     describe('setEnvironmentMap', function ()

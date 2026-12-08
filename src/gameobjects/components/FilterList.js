@@ -499,7 +499,7 @@ var FilterList = new Class({
      * @method Phaser.GameObjects.Components.FilterList#addImageLight
      * @since 4.0.0
      *
-     * @param {Phaser.Types.Filters.ImageLightConfig} config - The configuration object for the ImageLight effect.
+     * @param {Phaser.Types.Filters.ImageLightConfig} [config] - The configuration object for the ImageLight effect.
      * @return {Phaser.Filters.ImageLight} The new ImageLight filter controller.
      */
     addImageLight: function (config)
@@ -617,7 +617,7 @@ var FilterList = new Class({
      * @method Phaser.GameObjects.Components.FilterList#addNormalTools
      * @since 4.0.0
      *
-     * @param {Phaser.Types.Filters.NormalToolsConfig} config - The configuration object for the NormalTools effect.
+     * @param {Phaser.Types.Filters.NormalToolsConfig} [config] - The configuration object for the NormalTools effect.
      * @return {Phaser.Filters.NormalTools} The new NormalTools filter controller.
      */
     addNormalTools: function (config)
@@ -646,7 +646,7 @@ var FilterList = new Class({
      * @method Phaser.GameObjects.Components.FilterList#addPanoramaBlur
      * @since 4.0.0
      *
-     * @param {Phaser.Types.Filters.PanoramaBlurConfig} config - The configuration object for the PanoramaBlur effect.
+     * @param {Phaser.Types.Filters.PanoramaBlurConfig} [config] - The configuration object for the PanoramaBlur effect.
      *
      * @return {Phaser.Filters.PanoramaBlur} The new PanoramaBlur filter controller.
      */

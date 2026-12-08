@@ -43,8 +43,8 @@ var Texture = require('../textures/Texture');
  * ```js
  * const camera = this.cameras.main;
  *
- * camera.filters.internal.addImageLight({ texture: 'lightmap' });
- * camera.filters.external.addImageLight({ texture: 'lightmap' });
+ * camera.filters.internal.addImageLight({ environmentMap: 'lightmap' });
+ * camera.filters.external.addImageLight({ environmentMap: 'lightmap' });
  * ```
  *
  * @class ImageLight
@@ -60,6 +60,8 @@ var ImageLight = new Class({
 
     initialize: function ImageLight (camera, config)
     {
+        if (!config) { config = {}; }
+
         Controller.call(this, camera, 'FilterImageLight');
 
         /**
