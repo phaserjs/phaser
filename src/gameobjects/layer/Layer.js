@@ -126,6 +126,12 @@ var Layer = new Class({
         /**
          * A reference to the Scene Event Emitter.
          *
+         * This is the Scene's emitter, `scene.sys.events`, not the Layer's own.
+         * When the Layer adds or removes a child, it emits the Scene `ADDED_TO_SCENE`
+         * or `REMOVED_FROM_SCENE` event on it, as the Scene's Display List does.
+         * So a listener on it hears about every Game Object in the Scene,
+         * not only the children of this Layer.
+         *
          * @name Phaser.GameObjects.Layer#events
          * @type {Phaser.Events.EventEmitter}
          * @since 3.50.0
