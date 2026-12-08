@@ -2,7 +2,7 @@
  * @typedef {object} Phaser.Types.GameObjects.Shader.ShaderQuadConfig
  * @since 4.0.0
  *
- * @property {string} name - The name of the render node. This is also used for `shaderName` if not set.
+ * @property {string} [name='ShaderQuad'] - The name of the render node. This is also used for `shaderName` if not set.
  * @property {string} [shaderName] - The name of the shader. This is used as the stub for the internal shader name. If another shader with the same name exists, that will be used instead, so it's best to use a unique name.
  * @property {string} [fragmentSource] - The fragment shader source code. This overrides anything set in `fragmentKey`.
  * @property {string} [vertexSource] - The vertex shader source code. This overrides anything set in `vertexKey`.
