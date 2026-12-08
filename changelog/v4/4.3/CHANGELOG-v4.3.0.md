@@ -460,3 +460,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `NumberTweenBuilderConfig` docs listed an `interpolation`, but `addCounter` never reads it, as a counter tweens from one number to another. It is now marked as not used.
 - The `TimelineEventConfig` type had no `if`, though a Timeline reads it and skips the actions of an Event when its `if` function doesn't return `true`. So `if` worked but didn't compile. It now has `if`, and the `TimelineEvent` type has the `stop` property each Event is given.
 - The `type` docs of the `MatterSetBodyConfig` type didn't list `fromPhysicsTracer`, which `setBody` handles. They now do.
+- The `MatterBodyConfig` type had no `attractors`, though a Matter body reads it, and applies each attractor to every other body on every engine update. So `attractors` worked but didn't compile. It now has `attractors`.
