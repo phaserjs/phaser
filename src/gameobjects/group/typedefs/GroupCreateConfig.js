@@ -24,11 +24,11 @@
  * @property {?number} [max=0] - The maximum number of new Game Objects to create. 0 is no maximum.
  * @property {?object} [setXY] - Options as named in {@link Phaser.Actions.SetXY}.
  * @property {?object} [setRotation] - Options as named in {@link Phaser.Actions.SetRotation}.
- * @property {?object} [setScale] - Options as named in {@link Phaser.Actions.SetScale}.
- * @property {?object} [setOrigin] - Options as named in {@link Phaser.Actions.SetOrigin}.
+ * @property {?object} [setScale] - Options for {@link Phaser.Actions.SetScale}, with the keys `x`, `y`, `stepX` and `stepY`, not the names of its arguments. `y` defaults to `x`.
+ * @property {?object} [setOrigin] - Options for {@link Phaser.Actions.SetOrigin}, with the keys `x`, `y`, `stepX` and `stepY`, not the names of its arguments. `y` defaults to `x`.
  * @property {?object} [setAlpha] - Options as named in {@link Phaser.Actions.SetAlpha}.
  * @property {?object} [setDepth] - Options as named in {@link Phaser.Actions.SetDepth}.
- * @property {?object} [setScrollFactor] - Options as named in {@link Phaser.Actions.SetScrollFactor}.
+ * @property {?object} [setScrollFactor] - Options for {@link Phaser.Actions.SetScrollFactor}, with the keys `x`, `y`, `stepX` and `stepY`, not the names of its arguments. `y` defaults to `x`.
  * @property {?*} [hitArea] - A geometric shape that defines the hit area for the Game Object.
  * @property {?Phaser.Types.Input.HitAreaCallback} [hitAreaCallback] - A callback to be invoked when the Game Object is interacted with.
  * @property {?(false|Phaser.Types.Actions.GridAlignConfig)} [gridAlign=false] - Align the new Game Objects in a grid using these settings.
