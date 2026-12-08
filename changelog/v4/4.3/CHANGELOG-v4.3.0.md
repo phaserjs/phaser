@@ -406,3 +406,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `atlasPCT` docs now say that the texture images of a PCT atlas are loaded from the Loader's `path`, not from the folder of the `.pct` file, unless the `path` argument is given.
 - The `Text` docs said Phaser can't load fonts, so a 3rd party font loader is needed. `this.load.font` loads them, with the FontFace API. The `BitmapText` and `DynamicBitmapText` docs said the font data could be XML or JSON. Only XML is read.
 - The `TileSprite` `textureKey` docs said it can't be a Dynamic Texture. That was true in Phaser 3. In Phaser 4 it can be, as the class docs say.
+- The Camera Manager docs said 31 Cameras can have an ID, which they need to ignore Game Objects. 32 can.

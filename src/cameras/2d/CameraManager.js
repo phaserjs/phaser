@@ -37,10 +37,10 @@ var SceneEvents = require('../../scene/events');
  * viewport, and changing the viewport has no impact on the scrolling.
  *
  * By default a Camera will render all Game Objects it can see. You can change this using the `ignore` method,
- * allowing you to filter Game Objects out on a per-Camera basis. The Camera Manager can manage up to 31 unique
- * 'Game Object ignore capable' Cameras. Any Cameras beyond 31 that you create will all be given a Camera ID of
+ * allowing you to filter Game Objects out on a per-Camera basis. The Camera Manager can manage up to 32 unique
+ * 'Game Object ignore capable' Cameras. Any Cameras beyond 32 that you create will all be given a Camera ID of
  * zero, meaning that they cannot be used for Game Object exclusion. This means if you need your Camera to ignore
- * Game Objects, make sure it's one of the first 31 created.
+ * Game Objects, make sure it's one of the first 32 created.
  *
  * A Camera also has built-in special effects including Fade, Flash, Camera Shake, Pan and Zoom.
  *
@@ -204,7 +204,8 @@ var CameraManager = new Class({
     },
 
     /**
-     * Adds a new Camera into the Camera Manager. The Camera Manager can support up to 31 different Cameras.
+     * Adds a new Camera into the Camera Manager. Up to 32 Cameras at a time can have a unique ID, which a
+     * Camera needs to ignore Game Objects. Any Cameras beyond that get an ID of zero.
      *
      * Each Camera has its own viewport, which controls the size of the Camera and its position within the canvas.
      *
@@ -308,8 +309,8 @@ var CameraManager = new Class({
     /**
      * Gets the next available Camera ID number.
      *
-     * The Camera Manager supports up to 31 unique cameras, after which the ID returned will always be zero.
-     * You can create additional cameras beyond 31, but they cannot be used for Game Object exclusion.
+     * The Camera Manager supports up to 32 unique cameras, after which the ID returned will always be zero.
+     * You can create additional cameras beyond 32, but they cannot be used for Game Object exclusion.
      *
      * @method Phaser.Cameras.Scene2D.CameraManager#getNextID
      * @private

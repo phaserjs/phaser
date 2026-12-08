@@ -198,6 +198,28 @@ describe('CameraManager', function ()
             expect(manager.cameras.length).toBe(3);
         });
 
+        it('should give 32 cameras a unique, non-zero id bit', function ()
+        {
+            var ids = [];
+
+            for (var i = 0; i < 32; i++)
+            {
+                ids.push(manager.add().id);
+            }
+
+            var filter = 0;
+
+            for (var j = 0; j < ids.length; j++)
+            {
+                expect(ids[j]).not.toBe(0);
+                expect(filter & ids[j]).toBe(0);
+
+                filter |= ids[j];
+            }
+
+            expect(filter).toBe(-1);
+        });
+
         it('should assign id 0 after 32 cameras have been created', function ()
         {
             for (var i = 0; i < 32; i++)
