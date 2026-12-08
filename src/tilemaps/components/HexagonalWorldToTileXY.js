@@ -17,7 +17,7 @@ var Vector2 = require('../../math/Vector2');
  *
  * @param {number} worldX - The x coordinate to be converted, in pixels, not tiles.
  * @param {number} worldY - The y coordinate to be converted, in pixels, not tiles.
- * @param {boolean} snapToFloor - Whether or not to round the tile coordinates down to the nearest integer.
+ * @param {boolean} snapToFloor - Not used. A hexagonal map always returns whole tile coordinates, those of the nearest hexagon.
  * @param {Phaser.Math.Vector2} point - A Vector2 to store the coordinates in. If not given a new Vector2 is created.
  * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to use when calculating the tile XY coordinates from the world values.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to act upon.

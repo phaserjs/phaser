@@ -2727,7 +2727,7 @@ var Tilemap = new Class({
      *
      * @param {number} worldX - The x coordinate to be converted, in pixels, not tiles.
      * @param {number} worldY - The y coordinate to be converted, in pixels, not tiles.
-     * @param {boolean} [snapToFloor] - Whether or not to round the tile coordinate down to the nearest integer.
+     * @param {boolean} [snapToFloor] - Whether or not to round the tile coordinate down to the nearest integer. Not used by a hexagonal map, which always returns whole tile coordinates.
      * @param {Phaser.Math.Vector2} [vec2] - A Vector2 to store the coordinates in. If not given a new Vector2 is created.
      * @param {Phaser.Cameras.Scene2D.Camera} [camera] - The Camera to use when calculating the tile index from the world values.
      * @param {(string|number|Phaser.Tilemaps.TilemapLayer)} [layer] - The tile layer to use. If not given the current layer is used.
