@@ -132,9 +132,11 @@ var DrawingContext = new Class({
          * This is the mask of buffers to clear:
          * gl.COLOR_BUFFER_BIT, gl.DEPTH_BUFFER_BIT, gl.STENCIL_BUFFER_BIT.
          *
+         * By default all three buffers are cleared, unless the `autoClear` option says otherwise,
+         * or the context is copied from another one, which gives it the setting of that context.
+         *
          * @name Phaser.Renderer.WebGL.DrawingContext#autoClear
          * @type {number}
-         * @default 0
          * @since 4.0.0
          */
         this.autoClear = 0;
