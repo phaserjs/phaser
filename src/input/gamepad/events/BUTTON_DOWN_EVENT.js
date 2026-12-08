@@ -18,7 +18,7 @@
  * @type {'down'}
  * @since 3.10.0
  *
- * @param {Phaser.Input.Gamepad} pad - A reference to the Gamepad on which the button was pressed.
+ * @param {Phaser.Input.Gamepad.Gamepad} pad - A reference to the Gamepad on which the button was pressed.
  * @param {Phaser.Input.Gamepad.Button} button - A reference to the Button which was pressed.
  * @param {number} value - The value of the button at the time it was pressed. Between 0 and 1. Some Gamepads have pressure-sensitive buttons.
  */
