@@ -401,3 +401,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `this.add.shader` docs said a Shader takes up to four textures, as the `iChannel0` to `iChannel3` uniforms, as in Shadertoy. Phaser 4 binds any number of textures to texture units 0 and up, in order, and sets no `iChannel` uniforms. The `textures` argument also accepts Texture instances.
 - The `BaseShader` docs said the Shader Cache is `this.cache.shaders`. It is `this.cache.shader`.
 - The `ParticleEmitterEdgeZoneConfig` docs said `total` defaults to 1. It defaults to -1, which means the zone never passes over to the next emission zone.
+- The `ParticleEmitter.addEmitZone` docs, and the `RandomZoneSource` type, listed a Polygon as a source for a random zone. A Polygon has no `getRandomPoint` method, so a random zone given one isn't added.
