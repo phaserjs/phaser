@@ -13,11 +13,14 @@
  *
  * Listen to this event from within a Scene using: `this.input.on('gameover', listener)`.
  *
+ * The Input Manager emits it first, on its own `events` emitter, with the DOM Event as its only
+ * argument. Each active Input Plugin then emits it with the arguments below.
+ *
  * @event Phaser.Input.Events#GAME_OVER
  * @type {'gameover'}
  * @since 3.16.1
  *
- * @param {number} time - The current time. Either a High Resolution Timer value if it comes from Request Animation Frame, or Date.now if using SetTimeout.
+ * @param {number} time - The `timeStamp` of the DOM Event that triggered the canvas over.
  * @param {(MouseEvent|TouchEvent)} event - The DOM Event that triggered the canvas over.
  */
 module.exports = 'gameover';
