@@ -115,7 +115,7 @@ var PCTAtlasFile = new Class({
                 atlasURL = GetFastValue(config, 'atlasURL');
             }
 
-            atlasXhrSettings = GetFastValue(config, 'xhrSettings');
+            atlasXhrSettings = GetFastValue(config, 'atlasXhrSettings', GetFastValue(config, 'xhrSettings'));
             path = GetFastValue(config, 'path');
             baseURL = GetFastValue(config, 'baseURL');
             textureXhrSettings = GetFastValue(config, 'textureXhrSettings');

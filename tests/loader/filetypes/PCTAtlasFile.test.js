@@ -204,6 +204,32 @@ describe('Phaser.Loader.FileTypes.PCTAtlasFile', function ()
 
             expect(file.files[0].xhrSettings).toMatchObject(xhr);
         });
+
+        it('should pass the config atlasXhrSettings to the PCT data file', function ()
+        {
+            var loader = createMockLoader();
+            var xhr = { async: true, timeout: 1234 };
+            var file = new PCTAtlasFile(loader, {
+                key: 'atlas6',
+                atlasURL: 'atlas6.pct',
+                atlasXhrSettings: xhr
+            });
+
+            expect(file.files[0].xhrSettings).toMatchObject(xhr);
+        });
+
+        it('should use atlasXhrSettings rather than xhrSettings when both are given', function ()
+        {
+            var loader = createMockLoader();
+            var file = new PCTAtlasFile(loader, {
+                key: 'atlas7',
+                atlasURL: 'atlas7.pct',
+                atlasXhrSettings: { timeout: 1 },
+                xhrSettings: { timeout: 2 }
+            });
+
+            expect(file.files[0].xhrSettings.timeout).toBe(1);
+        });
     });
 
     // -------------------------------------------------------------------------
