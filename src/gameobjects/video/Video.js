@@ -2256,7 +2256,7 @@ var Video = new Class({
      * this.add.image(400, 300, 'doodle');
      * ```
      *
-     * If the video is not yet playing then you need to listen for the `TEXTURE_READY` event before
+     * If the video is not yet playing then you need to listen for the `VIDEO_TEXTURE` event before
      * you can use this texture on a Game Object:
      *
      * ```javascript
@@ -2264,9 +2264,9 @@ var Video = new Class({
      *
      * vid.play();
      *
-     * vid.once('textureready', (video, texture, key) => {
+     * vid.once('textureready', (video, texture) => {
      *
-     *     this.add.image(400, 300, key);
+     *     this.add.image(400, 300, texture.key);
      *
      * });
      *
@@ -2291,7 +2291,7 @@ var Video = new Class({
      * @param {string} key - The unique key to store the texture as within the global Texture Manager.
      * @param {boolean} [flipY=true] - Should the WebGL Texture set `UNPACK_MULTIPLY_FLIP_Y` during upload?
      *
-     * @return {boolean} Returns `true` if the texture is available immediately, otherwise returns `false` and you should listen for the `TEXTURE_READY` event.
+     * @return {boolean} Returns `true` if the texture is available immediately, otherwise returns `false` and you should listen for the `VIDEO_TEXTURE` event.
      */
     saveTexture: function (key, flipY)
     {
