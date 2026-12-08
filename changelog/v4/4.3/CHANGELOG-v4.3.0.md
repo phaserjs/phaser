@@ -427,3 +427,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `TextureManager.getPixelAlpha` was typed as returning a number, but returns `null` when the pixel is out of bounds, as its docs say. It is now typed `?number`.
 - The `tint`, `tint2` and `tintMode` properties of Mesh2D, and its `clearTint`, `setTint`, `setTint2`, `setTintMode` and `isTinted` methods, had no docs, so they were missing from the TypeScript defs. They now have docs.
 - The `this.make.captureFrame` docs now say that `key` is required, as without it the CaptureFrame has no texture, and that `add` defaults to `false`.
+- The `RenderTexture.saveTexture` docs said a saved texture stops rendering when the Render Texture is destroyed. It isn't destroyed with it, and stays in the Texture Manager until you remove it. The docs now say so, and no longer call the saved texture a copy.

@@ -226,7 +226,7 @@ var RenderTexture = new Class({
     },
 
     /**
-     * Stores a copy of this Render Texture in the Texture Manager using the given key.
+     * Stores the texture of this Render Texture in the Texture Manager using the given key.
      *
      * After doing this, any texture based Game Object, such as a Sprite, can use the contents of this
      * Render Texture by using the texture key:
@@ -242,16 +242,16 @@ var RenderTexture = new Class({
      * ```
      *
      * Updating the contents of this Render Texture will automatically update _any_ Game Object
-     * that is using it as a texture. Calling `saveTexture` again will not save another copy
-     * of the same texture, it will just rename the key of the existing copy.
+     * that is using it as a texture, as they share the one texture. Calling `saveTexture` again
+     * will not save another texture, it will just rename the key of the saved one.
      *
      * By default it will create a single base texture. You can add frames to the texture
      * by using the `Texture.add` method. After doing this, you can then allow Game Objects
      * to use a specific frame from a Render Texture.
      *
-     * If you destroy this Render Texture, any Game Object using it via the Texture Manager will
-     * stop rendering. Ensure you remove the texture from the Texture Manager and any Game Objects
-     * using it first, before destroying this Render Texture.
+     * A saved texture isn't destroyed with this Render Texture. Game Objects using it keep
+     * rendering it, and it stays in the Texture Manager, until you remove it from there,
+     * with `this.textures.remove(key)`.
      *
      * Note that the texture is assigned a random key on creation.
      * This key will be replaced with the new key.
