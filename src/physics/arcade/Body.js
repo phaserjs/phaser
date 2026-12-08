@@ -2627,7 +2627,7 @@ var Body = new Class({
      * @since 3.50.0
      *
      * @param {number} x - The amount to add to the Body position.
-     * @param {number} [vx] - The amount to add to the Body velocity.
+     * @param {?number} vx - The amount to add to the Body velocity. Pass `null` to leave the velocity alone. It is required, as leaving it out sets the velocity to `NaN`.
      * @param {boolean} [left] - Set the blocked.left value?
      * @param {boolean} [right] - Set the blocked.right value?
      */
@@ -2665,7 +2665,7 @@ var Body = new Class({
      * @since 3.50.0
      *
      * @param {number} y - The amount to add to the Body position.
-     * @param {number} [vy] - The amount to add to the Body velocity.
+     * @param {?number} vy - The amount to add to the Body velocity. Pass `null` to leave the velocity alone. It is required, as leaving it out sets the velocity to `NaN`.
      * @param {boolean} [up] - Set the blocked.up value?
      * @param {boolean} [down] - Set the blocked.down value?
      */
