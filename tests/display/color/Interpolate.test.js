@@ -150,6 +150,32 @@ describe('Phaser.Display.Color.Interpolate.RGBWithRGB', function ()
             expect(withSign.b).toBeCloseTo(withoutSign.b, 1);
         });
 
+        it('should default length to 100 and index to 0', function ()
+        {
+            var result = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1);
+            expect(result.r).toBe(255);
+            expect(result.g).toBe(0);
+            expect(result.b).toBe(0);
+            expect(result.color).toBe(0xff0000);
+        });
+
+        it('should default index to 0 when only length is given', function ()
+        {
+            var result = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, 10);
+            expect(result.r).toBe(255);
+            expect(result.g).toBe(0);
+            expect(result.b).toBe(0);
+        });
+
+        it('should default length to 100 when only index is given', function ()
+        {
+            var result = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, undefined, 50);
+            var expected = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, 100, 50);
+            expect(result.r).toBe(expected.r);
+            expect(result.g).toBe(expected.g);
+            expect(result.b).toBe(expected.b);
+        });
+
         it('should interpolate saturation and value', function ()
         {
             var start = Interpolate.HSVWithHSV(0, 0, 0, 0, 1, 1, 100, 0);

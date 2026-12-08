@@ -331,6 +331,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `ParticleEmitter.reserve` created no particles if the number asked for would take the Emitter past its `maxParticles`, rather than creating as many as fit, because it took both the particle count and the number asked for away from `maxParticles`. It now creates particles up to `maxParticles`. Added unit tests.
 - `FilterList.addImageLight` and `new Phaser.Filters.ImageLight` threw an error when called without a config object, although every config property is optional and the `ImageLight` docs say the config is optional. They now use the defaults. The `addImageLight`, `addNormalTools` and `addPanoramaBlur` docs now say the config is optional. The `ImageLight` example now uses `environmentMap`, as there is no `texture` config property. Added unit tests.
 - `LightsManager.getLights` didn't keep the closest Lights when more were visible than the renderer supports, as its docs say. `sortByDistance` returned `true` or `false`, where a sort expects a number, so the browser's own sort, which `StableSort` uses when it is stable, left the Lights in the order they were added, and the first ones added were kept. `sortByDistance` now returns the difference between the two distances. Added unit tests.
+- `Phaser.Display.Color.Interpolate.HSVWithHSV` returned `NaN` color values when called without `length` and `index`, which its docs say default to 100 and 0. It now has those defaults, as the other interpolation functions do. Added unit tests.
 
 ### Documentation and TypeScript
 

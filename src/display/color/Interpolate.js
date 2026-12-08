@@ -78,6 +78,8 @@ var RGBWithRGB = function (r1, g1, b1, r2, g2, b2, length, index)
  */
 var HSVWithHSV = function (h1, s1, v1, h2, s2, v2, length, index, sign)
 {
+    if (length === undefined) { length = 100; }
+    if (index === undefined) { index = 0; }
     if (sign === undefined) { sign = 0; }
     if (sign === 0)
     {
