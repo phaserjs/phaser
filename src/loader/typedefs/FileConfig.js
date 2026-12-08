@@ -38,15 +38,15 @@
  * @property {(Phaser.Types.Loader.FileTypes.CompressedTextureFileEntry | string)} [S3TC] - The string, or file entry object, for an S3TC format texture.
  * @property {(Phaser.Types.Loader.FileTypes.CompressedTextureFileEntry | string)} [S3TCSRGB] - The string, or file entry object, for an S3TCSRGB format texture.
  * @property {(Phaser.Types.Loader.FileTypes.CompressedTextureFileEntry | string)} [IMG] - The string, or file entry object, for the fallback image file.
- * @property {string} [shaderType='fragment'] - The type of shader. Either `fragment` for a fragment shader, or `vertex` for a vertex shader. This is ignored if you load a shader bundle.
+ * @property {string} [shaderType] - Not used. No file type reads it.
  * @property {number} [width=512] - The width of the texture the HTML will be rendered to.
  * @property {number} [height=512] - The height of the texture the HTML will be rendered to.
  * @property {Phaser.Types.Loader.FileTypes.ImageFrameConfig} [frameConfig] - The frame configuration object. Only provided for, and used by, Sprite Sheets.
  * @property {string} [dataKey] - If specified instead of the whole JSON file being parsed and added to the Cache, only the section corresponding to this property key will be added. If the property you want to extract is nested, use periods to divide it.
  * @property {string} [baseURL] - Optional Base URL to use when loading the textures defined in the atlas data.
- * @property {boolean} [flipUV] - Flip the UV coordinates stored in the model data?
- * @property {string} [matURL] - An optional absolute or relative URL to the object material file from. If undefined or `null`, no material file will be loaded.
- * @property {string} [matExtension='mat'] - The default material file extension to use if no url is provided.
+ * @property {boolean} [flipUV] - Not used. No file type reads it.
+ * @property {string} [matURL] - Not used. No file type reads it.
+ * @property {string} [matExtension] - Not used. No file type reads it.
  * @property {boolean} [start=false] - Automatically start the plugin after loading?
  * @property {string} [mapping] - If this plugin is to be injected into the Scene, this is the property key used.
  * @property {string} [systemKey] - If this plugin is to be added to Scene.Systems, this is the property key for it.
