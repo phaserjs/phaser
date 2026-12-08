@@ -15,7 +15,7 @@
  * @since 3.0.0
  *
  * @param {string} string - The string containing the replacement markers.
- * @param {array} values - An array containing values that will replace the markers. If no value exists an empty string is inserted instead.
+ * @param {array} values - An array containing values that will replace the markers. If no value exists for a marker, the string `undefined` is inserted instead.
  *
  * @return {string} The string containing replaced values.
  */
