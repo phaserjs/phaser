@@ -321,6 +321,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - A Mesh2D drawn with `renderAsTriangles` ignored its `tint2` color, because `BatchHandlerTri.batchTriangles` wrote only the tint mode to the secondary tint. It now packs `tint2` with the tint mode, as the quad path does. Added unit tests.
 - `this.add.spriteGPULayer` left the layer's `size` as `NaN` when no size was given, though its docs say it defaults to 1, so the first `addMember` call threw a RangeError. It now defaults to 1, as `this.make.spriteGPULayer` does. Added unit tests.
 - `this.make.spriteGPULayer` ignored the `add` property of its config, and only added the layer to the Scene if the `addToScene` argument was `true`. It now reads `add`, which `addToScene` overrides, as other Game Object Creators do. `add` still defaults to `false` for this Game Object. The `SpriteGPULayerConfig` docs now list `add`, and say that `size` defaults to 1. Added unit tests.
+- A SpriteGPULayer member given a number as its `frame`, such as a spritesheet frame, silently used the first frame of the texture, because only frame names were looked up. Numbers in the `frames` of `SpriteGPULayer.setAnimations` threw an error. Both now look up the frame with `Texture.get`, as a Sprite does. Added unit tests.
 
 ### Documentation and TypeScript
 

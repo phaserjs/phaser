@@ -607,9 +607,9 @@ var SpriteGPULayer = new Class({
         for (i = 0; i < frameLen; i++)
         {
             var animFrame = frames[i];
-            if (typeof animFrame === 'string')
+            if (typeof animFrame === 'string' || typeof animFrame === 'number')
             {
-                frame = texture.get(frames[i]);
+                frame = texture.get(animFrame);
             }
             else if (animFrame && animFrame.key !== undefined)
             {
@@ -809,9 +809,9 @@ var SpriteGPULayer = new Class({
         var frame = this.frame;
         if (member.frame !== undefined)
         {
-            frame = member.frame.base ? member.frame.base : member.frame;
+            frame = member.frame.base !== undefined ? member.frame.base : member.frame;
         }
-        if (typeof frame === 'string')
+        if (typeof frame === 'string' || typeof frame === 'number')
         {
             frame = this.texture.get(frame);
 
