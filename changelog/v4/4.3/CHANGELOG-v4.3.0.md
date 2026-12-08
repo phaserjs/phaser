@@ -338,6 +338,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - Adding an object that isn't a Game Object, such as a plain object with a `preUpdate` method, to the Update List made it throw when the Scene shut down, as `UpdateList.shutdown` called `destroy` on every entry. Game Objects after it in the list weren't destroyed. It now only calls `destroy` on entries that have one. Added unit tests.
 - `BaseCache.remove` passed `entry.data` to the `REMOVE` event, rather than the entry, as its docs and the `ADD` event do. So it was `undefined` for most caches, and only the inner `data` for tilemap and bitmap font entries. It also didn't remove an entry that was falsy, such as an empty string from a text file. It now removes any entry it has and emits it. Added unit tests.
 - `Device.Video.hasRequestVideoFrame` was never set, so it was always `false`. It's now `true` if video elements have `requestVideoFrameCallback`, including through the polyfill Phaser adds. Added unit tests.
+- `Phaser.Math.Factorial` never returned for a negative or fractional number, or for `Infinity`, as its loop counted down past 0 without stopping. It now returns `NaN` for any value that isn't a whole number of 0 or more, as the factorial isn't defined for them, and `Infinity` for numbers above 170, which are too large for a JavaScript number. Added unit tests.
 
 ### Documentation and TypeScript
 

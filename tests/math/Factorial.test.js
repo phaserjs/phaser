@@ -61,4 +61,36 @@ describe('Phaser.Math.Factorial', function ()
     {
         expect(typeof Factorial(5)).toBe('number');
     });
+
+    it('should return the largest finite result for 170', function ()
+    {
+        expect(Number.isFinite(Factorial(170))).toBe(true);
+    });
+
+    it('should return Infinity for numbers above 170', function ()
+    {
+        expect(Factorial(171)).toBe(Infinity);
+        expect(Factorial(1e9)).toBe(Infinity);
+        expect(Factorial(Math.pow(2, 60))).toBe(Infinity);
+    });
+
+    it('should return NaN for negative numbers', function ()
+    {
+        expect(Factorial(-1)).toBeNaN();
+        expect(Factorial(-5)).toBeNaN();
+    });
+
+    it('should return NaN for fractional numbers', function ()
+    {
+        expect(Factorial(0.5)).toBeNaN();
+        expect(Factorial(2.5)).toBeNaN();
+        expect(Factorial(-1.5)).toBeNaN();
+    });
+
+    it('should return NaN for NaN and Infinity', function ()
+    {
+        expect(Factorial(NaN)).toBeNaN();
+        expect(Factorial(Infinity)).toBeNaN();
+        expect(Factorial(-Infinity)).toBeNaN();
+    });
 });
