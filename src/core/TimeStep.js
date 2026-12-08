@@ -550,6 +550,8 @@ var TimeStep = new Class({
      * @since 3.0.0
      *
      * @param {Phaser.Types.Core.TimeStepCallback} callback - The callback to be invoked each time the Time Step steps.
+     *
+     * @return {(this|undefined)} The TimeStep object if it had already started, otherwise `undefined`.
      */
     start: function (callback)
     {

@@ -804,6 +804,8 @@ var WebAudioSound = new Class({
      *
      * @method Phaser.Sound.WebAudioSound#getCurrentTime
      * @since 3.0.0
+     *
+     * @return {number} The current playback time, in seconds.
      */
     getCurrentTime: function ()
     {
@@ -834,6 +836,8 @@ var WebAudioSound = new Class({
      *
      * @method Phaser.Sound.WebAudioSound#getLoopTime
      * @since 3.0.0
+     *
+     * @return {number} The time, in seconds on the Audio Context clock, at which the loop source should start playing.
      */
     getLoopTime: function ()
     {

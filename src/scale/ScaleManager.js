@@ -1700,6 +1700,8 @@ var ScaleManager = new Class({
      * @method Phaser.Scale.ScaleManager#stopFullscreen
      * @fires Phaser.Scale.Events#FULLSCREEN_UNSUPPORTED
      * @since 3.16.0
+     *
+     * @return {(false|undefined)} `false` if the browser doesn't support fullscreen, otherwise `undefined`.
      */
     stopFullscreen: function ()
     {

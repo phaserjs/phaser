@@ -687,6 +687,8 @@ var Layer = new Class({
      *
      * @param {Phaser.GameObjects.GameObject} child1 - The element to move above base element.
      * @param {Phaser.GameObjects.GameObject} child2 - The base element.
+     *
+     * @return {Array.<Phaser.GameObjects.GameObject>} The List's underlying array.
      */
 
     /**
@@ -699,6 +701,8 @@ var Layer = new Class({
      *
      * @param {Phaser.GameObjects.GameObject} child1 - The element to move below base element.
      * @param {Phaser.GameObjects.GameObject} child2 - The base element.
+     *
+     * @return {Array.<Phaser.GameObjects.GameObject>} The List's underlying array.
      */
 
     /**

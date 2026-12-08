@@ -371,9 +371,12 @@ var List = new Class({
      * @since 3.55.0
      *
      * @genericUse {T} - [child1,child2]
+     * @genericUse {T[]} - [$return]
      *
      * @param {*} child1 - The element to move above base element.
      * @param {*} child2 - The base element.
+     *
+     * @return {Array.<*>} The List's underlying array.
      */
     moveAbove: function (child1, child2)
     {
@@ -389,9 +392,12 @@ var List = new Class({
      * @since 3.55.0
      *
      * @genericUse {T} - [child1,child2]
+     * @genericUse {T[]} - [$return]
      *
      * @param {*} child1 - The element to move below base element.
      * @param {*} child2 - The base element.
+     *
+     * @return {Array.<*>} The List's underlying array.
      */
     moveBelow: function (child1, child2)
     {

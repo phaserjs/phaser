@@ -17,6 +17,7 @@
  * @function Phaser.Renderer.WebGL.ShaderAdditionMakers.MakeSampleNormal
  * @since 4.0.0
  * @param {boolean} [disable=false] - Whether to disable the shader addition on creation.
+ * @return {Phaser.Types.Renderer.WebGL.ShaderAdditionConfig} The shader addition configuration.
  */
 var MakeSampleNormal = function (disable)
 {

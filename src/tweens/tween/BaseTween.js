@@ -558,6 +558,8 @@ var BaseTween = new Class({
      * @since 3.60.0
      *
      * @param {number} delta - The delta time in ms since the last frame. This is a smoothed and capped value based on the FPS rate.
+     *
+     * @return {number} The delta time to use for the rest of the update. This is 0 if the Tween started on this call, otherwise it is `delta`.
      */
     updateStartCountdown: function (delta)
     {
