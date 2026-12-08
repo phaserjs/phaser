@@ -29,9 +29,8 @@ var PointLight = require('./PointLight');
  * your game then it's perfectly safe to mix them into the display list as normal. However, if
  * you're using a large number of them, please consider how they are mixed into the display list.
  *
- * The renderer will automatically cull Point Lights. Those with a radius that does not intersect
- * with the Camera will be skipped in the rendering list. This happens automatically and the
- * culled state is refreshed every frame, for every camera.
+ * Point Lights are not culled. The renderer draws every visible Point Light, even one that
+ * is outside the view of the Camera.
  *
  * The origin of a Point Light is always 0.5 and it cannot be changed.
  *
@@ -45,7 +44,7 @@ var PointLight = require('./PointLight');
  * @param {number} [color=0xffffff] - The color of the Point Light, given as a hex value.
  * @param {number} [radius=128] - The radius of the Point Light.
  * @param {number} [intensity=1] - The intensity, or color blend, of the Point Light.
- * @param {number} [attenuation=0.1] - The attenuation of the Point Light. This is the reduction of light from the center point.
+ * @param {number} [attenuation=0.1] - The attenuation of the Point Light. A higher value makes the light brighter, with a harder edge.
  *
  * @return {Phaser.GameObjects.PointLight} The Game Object that was created.
  */

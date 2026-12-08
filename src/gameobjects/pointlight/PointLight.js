@@ -30,9 +30,8 @@ var Render = require('./PointLightRender');
  * your game then it's perfectly safe to mix them into the display list as normal. However, if
  * you're using a large number of them, please consider how they are mixed into the display list.
  *
- * The renderer will automatically cull Point Lights. Those with a radius that does not intersect
- * with the Camera will be skipped in the rendering list. This happens automatically and the
- * culled state is refreshed every frame, for every camera.
+ * Point Lights are not culled. The renderer draws every visible Point Light, even one that
+ * is outside the view of the Camera.
  *
  * The origin of a Point Light is always 0.5 and it cannot be changed.
  *
@@ -47,7 +46,6 @@ var Render = require('./PointLightRender');
  * @extends Phaser.GameObjects.Components.AlphaSingle
  * @extends Phaser.GameObjects.Components.BlendMode
  * @extends Phaser.GameObjects.Components.Depth
- * @extends Phaser.GameObjects.Components.GetBounds
  * @extends Phaser.GameObjects.Components.Mask
  * @extends Phaser.GameObjects.Components.RenderNodes
  * @extends Phaser.GameObjects.Components.ScrollFactor
@@ -60,7 +58,7 @@ var Render = require('./PointLightRender');
  * @param {number} [color=0xffffff] - The color of the Point Light, given as a hex value.
  * @param {number} [radius=128] - The radius of the Point Light.
  * @param {number} [intensity=1] - The intensity, or color blend, of the Point Light.
- * @param {number} [attenuation=0.1] - The attenuation of the Point Light. This is the reduction of light from the center point.
+ * @param {number} [attenuation=0.1] - The attenuation of the Point Light. A higher value makes the light brighter, with a harder edge.
  */
 var PointLight = new Class({
 
@@ -118,9 +116,12 @@ var PointLight = new Class({
         /**
          * The attenuation of the Point Light.
          *
-         * This value controls the force with which the light falls-off from the center of the light.
+         * This controls how the light fades from its center to its radius, where it reaches zero.
+         * A higher value makes the light brighter, and keeps it bright further from the center,
+         * so its edge is harder. Below 1 the light never reaches full brightness. At 1 or more
+         * it is fully bright at the center, and over a wider area as the value rises.
          *
-         * Use small float-based values, i.e. 0.1.
+         * Use small float-based values, i.e. 0.1, for a soft glow.
          *
          * @name Phaser.GameObjects.PointLight#attenuation
          * @type {number}
