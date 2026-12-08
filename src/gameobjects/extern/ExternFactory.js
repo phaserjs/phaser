@@ -13,11 +13,13 @@ var GameObjectFactory = require('../GameObjectFactory');
  *
  * An Extern is a special type of Game Object that allows you to integrate custom rendering
  * logic directly into Phaser's render pipeline. By adding an Extern to the display list,
- * you can inject your own WebGL or Canvas draw calls at a specific point in the rendering
+ * you can inject your own WebGL draw calls at a specific point in the rendering
  * order, without Phaser interfering with the renderer state. This is useful when you need
  * to use a third-party renderer, perform custom GPU operations, or render content that
  * Phaser does not natively support, while still having it composited correctly with other
  * Game Objects in your Scene.
+ *
+ * An Extern is WebGL only. Under the Canvas Renderer it draws nothing.
  *
  * Note: This method will only be available if the Extern Game Object has been built into Phaser.
  *

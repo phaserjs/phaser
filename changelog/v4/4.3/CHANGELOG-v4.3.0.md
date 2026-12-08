@@ -315,6 +315,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - A PathFollower with `yoyo` set jumped to the end of its path when it finished, rather than staying at the start, where its tween ended. It is now placed where its tween finished. Added unit tests.
 - `Path.fromJSON` had no case for `MoveTo`, so the gaps made by `Path.moveTo`, which `Path.toJSON` saves, were dropped when the Path was loaded, leaving it with fewer curves and, if it ended in a `moveTo`, a different end point. They are now loaded. Added unit tests.
 - `this.make.customContext` read `children` and `customContextCallback` with `GetAdvancedValue`, so it used one random Game Object from the `children` array, and called the callback once, using what it returned as the callback. It now passes both on as given. Added unit tests.
+- An Extern threw an error under the Canvas Renderer, because `ExternCanvasRenderer.js` was an empty file, so its `renderCanvas` was an empty object. An Extern is WebGL only, and now draws nothing in Canvas. The empty file is removed, and the Extern docs no longer say it can make Canvas draw calls. Updated unit tests.
 
 ### Documentation and TypeScript
 

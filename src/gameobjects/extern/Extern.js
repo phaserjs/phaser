@@ -39,6 +39,9 @@ var ExternRender = require('./ExternRender');
  * Although this object has lots of properties such as Alpha, Blend Mode and Tint, none of
  * them are used during rendering unless you take advantage of them in your own render code.
  *
+ * An Extern is WebGL only. Under the Canvas Renderer it draws nothing, and its `render`
+ * method is not called.
+ *
  * @example
  * extern.render = (webGLRenderer, drawingContext, calcMatrix) => {
  *         // You may want to initialize the external renderer here.

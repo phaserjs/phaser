@@ -7,16 +7,13 @@
 
 var NOOP = require('../../utils/NOOP');
 var renderWebGL = NOOP;
+
+//  An Extern draws nothing under the Canvas Renderer.
 var renderCanvas = NOOP;
 
 if (typeof WEBGL_RENDERER)
 {
     renderWebGL = require('./ExternWebGLRenderer');
-}
-
-if (typeof CANVAS_RENDERER)
-{
-    renderCanvas = require('./ExternCanvasRenderer');
 }
 
 module.exports = {
