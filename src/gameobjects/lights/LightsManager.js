@@ -195,12 +195,15 @@ var LightsManager = new Class({
      * If more lights are returned than supported by the renderer, the lights are then culled
      * based on the distance from the center of the camera. Only those closest are rendered.
      *
+     * Each entry in the returned array is an object holding a visible Light,
+     * in its `light` property, and its distance from the center of the camera.
+     *
      * @method Phaser.GameObjects.LightsManager#getLights
      * @since 3.50.0
      *
      * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to cull Lights for.
      *
-     * @return {Phaser.GameObjects.Light[]} The culled Lights.
+     * @return {Phaser.Types.GameObjects.VisibleLight[]} The visible Lights, each with its distance from the center of the camera.
      */
     getLights: function (camera)
     {
@@ -245,8 +248,8 @@ var LightsManager = new Class({
      * @method Phaser.GameObjects.LightsManager#sortByDistance
      * @since 4.0.0
      *
-     * @param {number} a - A light entry object with a `distance` property representing its distance from the camera center.
-     * @param {number} b - A light entry object with a `distance` property representing its distance from the camera center.
+     * @param {Phaser.Types.GameObjects.VisibleLight} a - A light entry object with a `distance` property representing its distance from the camera center.
+     * @param {Phaser.Types.GameObjects.VisibleLight} b - A light entry object with a `distance` property representing its distance from the camera center.
      * @return {number} A negative number if `a` is closer than `b`, a positive number if it is further away, or 0 if they are the same distance.
      */
     sortByDistance: function (a, b)
