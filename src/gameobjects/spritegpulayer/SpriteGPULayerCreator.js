@@ -47,7 +47,7 @@ GameObjectCreator.register('spriteGPULayer', function (config, addToScene)
     // Visible
     gpuLayer.visible = GetAdvancedValue(config, 'visible', true);
 
-    if (addToScene)
+    if (config.add)
     {
         this.scene.sys.displayList.add(gpuLayer);
     }
