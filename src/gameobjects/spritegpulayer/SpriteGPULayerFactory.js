@@ -22,12 +22,14 @@ var GameObjectFactory = require('../GameObjectFactory');
  * @since 4.0.0
  *
  * @param {(string|Phaser.Textures.Texture)} texture - The key, or instance of the Texture this Game Object will use to render with, as stored in the Texture Manager.
- * @param {number} [size] - The maximum number of sprites the SpriteGPULayer can render in a single batch. Default 1.
+ * @param {number} [size=1] - The maximum number of sprites the SpriteGPULayer can render in a single batch.
  *
  * @return {Phaser.GameObjects.SpriteGPULayer} The Game Object that was created.
  */
 GameObjectFactory.register('spriteGPULayer', function (texture, size)
 {
+    if (size === undefined) { size = 1; }
+
     return this.displayList.add(new SpriteGPULayer(this.scene, texture, size));
 });
 
