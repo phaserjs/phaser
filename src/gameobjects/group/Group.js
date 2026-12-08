@@ -1426,12 +1426,12 @@ var Group = new Class({
     },
 
     /**
-     * Sets the rotation of each group member.
+     * Adds the given value to the rotation of each group member.
      *
      * @method Phaser.GameObjects.Group#rotate
      * @since 3.21.0
      *
-     * @param {number} value - The amount to set the rotation to, in radians.
+     * @param {number} value - The amount to add to the rotation, in radians.
      * @param {number} [step=0] - This is added to the `value` amount, multiplied by the iteration counter.
      *
      * @return {this} This Group object.
@@ -1539,12 +1539,12 @@ var Group = new Class({
     },
 
     /**
-     * Sets the scaleX of each group member.
+     * Adds the given value to the scaleX of each group member.
      *
      * @method Phaser.GameObjects.Group#scaleX
      * @since 3.21.0
      *
-     * @param {number} value - The amount to set the property to.
+     * @param {number} value - The amount to add to the `scaleX` property.
      * @param {number} [step=0] - This is added to the `value` amount, multiplied by the iteration counter.
      *
      * @return {this} This Group object.
@@ -1557,12 +1557,12 @@ var Group = new Class({
     },
 
     /**
-     * Sets the scaleY of each group member.
+     * Adds the given value to the scaleY of each group member.
      *
      * @method Phaser.GameObjects.Group#scaleY
      * @since 3.21.0
      *
-     * @param {number} value - The amount to set the property to.
+     * @param {number} value - The amount to add to the `scaleY` property.
      * @param {number} [step=0] - This is added to the `value` amount, multiplied by the iteration counter.
      *
      * @return {this} This Group object.
@@ -1575,13 +1575,13 @@ var Group = new Class({
     },
 
     /**
-     * Sets the scaleX, scaleY of each group member.
+     * Adds the given values to the scaleX, scaleY of each group member.
      *
      * @method Phaser.GameObjects.Group#scaleXY
      * @since 3.21.0
      *
-     * @param {number} scaleX - The amount to set the `scaleX` property to.
-     * @param {number} [scaleY] - The amount to set the `scaleY` property to. If `undefined` or `null` it uses the `scaleX` value.
+     * @param {number} scaleX - The amount to add to the `scaleX` property.
+     * @param {number} [scaleY] - The amount to add to the `scaleY` property. If `undefined` or `null` it uses the `scaleX` value.
      * @param {number} [stepX=0] - This is added to the `scaleX` amount, multiplied by the iteration counter.
      * @param {number} [stepY=0] - This is added to the `scaleY` amount, multiplied by the iteration counter.
      *
