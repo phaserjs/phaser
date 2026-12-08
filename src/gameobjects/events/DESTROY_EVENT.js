@@ -12,11 +12,13 @@
  *
  * Listen for it on a Game Object instance using `GameObject.on('destroy', listener)`.
  *
+ * A Group also dispatches it when it is destroyed. It sends itself, and no `fromScene`.
+ *
  * @event Phaser.GameObjects.Events#DESTROY
  * @type {'destroy'}
  * @since 3.0.0
  *
- * @param {Phaser.GameObjects.GameObject} gameObject - The Game Object which is being destroyed.
- * @param {boolean} fromScene - `True` if this Game Object is being destroyed by the Scene, `false` if not.
+ * @param {(Phaser.GameObjects.GameObject|Phaser.GameObjects.Group)} gameObject - The Game Object, or Group, which is being destroyed.
+ * @param {boolean} fromScene - `True` if this Game Object is being destroyed by the Scene, `false` if not. A Group doesn't send this.
  */
 module.exports = 'destroy';

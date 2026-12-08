@@ -1751,6 +1751,7 @@ var Group = new Class({
      * unless you specify the `destroyChildren` parameter.
      *
      * @method Phaser.GameObjects.Group#destroy
+     * @fires Phaser.GameObjects.Events#DESTROY
      * @since 3.0.0
      *
      * @param {boolean} [destroyChildren=false] - Also {@link Phaser.GameObjects.GameObject#destroy} each Group member.
