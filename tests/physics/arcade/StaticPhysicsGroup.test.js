@@ -123,18 +123,21 @@ describe('StaticGroup', function ()
 
     describe('removeCallbackHandler', function ()
     {
-        it('should call world.disableBody when child has a body', function ()
+        it('should leave the body of a child in the simulation', function ()
         {
             var mockWorld = {
                 enableBody: vi.fn(),
                 disableBody: vi.fn()
             };
             var mockSelf = { world: mockWorld };
-            var child = { body: { physicsType: CONST.STATIC_BODY } };
+            var body = { physicsType: CONST.STATIC_BODY, enable: true };
+            var child = { body: body };
 
             StaticPhysicsGroup.prototype.removeCallbackHandler.call(mockSelf, child);
 
-            expect(mockWorld.disableBody).toHaveBeenCalledWith(child);
+            expect(mockWorld.disableBody).not.toHaveBeenCalled();
+            expect(body.enable).toBe(true);
+            expect(child.body).toBe(body);
         });
 
         it('should not call world.disableBody when child has no body', function ()
@@ -165,18 +168,18 @@ describe('StaticGroup', function ()
             expect(mockWorld.disableBody).not.toHaveBeenCalled();
         });
 
-        it('should pass the child itself to world.disableBody', function ()
+        it('should not set an enable property on the child', function ()
         {
-            var capturedChild;
             var mockWorld = {
-                disableBody: function (c) { capturedChild = c; }
+                disableBody: vi.fn()
             };
             var mockSelf = { world: mockWorld };
             var child = { body: { physicsType: CONST.STATIC_BODY } };
 
             StaticPhysicsGroup.prototype.removeCallbackHandler.call(mockSelf, child);
 
-            expect(capturedChild).toBe(child);
+            expect(child.enable).toBeUndefined();
+            expect(mockWorld.disableBody).not.toHaveBeenCalled();
         });
     });
 

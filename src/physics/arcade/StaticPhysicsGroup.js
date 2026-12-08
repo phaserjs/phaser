@@ -178,21 +178,24 @@ var StaticPhysicsGroup = new Class({
     },
 
     /**
-     * Disables the group member's physics body, removing it from the simulation.
+     * Called when a Group member is removed. It leaves the member's body as it is.
+     *
+     * The body stays in the simulation, so other bodies keep colliding with it in any
+     * Collider that names the Game Object itself. Colliders with this Group only test its
+     * current members, so they don't collide with it through those. To take the body out
+     * of the simulation too, call `disableBody` on the Game Object, or remove it from the
+     * Group with `destroyChild` set, to destroy it and its body.
      *
      * @method Phaser.Physics.Arcade.StaticGroup#removeCallbackHandler
      * @since 3.0.0
      *
      * @param {Phaser.GameObjects.GameObject} child - The group member being removed.
      *
-     * @see Phaser.Physics.Arcade.World#disableBody
+     * @see Phaser.Physics.Arcade.Components.Enable#disableBody
      */
-    removeCallbackHandler: function (child)
+    removeCallbackHandler: function ()
     {
-        if (child.body)
-        {
-            this.world.disableBody(child);
-        }
+        //  The body stays in the simulation, as it always has
     },
 
     /**

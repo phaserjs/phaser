@@ -141,7 +141,7 @@ this.bullets.children.forEach((b) => {
 
 - Physics group config keys (`allowGravity`, `velocityX`, `bounceY`, `collideWorldBounds`, `immovable`, `frictionX` and so on, in `typedefs/PhysicsGroupConfig.js`) are applied to each member when it's added, overwriting anything set on its body before. Set per-object body values after adding it.
 - Group defaults include `frictionX: 0`, so a moving platform made in a physics group doesn't carry riders. Pass `frictionX: 1`.
-- Removing a member from a physics group disables its body.
+- Removing a member from a physics group doesn't disable its body. It keeps moving, and colliding in any collider that names it directly. Call `member.disableBody(true, true)` too, or `group.remove(member, true, true)` to destroy it.
 - `group.setVelocityX` and friends set every current member.
 - Since 4.3, the dynamic tree only holds enabled bodies, so large pools of disabled bodies cost little.
 

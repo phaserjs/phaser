@@ -218,15 +218,28 @@ describe('PhysicsGroup', function ()
 
     describe('removeCallbackHandler', function ()
     {
-        it('should call world.disableBody when child has a body', function ()
+        it('should leave the body of a child in the simulation', function ()
         {
             var ctx = makeDefaultsContext();
             var body = makeMockBody();
+            body.enable = true;
             var child = { body: body };
 
             proto.removeCallbackHandler.call(ctx, child);
 
-            expect(ctx.world.disableBody).toHaveBeenCalledWith(child);
+            expect(ctx.world.disableBody).not.toHaveBeenCalled();
+            expect(body.enable).toBe(true);
+            expect(child.body).toBe(body);
+        });
+
+        it('should not set an enable property on the child', function ()
+        {
+            var ctx = makeDefaultsContext();
+            var child = { body: makeMockBody() };
+
+            proto.removeCallbackHandler.call(ctx, child);
+
+            expect(child.enable).toBeUndefined();
         });
 
         it('should not call world.disableBody when child has no body', function ()
