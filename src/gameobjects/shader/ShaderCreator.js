@@ -8,6 +8,7 @@
 var BuildGameObject = require('../BuildGameObject');
 var GameObjectCreator = require('../GameObjectCreator');
 var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
+var GetFastValue = require('../../utils/object/GetFastValue');
 var Shader = require('./Shader');
 
 /**
@@ -27,13 +28,16 @@ GameObjectCreator.register('shader', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var quadConfig = GetAdvancedValue(config, 'config', null);
+    var quadConfig = GetAdvancedValue(config, 'config', {});
     var x = GetAdvancedValue(config, 'x', 0);
     var y = GetAdvancedValue(config, 'y', 0);
     var width = GetAdvancedValue(config, 'width', 128);
     var height = GetAdvancedValue(config, 'height', 128);
 
-    var shader = new Shader(this.scene, quadConfig, x, y, width, height);
+    //  Not GetAdvancedValue, which would pick one random element of the array.
+    var textures = GetFastValue(config, 'textures', []);
+
+    var shader = new Shader(this.scene, quadConfig, x, y, width, height, textures);
 
     if (addToScene !== undefined)
     {
