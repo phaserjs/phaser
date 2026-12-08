@@ -12,9 +12,10 @@
  * range that `sprite.angle` uses, so you can pass in two sprite angles to
  * this method and get the shortest angle back between the two of them.
  *
- * The angle returned will be in the same range. If the returned angle is
- * greater than 0 then it's a counter-clockwise rotation, if < 0 then it's
- * a clockwise rotation.
+ * The angle returned will be in the same range. It is the rotation from
+ * `angle1` to `angle2`. If the returned angle is greater than 0 then it's a
+ * clockwise rotation, if < 0 then it's a counter-clockwise rotation, as
+ * angles in Phaser increase clockwise (the y axis points down).
  *
  * For calculation in radians use {@link Phaser.Math.Angle.GetShortestDistance} instead.
  *
@@ -24,7 +25,7 @@
  * @param {number} angle1 - The first angle in the range -180 to 180.
  * @param {number} angle2 - The second angle in the range -180 to 180.
  *
- * @return {number} The shortest angle, in degrees. If greater than zero it's a counter-clockwise rotation.
+ * @return {number} The shortest angle, in degrees. If greater than zero it's a clockwise rotation.
  */
 var ShortestBetween = function (angle1, angle2)
 {

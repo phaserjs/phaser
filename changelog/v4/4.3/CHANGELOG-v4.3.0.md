@@ -412,3 +412,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The Game Config docs for `stableSort` had `true` and `false` the wrong way round. `true` or `1` relies on the browser's own stable `Array.sort`, and `false` or `0` uses Phaser's StableSort.
 - The `Rectangle.getPoints` docs said `stepRate` is a normalized distance. It is the distance in pixels between each point along the perimeter.
 - The `Phaser.Utils.String.Format` docs said a marker with no value is replaced with an empty string. It is replaced with the string `undefined`.
+- The `Phaser.Math.Angle.ShortestBetween` docs said a positive result is a counter-clockwise rotation. It is a clockwise rotation from `angle1` to `angle2`, as angles in Phaser increase clockwise, which `GetShortestDistance` already said.
