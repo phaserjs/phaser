@@ -1559,7 +1559,7 @@ var TextureManager = new Class({
      * @param {string} key - The unique string-based key of the Texture.
      * @param {(string|number)} [frame] - The string or index of the Frame.
      *
-     * @return {number} A value between 0 and 255, or `null` if the coordinates were out of bounds.
+     * @return {?number} A value between 0 and 255, or `null` if the coordinates were out of bounds.
      */
     getPixelAlpha: function (x, y, key, frame)
     {
