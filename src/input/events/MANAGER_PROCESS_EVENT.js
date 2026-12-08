@@ -8,14 +8,14 @@
 /**
  * The Input Manager Process Event.
  *
- * This internal event is dispatched by the Input Manager when not using the legacy queue system,
- * and it wants the Input Plugins to update themselves.
+ * This internal event is dispatched by the Keyboard Manager, on the Input Manager's `events` emitter,
+ * each time it gets a native key down or key up event. It tells the Keyboard Plugins to process
+ * their queue of key events.
+ *
+ * It has no arguments.
  *
  * @event Phaser.Input.Events#MANAGER_PROCESS
  * @type {'process'}
  * @since 3.0.0
- *
- * @param {number} time - The current time. Either a High Resolution Timer value if it comes from Request Animation Frame, or Date.now if using SetTimeout.
- * @param {number} delta - The delta time in ms since the last frame. This is a smoothed and capped value based on the FPS rate.
  */
 module.exports = 'process';
