@@ -87,9 +87,12 @@ var Tileset = require('./Tileset');
  * child called 'Layer 1'. In the Tilemap object, 'Layer 1' will have the name
  * 'ParentGroup/Layer 1'.
  *
- * The Phaser Tiled Parser does **not** support the 'Collection of Images' feature for a Tileset.
- * You must ensure all of your tiles are contained in a single tileset image file (per layer)
- * and have this 'embedded' in the exported Tiled JSON map data.
+ * The Phaser Tiled Parser does **not** support external tilesets. Your tilesets must be
+ * 'embedded' in the exported Tiled JSON map data.
+ *
+ * Tilesets made with the 'Collection of Images' feature of Tiled are supported. Each image in
+ * the collection becomes a Tileset of its own, named after the image's path in the map data,
+ * so add each one to the map with `addTilesetImage`.
  *
  * @class Tilemap
  * @memberof Phaser.Tilemaps
