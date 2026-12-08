@@ -136,13 +136,13 @@ var BaseCache = new Class({
      */
     remove: function (key)
     {
-        var entry = this.get(key);
-
-        if (entry)
+        if (this.entries.has(key))
         {
+            var entry = this.entries.get(key);
+
             this.entries.delete(key);
 
-            this.events.emit(Events.REMOVE, this, key, entry.data);
+            this.events.emit(Events.REMOVE, this, key, entry);
         }
 
         return this;

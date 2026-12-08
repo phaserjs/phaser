@@ -219,6 +219,72 @@ describe('BaseCache', function ()
             expect(emitted).toBe(false);
         });
 
+        it('should pass the removed item to the REMOVE event, as ADD does', function ()
+        {
+            var item = { value: 99 };
+            var added = null;
+            var removed = null;
+
+            cache.events.on('add', function (c, key, object)
+            {
+                added = object;
+            });
+
+            cache.events.on('remove', function (c, key, object)
+            {
+                removed = object;
+            });
+
+            cache.add('toRemove', item);
+            cache.remove('toRemove');
+
+            expect(added).toBe(item);
+            expect(removed).toBe(item);
+        });
+
+        it('should pass the whole item to the REMOVE event when it has a data property', function ()
+        {
+            var item = { format: 1, data: { width: 10 } };
+            var removed = null;
+
+            cache.add('map', item);
+
+            cache.events.on('remove', function (c, key, object)
+            {
+                removed = object;
+            });
+
+            cache.remove('map');
+
+            expect(removed).toBe(item);
+        });
+
+        it('should remove falsy items, such as an empty string', function ()
+        {
+            var removedKeys = [];
+
+            cache.events.on('remove', function (c, key, object)
+            {
+                removedKeys.push(key + ':' + JSON.stringify(object));
+            });
+
+            cache.add('empty', '');
+            cache.add('zero', 0);
+            cache.add('false', false);
+            cache.add('null', null);
+
+            cache.remove('empty');
+            cache.remove('zero');
+            cache.remove('false');
+            cache.remove('null');
+
+            expect(cache.has('empty')).toBe(false);
+            expect(cache.has('zero')).toBe(false);
+            expect(cache.has('false')).toBe(false);
+            expect(cache.has('null')).toBe(false);
+            expect(removedKeys).toEqual([ 'empty:""', 'zero:0', 'false:false', 'null:null' ]);
+        });
+
         it('should not affect other entries when removing one key', function ()
         {
             cache.add('keep', 'data1');
