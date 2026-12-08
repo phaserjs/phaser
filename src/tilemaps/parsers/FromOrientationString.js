@@ -18,7 +18,7 @@ var CONST = require('../const/ORIENTATION_CONST');
  * @function Phaser.Tilemaps.Parsers.FromOrientationString
  * @since 3.50.0
  *
- * @param {string} [orientation] - The orientation type as a string.
+ * @param {string} orientation - The orientation type as a string. It is required, and leaving it out throws an error.
  *
  * @return {Phaser.Tilemaps.OrientationType} The Tilemap Orientation type.
  */
