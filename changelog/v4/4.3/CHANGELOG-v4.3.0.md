@@ -462,3 +462,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `type` docs of the `MatterSetBodyConfig` type didn't list `fromPhysicsTracer`, which `setBody` handles. They now do.
 - The `MatterBodyConfig` type had no `attractors`, though a Matter body reads it, and applies each attractor to every other body on every engine update. So `attractors` worked but didn't compile. It now has `attractors`.
 - The `AsepriteFileConfig` type had no `normalMap`, though `this.load.aseprite` reads it and loads the normal map with the texture, as the Atlas JSON file does. So `normalMap` worked but didn't compile. It now has `normalMap`.
+- The `AudioFileConfig` type had no `config`, though `this.load.audio` reads it from a file config object, as it does the `config` argument, which sets the `instances` of an HTML5 Audio file. So `config: { instances: 4 }` worked but didn't compile. It now has `config`.
