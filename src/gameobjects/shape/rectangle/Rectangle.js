@@ -262,8 +262,6 @@ var Rectangle = new Class({
      * @param {number} startAngle - The starting angle of the arc.
      * @param {number} endAngle - The ending angle of the arc.
      * @param {number} segments - The number of segments to create.
-     *
-     * @return {this} This Game Object instance.
      */
     arcTo: function (path, centerX, centerY, radius, startAngle, endAngle, segments)
     {

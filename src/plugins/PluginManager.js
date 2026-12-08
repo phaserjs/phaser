@@ -629,7 +629,7 @@ var PluginManager = new Class({
      * @param {string} key - The key of the plugin to create an instance of.
      * @param {string} [runAs] - Run the plugin under a new key. This allows you to run one plugin multiple times.
      *
-     * @return {?Phaser.Plugins.BasePlugin} The plugin that was started, or `null` if invalid key given.
+     * @return {(Phaser.Types.Plugins.GlobalPlugin|undefined)} The plugin entry, whose `plugin` property is the plugin that was started, or `undefined` if invalid key given.
      */
     createEntry: function (key, runAs)
     {

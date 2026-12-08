@@ -17,7 +17,7 @@
  * @param {number} sourceIndex - The index of the TextureSource.
  * @param {*} xml - The XML data.
  *
- * @return {Phaser.Textures.Texture} The Texture modified by this parser.
+ * @return {(Phaser.Textures.Texture|undefined)} The Texture modified by this parser, or `undefined` if the XML data is invalid.
  */
 var AtlasXML = function (texture, sourceIndex, xml)
 {

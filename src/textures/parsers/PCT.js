@@ -27,7 +27,7 @@
  * @param {Phaser.Textures.Texture} texture - The Texture to add the Frames to.
  * @param {object} decoded - The decoded PCT data, as produced by `Phaser.Textures.Parsers.PCTDecode`.
  *
- * @return {Phaser.Textures.Texture} The Texture modified by this parser.
+ * @return {(Phaser.Textures.Texture|undefined)} The Texture modified by this parser, or `undefined` if the decoded data has no `frames` or `pages`.
  */
 var PCT = function (texture, decoded)
 {

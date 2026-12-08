@@ -20,7 +20,7 @@ var Clone = require('../../utils/object/Clone');
  * @param {number} sourceIndex - The index of the TextureSource.
  * @param {object} json - The JSON data.
  *
- * @return {Phaser.Textures.Texture} The Texture modified by this parser.
+ * @return {(Phaser.Textures.Texture|undefined)} The Texture modified by this parser, or `undefined` if the JSON data has no `frames`.
  */
 var JSONHash = function (texture, sourceIndex, json)
 {
