@@ -201,15 +201,10 @@ var Zone = new Class({
     /**
      * Sets this Zone to be a Circular Drop Zone.
      *
-     * The circle is centered on the top-left corner of this Zone, because a hit area is
-     * placed in the local space of the Zone, where 0 x 0 is its top-left. For a Zone made
-     * without a size, which is 1 x 1, that is within half a pixel of its `x` and `y`
-     * coordinates. For a Zone with a size, the circle is not centered on the Zone. To
-     * center it, call `setDropZone` with a Circle placed in the middle of the Zone:
-     *
-     * ```javascript
-     * zone.setDropZone(new Phaser.Geom.Circle(zone.width / 2, zone.height / 2, radius), Phaser.Geom.Circle.Contains);
-     * ```
+     * The circle is centered on the origin of this Zone, which is at its `x` and `y`
+     * coordinates. With the default origin of 0.5, that is the middle of the Zone.
+     * Set the size and origin of the Zone before calling this, as the circle stays where
+     * it was placed in the Zone if they change.
      *
      * @method Phaser.GameObjects.Zone#setCircleDropZone
      * @since 3.0.0
@@ -220,7 +215,8 @@ var Zone = new Class({
      */
     setCircleDropZone: function (radius)
     {
-        return this.setDropZone(new Circle(0, 0, radius), CircleContains);
+        //  A hit area is in the local space of the Zone, where its origin is at displayOriginX x displayOriginY
+        return this.setDropZone(new Circle(this.displayOriginX, this.displayOriginY, radius), CircleContains);
     },
 
     /**
