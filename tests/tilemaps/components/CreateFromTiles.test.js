@@ -295,6 +295,19 @@ describe('Phaser.Tilemaps.Components.CreateFromTiles', function ()
         expect(setup.layer.data[0][1].index).toBe(1);
     });
 
+    it('should not replace any tile indexes when replacements is undefined', function ()
+    {
+        var grid = makeGrid(2, 1, -1);
+        grid[0][0] = makeTile(1, 0, 0);
+        grid[0][1] = makeTile(1, 1, 0);
+
+        var setup = makeLayer(grid);
+        CreateFromTiles(1, undefined, {}, setup.scene, {}, setup.layer);
+
+        expect(setup.layer.data[0][0].index).toBe(1);
+        expect(setup.layer.data[0][1].index).toBe(1);
+    });
+
     it('should default to an empty object when spriteConfig is falsy', function ()
     {
         var grid = makeGrid(1, 1, 1);
