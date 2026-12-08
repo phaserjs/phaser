@@ -326,6 +326,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - A SpriteGPULayer member animation with `loop: false` and an ease other than Linear or Gravity didn't continue past its end. The vertex shader added the amplitude times `floor(amplitude)` to every frame, rather than once for each completed cycle, so the animation started in the wrong place and kept looping. Non-looping animations now add the amplitude once per cycle, and ignore `yoyo`, as Linear and Gravity already did.
 - The SpriteGPULayer `Expo.easeInOut` ease jumped far off in the second half of the animation, as the shader subtracted 1 from the time twice. `Bounce.easeInOut` was wrong in its second half, and ended at half the amplitude plus 0.5, rather than at the amplitude. Both now match `Phaser.Math.Easing`.
 - `this.make.shader` threw an error if its config had no `config` property, as it passed `null` to the Shader. It now uses the default shader source, as `this.add.shader` does. It also had no way to set the Shader's textures: the config now takes a `textures` array, as the `textures` argument of `this.add.shader` does. Added unit tests.
+- `Shader.setTextureCoordinatesFromFrame` didn't return the Shader, so it couldn't be chained like the other setters. It now returns `this`. The `Shader.setTextures` docs now say it returns the Shader too. Added unit tests.
 
 ### Documentation and TypeScript
 

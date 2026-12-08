@@ -324,6 +324,7 @@ var Shader = new Class({
      * @method Phaser.GameObjects.Shader#setTextures
      * @since 4.0.0
      * @param {string[]|Phaser.Textures.Texture[]} [textures] - The textures that the shader uses.
+     * @return {this} This Shader instance.
      */
     setTextures: function (textures)
     {
@@ -557,6 +558,7 @@ var Shader = new Class({
      * @since 4.0.0
      * @param {Phaser.Textures.Frame|string} frame - The frame to set the texture coordinates from. If a string is given, it will be used to look up the frame in the texture.
      * @param {Phaser.Textures.Texture|string} [texture] - The texture that the frame is from. This is only used if `frame` is a string. If a string is given, it will be used to look up the texture in the Texture Manager. If not given, the first member of `Shader.textures` is used. If `Shader.textures` is empty, an error will occur.
+     * @return {this} This Shader instance.
      */
     setTextureCoordinatesFromFrame: function (frame, texture)
     {
@@ -579,6 +581,8 @@ var Shader = new Class({
         var v1 = frame.v1;
 
         this.setTextureCoordinates(u0, v0, u1, v0, u0, v1, u1, v1);
+
+        return this;
     },
 
     /**
