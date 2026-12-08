@@ -137,4 +137,52 @@ describe('Phaser.Utils.Array.GetFirst', function ()
     {
         expect(GetFirst(arr, undefined, undefined, 3)).toBe(arr[3]);
     });
+
+    describe('with a startIndex of -1', function ()
+    {
+        it('should return the last element when no property is given', function ()
+        {
+            expect(GetFirst(arr, undefined, undefined, -1)).toBe(arr[4]);
+        });
+
+        it('should return the last element matching the property and value', function ()
+        {
+            expect(GetFirst(arr, 'visible', true, -1)).toBe(arr[4]);
+            expect(GetFirst(arr, 'visible', false, -1)).toBe(arr[3]);
+            expect(GetFirst(arr, 'active', false, -1)).toBe(arr[3]);
+        });
+
+        it('should return the last element that has the property when only property is given', function ()
+        {
+            var mixed = [ { id: 0, tag: 'a' }, { id: 1, tag: 'b' }, { id: 2 } ];
+
+            expect(GetFirst(mixed, 'tag', undefined, -1)).toBe(mixed[1]);
+        });
+
+        it('should not throw when a property is given', function ()
+        {
+            expect(function ()
+            {
+                GetFirst(arr, 'id', 99, -1);
+            }).not.toThrow();
+            expect(GetFirst(arr, 'id', 99, -1)).toBeNull();
+        });
+
+        it('should search backwards from the element before endIndex', function ()
+        {
+            expect(GetFirst(arr, undefined, undefined, -1, 3)).toBe(arr[2]);
+            expect(GetFirst(arr, 'visible', true, -1, 4)).toBe(arr[1]);
+            expect(GetFirst(arr, 'id', 3, -1, 3)).toBeNull();
+        });
+
+        it('should include the first element in the search', function ()
+        {
+            expect(GetFirst(arr, 'id', 0, -1)).toBe(arr[0]);
+        });
+
+        it('should return null for an empty array', function ()
+        {
+            expect(GetFirst([], undefined, undefined, -1)).toBeNull();
+        });
+    });
 });
