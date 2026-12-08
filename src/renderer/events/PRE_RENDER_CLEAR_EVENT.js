@@ -12,7 +12,7 @@
  * the WebGL gl.clear function has been called. This allows you to toggle the `config.clearBeforeRender` property
  * as required, to have fine-grained control over when the canvas is cleared during rendering.
  *
- * Listen to it from within a Scene using: `this.renderer.events.on('prerenderclear', listener)`.
+ * Listen to it from within a Scene using: `this.renderer.on('prerenderclear', listener)`.
  *
  * It's very important to understand that this event is called _before_ the scissor and mask stacks are cleared.
  * This means you should not use this event to modify the scissor or mask. Instead, use the `prerender` event for that.
