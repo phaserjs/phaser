@@ -11,7 +11,7 @@
  *
  * When lighting is enabled, the Game Object will respond to lights added to the scene
  * via the Lights plugin. This component also supports self-shadowing, which creates
- * contact shadows on the surface based on the object's normal map.
+ * contact shadows on the surface based on the brightness of the object's texture.
  *
  * This component should only be applied to Game Objects that have RenderNodes, and
  * requires the WebGL renderer. It has no effect in Canvas rendering mode.
@@ -52,9 +52,10 @@ var Lighting = {
 
     /**
      * Configuration object controlling self-shadowing for this Game Object.
-     * Self-shadowing causes surfaces to cast contact shadows on themselves based on
-     * the normal map, giving the appearance of depth. It is only active when
-     * `lighting` is also enabled.
+     * Self-shadowing causes surfaces to cast contact shadows on themselves, giving
+     * the appearance of depth. It treats the darker parts of the texture as lower,
+     * and shadows them unless the light falls on them directly enough, as given by
+     * the normal map. It is only active when `lighting` is also enabled.
      *
      * If `enabled` is `null`, the value from the game config option `render.selfShadow`
      * is used instead.
@@ -113,9 +114,11 @@ var Lighting = {
 
     /**
      * Configures the self-shadowing properties of this Game Object.
-     * Self-shadowing uses the normal map to cast contact shadows on the surface itself,
-     * giving the impression of depth and raised detail. It is only active when
-     * `lighting` is also enabled on this Game Object.
+     * Self-shadowing uses the brightness of the texture to cast contact shadows on the
+     * surface itself, giving the impression of depth and raised detail. The darker parts
+     * of the texture are treated as lower, and are shadowed unless the light falls on them
+     * directly enough, as given by the normal map. It is only active when `lighting` is
+     * also enabled on this Game Object.
      *
      * Parameters that are `undefined` are left unchanged, allowing partial updates.
      *
