@@ -28,7 +28,7 @@ var ResetKeyCombo = require('./ResetKeyCombo');
  * ```javascript
  * this.input.keyboard.createCombo([ 38, 38, 40, 40, 37, 39, 37, 39, 66, 65, 13 ], { resetOnMatch: true });
  *
- * this.input.keyboard.on('keycombomatch', function (event) {
+ * this.input.keyboard.on('keycombomatch', function (keyCombo, event) {
  *     console.log('Konami Code entered!');
  * });
  * ```
