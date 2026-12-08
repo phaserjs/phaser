@@ -1126,11 +1126,11 @@ var BitmapText = new Class({
      *
      * This value takes into account the scale factor.
      *
-     * This property is read-only.
+     * Setting it changes the horizontal scale of this Bitmap Text to give it that width,
+     * as `setDisplaySize` does.
      *
      * @name Phaser.GameObjects.BitmapText#displayWidth
      * @type {number}
-     * @readonly
      * @since 3.60.0
      */
     displayWidth: {
@@ -1158,11 +1158,11 @@ var BitmapText = new Class({
      *
      * This value takes into account the scale factor.
      *
-     * This property is read-only.
+     * Setting it changes the vertical scale of this Bitmap Text to give it that height,
+     * as `setDisplaySize` does.
      *
      * @name Phaser.GameObjects.BitmapText#displayHeight
      * @type {number}
-     * @readonly
      * @since 3.60.0
      */
     displayHeight: {
