@@ -27,8 +27,17 @@ var CeilTo = function (value, place, base)
     if (base === undefined) { base = 10; }
 
     var p = Math.pow(base, -place);
+    var scaled = value * p;
+    var nearest = Math.round(scaled);
 
-    return Math.ceil(value * p) / p;
+    //  value * p can land a rounding error away from a whole number
+    //  (0.07 * 100 is 7.000000000000001), which would ceil to the wrong place
+    if (Math.abs(scaled - nearest) <= 1e-12 * Math.abs(nearest))
+    {
+        scaled = nearest;
+    }
+
+    return Math.ceil(scaled) / p;
 };
 
 module.exports = CeilTo;
