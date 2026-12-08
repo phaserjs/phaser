@@ -33,7 +33,7 @@ var IsPlainObject = require('../../utils/object/IsPlainObject');
  *
  * @param {Phaser.Loader.LoaderPlugin} loader - A reference to the Loader that is responsible for this file.
  * @param {(string|Phaser.Types.Loader.FileTypes.AudioFileConfig)} key - The key to use for this file, or a file configuration object.
- * @param {string} [urlConfig] - The absolute or relative URL to load this file from.
+ * @param {(Phaser.Types.Loader.FileTypes.AudioFileURLConfig|string)} urlConfig - The absolute or relative URL to load this file from in a config object. It is required, even when `key` is a file configuration object, and leaving it out throws an error. A string does not work: the `url` and `type` are read from a config object.
  * @param {object} [audioConfig] - The AudioContext config object.
  */
 var HTML5AudioFile = new Class({
