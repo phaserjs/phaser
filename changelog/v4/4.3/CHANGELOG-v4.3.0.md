@@ -317,6 +317,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `this.make.customContext` read `children` and `customContextCallback` with `GetAdvancedValue`, so it used one random Game Object from the `children` array, and called the callback once, using what it returned as the callback. It now passes both on as given. Added unit tests.
 - An Extern threw an error under the Canvas Renderer, because `ExternCanvasRenderer.js` was an empty file, so its `renderCanvas` was an empty object. An Extern is WebGL only, and now draws nothing in Canvas. The empty file is removed, and the Extern docs no longer say it can make Canvas draw calls. Updated unit tests.
 - A StencilReference had no Depth component, so it had no `depth` or `setDepth`, and Display List depth sorting compared `undefined`, which could leave other Game Objects in the wrong order. It now has the Depth component. Added unit tests.
+- A CaptureFrame didn't remove its texture from the Texture Manager, or destroy its framebuffer, when it was destroyed. So restarting its Scene logged "Texture key already in use", and the new CaptureFrame had no texture, while Game Objects using the key showed the last frame of the old one. The new `CaptureFrame#preDestroy` method removes the texture and destroys the framebuffer. Added unit tests.
 
 ### Documentation and TypeScript
 

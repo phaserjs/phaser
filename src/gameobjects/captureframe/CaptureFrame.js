@@ -36,6 +36,9 @@ var CaptureFrameRender = require('./CaptureFrameRender.js');
  * it will capture only objects within that Container.
  * If you set `visible` to `false`, it will just stop capturing.
  *
+ * The CaptureFrame owns its texture. When it is destroyed, the texture is
+ * removed from the Texture Manager, and its key can be used again.
+ *
  * @example
  * // Within a Scene's `create` method:
  *
@@ -158,6 +161,37 @@ var CaptureFrame = new Class({
     setScrollFactor: function (x, y)
     {
         return this;
+    },
+
+    /**
+     * Internal destroy handler, called as part of the destroy process.
+     *
+     * It removes the texture of this CaptureFrame from the Texture Manager,
+     * so its key can be used again, such as when the Scene restarts,
+     * and destroys its framebuffer.
+     * Don't destroy a CaptureFrame while other Game Objects still use its texture.
+     *
+     * @method Phaser.GameObjects.CaptureFrame#preDestroy
+     * @protected
+     * @webglOnly
+     * @since 4.3.0
+     */
+    preDestroy: function ()
+    {
+        var texture = this.captureTexture;
+
+        if (texture && texture.manager)
+        {
+            texture.manager.remove(texture);
+        }
+
+        if (this.drawingContext)
+        {
+            this.drawingContext.destroy();
+        }
+
+        this.captureTexture = null;
+        this.drawingContext = null;
     }
 });
 
