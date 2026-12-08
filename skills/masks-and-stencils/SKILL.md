@@ -141,7 +141,8 @@ this.add.image(width / 2, height / 2, 'nebula');
   - `'dither'` (the default, from `render.stencilAlphaStrategy`) keeps a dithered pattern;
   - a number from 0 to 1 keeps the pixels with an alpha above it;
   - `'keep'` makes every drawn pixel solid, even transparent ones. This is rarely what you want.
-- Shader, Noise and PointLight children ignore the alpha strategy. Set `stencilCompositeCheck: true` to draw them through a framebuffer which handles it.
+- Shader and Noise children ignore the alpha strategy. Set `stencilCompositeCheck: true` to draw them through a framebuffer which handles it.
+- A PointLight can't shape a Stencil. It writes no alpha, so it fills its whole square, or, with `stencilCompositeCheck: true`, draws nothing.
 - Since 4.3, Graphics and Shapes in a Stencil always have hard edges.
 - Overlapping children each add a layer, so the overlap counts twice. Avoid overlaps when you subtract or invert.
 - A Stencil inside a Stencil is drawn through a framebuffer, which costs more draws and loses antialiasing. Avoid nesting them.

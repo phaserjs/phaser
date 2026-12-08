@@ -52,6 +52,8 @@ var Layer = require('../layer/Layer');
  * force stencil composition by setting `stencilCompositeCheck` to `true`.
  * This will composite the stencil contents to a framebuffer,
  * which is rendered using a compatible shader.
+ * This does not help a PointLight, which writes no alpha:
+ * when composited, it draws nothing to the stencil buffer.
  *
  * Stencils are drawn as order-independent layers.
  * You can add or remove layers in sequence using `addLayer` and `removeLayer`.
