@@ -13,8 +13,8 @@ var GameObjectFactory = require('../GameObjectFactory');
  *
  * A Shader Game Object renders a custom GLSL fragment shader as a rectangular Game Object, allowing you to
  * display procedural visual effects, generative graphics, or post-processing-style visuals directly within
- * your game world. The shader runs on the GPU and can receive custom uniforms as well as up to four texture
- * channel inputs (iChannel0 to iChannel3), making it compatible with shaders written in the Shadertoy style.
+ * your game world. The shader runs on the GPU and can receive custom uniforms and textures. The textures are
+ * bound to texture units 0 and up, in order. Set your sampler uniforms to these units in `setupUniforms`.
  *
  * Note: This method will only be available if the Shader Game Object and WebGL support have been built into Phaser.
  *
@@ -27,7 +27,7 @@ var GameObjectFactory = require('../GameObjectFactory');
  * @param {number} [y=0] - The vertical position of this Game Object in the world.
  * @param {number} [width=128] - The width of the Game Object.
  * @param {number} [height=128] - The height of the Game Object.
- * @param {string[]} [textures] - Optional array of texture keys to bind to the iChannel0...3 uniforms. The textures must already exist in the Texture Manager.
+ * @param {string[]|Phaser.Textures.Texture[]} [textures] - The textures that the shader uses, if any. They are bound to texture units 0 and up, in order. Texture keys must already exist in the Texture Manager.
  *
  * @return {Phaser.GameObjects.Shader} The Game Object that was created.
  */
