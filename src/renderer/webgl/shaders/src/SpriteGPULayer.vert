@@ -84,12 +84,15 @@ float animate (vec4 anim)
 
     float rawTime = ((uTime - inOriginAndTintModeAndCreationTime.w) / duration) - delay;
     float time = mod(rawTime, 1.0);
-    if (yoyo && (mod(rawTime, 2.0) >= 1.0))
+
+    // Yoyo only applies to looping animations.
+    if (loop && yoyo && (mod(rawTime, 2.0) >= 1.0))
     {
         time = 1.0 - time;
     }
 
-    float repeats = loop ? 0.0 : floor(a);
+    // Non-looping animations add the amplitude once for each completed cycle.
+    float repeats = loop ? 0.0 : floor(rawTime);
     float timeContinuous = loop ? time : rawTime;
 
     #ifdef FEATURE_LINEAR
