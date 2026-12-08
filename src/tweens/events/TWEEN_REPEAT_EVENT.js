@@ -37,7 +37,7 @@
  * @param {Phaser.Tweens.Tween} tween - A reference to the Tween instance that emitted the event.
  * @param {string} key - The property on the target that has just repeated, i.e. `x` or `scaleY`, or whatever property you are tweening.
  * @param {any} target - The target object that was repeated. Usually a Game Object, but can be of any type.
- * @param {number} current - The current value of the property being set on the target.
- * @param {number} previous - The previous value of the property being set on the target.
+ * @param {number} current - The current value of the property being set on the target. A `texture` tween doesn't send this.
+ * @param {number} previous - The previous value of the property being set on the target. A `texture` tween doesn't send this.
  */
 module.exports = 'repeat';

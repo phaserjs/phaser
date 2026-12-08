@@ -31,7 +31,7 @@
  * @type {'complete'}
  * @since 3.19.0
  *
- * @param {Phaser.Tweens.Tween} tween - A reference to the Tween instance that emitted the event.
- * @param {(any|any[])} targets - The targets of the Tween. If this Tween has multiple targets this will be an array of the targets.
+ * @param {(Phaser.Tweens.Tween|Phaser.Tweens.TweenChain)} tween - A reference to the Tween, or TweenChain, instance that emitted the event.
+ * @param {(any|any[])} targets - The targets of the Tween. If this Tween has multiple targets this will be an array of the targets. A TweenChain doesn't send this.
  */
 module.exports = 'complete';
