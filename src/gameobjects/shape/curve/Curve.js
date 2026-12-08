@@ -37,7 +37,7 @@ var Shape = require('../Shape');
  * @param {Phaser.Scene} scene - The Scene to which this Game Object belongs. A Game Object can only belong to one Scene at a time.
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
  * @param {number} [y=0] - The vertical position of this Game Object in the world.
- * @param {Phaser.Curves.Curve} [curve] - The Curve object to use to create the Shape.
+ * @param {Phaser.Curves.Curve} curve - The Curve object to use to create the Shape. It is required, and leaving it out throws an error.
  * @param {number} [fillColor] - The color the curve will be filled with, i.e. 0xff0000 for red.
  * @param {number} [fillAlpha] - The alpha the curve will be filled with. You can also set the alpha of the overall Shape using its `alpha` property.
  */
