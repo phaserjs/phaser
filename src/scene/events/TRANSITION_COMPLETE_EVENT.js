@@ -27,6 +27,6 @@
  * @type {'transitioncomplete'}
  * @since 3.5.0
  *
- * @param {Phaser.Scene} scene -The Scene on which the transitioned completed.
+ * @param {Phaser.Scene} from - A reference to the Scene that was transitioned from.
  */
 module.exports = 'transitioncomplete';
