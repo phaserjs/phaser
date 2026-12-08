@@ -36,5 +36,5 @@
  * @property {Phaser.Types.Tweens.TweenOnResumeCallback} [onResume] - A function to call when the counter is resumed after being paused.
  * @property {array} [onResumeParams] - Additional parameters to pass to `onResume`.
  * @property {boolean} [persist] - Will the counter be automatically destroyed on completion, or retained for future playback?
- * @property {(string|Phaser.Types.Tweens.InterpolationFunction|function)} [interpolation] - The interpolation function to use if the `value` given is an array of numbers. Either 'linear', 'bezier', 'catmull' or 'catmullrom', or an interpolation function.
+ * @property {(string|Phaser.Types.Tweens.InterpolationFunction|function)} [interpolation] - Not used. A counter tweens from one number to another, so it has nothing to interpolate.
  */
