@@ -206,6 +206,9 @@ var Zone = new Class({
      * Set the size and origin of the Zone before calling this, as the circle stays where
      * it was placed in the Zone if they change.
      *
+     * Has no effect if this Zone is already interactive, as with `setDropZone`, so a second
+     * call doesn't change the radius. To change it, change the circle in `input.hitArea`.
+     *
      * @method Phaser.GameObjects.Zone#setCircleDropZone
      * @since 3.0.0
      *
@@ -226,6 +229,9 @@ var Zone = new Class({
      * area is placed in the local space of the Zone, where 0 x 0 is its top-left. Give it
      * the same size as this Zone to cover the whole Zone. For a Zone made without a size,
      * the rectangle starts at its `x` and `y` coordinates, and extends right and down.
+     *
+     * Has no effect if this Zone is already interactive, as with `setDropZone`, so a second
+     * call doesn't change the size. To change it, change the rectangle in `input.hitArea`.
      *
      * @method Phaser.GameObjects.Zone#setRectangleDropZone
      * @since 3.0.0

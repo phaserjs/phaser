@@ -546,6 +546,10 @@ var GameObject = new Class({
      *
      * You can also provide an Input Configuration Object as the only argument to this method.
      *
+     * If this Game Object is already interactive, calling this method again only enables it. The hit area,
+     * callback and Input Configuration Object you pass are ignored. To change the hit area, change the shape
+     * in its `input.hitArea`. To make it draggable, use {@link Phaser.Input.InputPlugin#setDraggable}.
+     *
      * @example
      * sprite.setInteractive();
      *
