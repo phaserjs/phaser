@@ -13,8 +13,8 @@
  * @property {?(number|object)} [angle=null] - The rotation angle of the Game Object, in degrees.
  * @property {(number|object)} [alpha=1] - The alpha (opacity) of the Game Object.
  * @property {?(number|object)} [origin=null] - The origin of the Game Object.
- * @property {number} [scaleMode=ScaleModes.DEFAULT] - The scale mode of the GameObject.
- * @property {number} [blendMode=BlendModes.DEFAULT] - The blend mode of the GameObject.
+ * @property {number} [scaleMode] - Not used. A Game Object has no scale mode of its own: to set how its texture is filtered, use `Texture.setFilter`.
+ * @property {number} [blendMode=BlendModes.NORMAL] - The blend mode of the GameObject.
  * @property {boolean} [visible=true] - The visible state of the Game Object.
  * @property {boolean} [add=true] - Add the GameObject to the scene.
  */
