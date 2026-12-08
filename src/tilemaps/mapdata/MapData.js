@@ -112,7 +112,8 @@ var MapData = new Class({
         this.format = GetFastValue(config, 'format', null);
 
         /**
-         * The orientation of the map data (i.e. orthogonal, isometric, hexagonal), default 'orthogonal'.
+         * The orientation of the map data (i.e. orthogonal, isometric, hexagonal), as one of the
+         * `Phaser.Tilemaps.Orientation` constants. Default `ORTHOGONAL`.
          *
          * @name Phaser.Tilemaps.MapData#orientation
          * @type {Phaser.Tilemaps.OrientationType}

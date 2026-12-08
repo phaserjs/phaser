@@ -154,10 +154,11 @@ var Tilemap = new Class({
             this.height = mapData.height;
 
             /**
-             * The orientation of the map data (as specified in Tiled), usually 'orthogonal'.
+             * The orientation of the map data (as specified in Tiled), as one of the
+             * `Phaser.Tilemaps.Orientation` constants, usually `ORTHOGONAL`.
              *
              * @name Phaser.Tilemaps.Tilemap#orientation
-             * @type {string}
+             * @type {Phaser.Tilemaps.OrientationType}
              * @since 3.0.0
              */
             this.orientation = mapData.orientation;
