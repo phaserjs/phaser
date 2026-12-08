@@ -2,7 +2,7 @@
  * @typedef {object} Phaser.Types.Physics.Matter.MatterWorldConfig
  * @since 3.0.0
  *
- * @property {Phaser.Types.Math.Vector2Like} [gravity] - Sets {@link Phaser.Physics.Matter.World#gravity}.
+ * @property {Phaser.Types.Math.Vector2Like} [gravity] - Sets the gravity of the World, with {@link Phaser.Physics.Matter.World#setGravity}.
  * @property {(object|boolean)} [setBounds] - Should the world have bounds enabled by default?
  * @property {number} [setBounds.x=0] - The x coordinate of the world bounds.
  * @property {number} [setBounds.y=0] - The y coordinate of the world bounds.
