@@ -830,7 +830,7 @@ var AnimationState = new Class({
      * ```
      *
      * However, if you wish to create an animation that is unique to this Sprite, and this Sprite alone,
-     * you can call the `Animation.create` method instead. It accepts the exact same parameters as when
+     * you can call the `sprite.anims.create` method instead. It accepts the exact same parameters as when
      * creating a global animation, however the resulting data is kept locally in this Sprite.
      *
      * With the animation created, either globally or locally, you can now play it on this Sprite:
@@ -928,7 +928,7 @@ var AnimationState = new Class({
      * ```
      *
      * However, if you wish to create an animation that is unique to this Sprite, and this Sprite alone,
-     * you can call the `Animation.create` method instead. It accepts the exact same parameters as when
+     * you can call the `sprite.anims.create` method instead. It accepts the exact same parameters as when
      * creating a global animation, however the resulting data is kept locally in this Sprite.
      *
      * With the animation created, either globally or locally, you can now play it on this Sprite:
