@@ -464,3 +464,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `AsepriteFileConfig` type had no `normalMap`, though `this.load.aseprite` reads it and loads the normal map with the texture, as the Atlas JSON file does. So `normalMap` worked but didn't compile. It now has `normalMap`.
 - The `AudioFileConfig` type had no `config`, though `this.load.audio` reads it from a file config object, as it does the `config` argument, which sets the `instances` of an HTML5 Audio file. So `config: { instances: 4 }` worked but didn't compile. It now has `config`.
 - The `FileConfig` docs listed `shaderType`, `flipUV`, `matURL` and `matExtension`, from the Phaser 3 shader and OBJ file types, which no file type reads. They are now marked as not used.
+- The `CameraConfig` type had no `visible`, though `CameraManager.fromJSON`, which also makes the cameras of a Scene config, reads it. So `visible: false` worked but didn't compile. It now has `visible`.
