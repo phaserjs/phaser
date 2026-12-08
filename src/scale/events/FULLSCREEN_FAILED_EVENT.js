@@ -11,5 +11,7 @@
  * @event Phaser.Scale.Events#FULLSCREEN_FAILED
  * @type {'fullscreenfailed'}
  * @since 3.17.0
+ *
+ * @param {Event} error - The DOM fullscreenerror event.
  */
 module.exports = 'fullscreenfailed';
