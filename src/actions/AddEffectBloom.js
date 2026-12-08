@@ -15,6 +15,7 @@ var BlendModes = require('../renderer/BlendModes');
  * although too much is obvious and a subtle effect is best.
  *
  * This Action creates a Bloom effect by applying several Filters to the target.
+ * Filters are WebGL only, so this Action is WebGL only.
  *
  * - `ParallelFilters` splits the filter stream, allowing us to combine
  *   the results of other filters with the original image.

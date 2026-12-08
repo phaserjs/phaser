@@ -543,3 +543,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `AnimationManager.mixes` docs linked to a `setMix` method, which doesn't exist. The method is `addMix`, and the docs now link to it.
 - The `Math.Euler` docs said that setting `x`, `y`, `z` or `order` invokes the `onChangeCallback`, but the property had no docs of its own, so it wasn't in the API docs or the TypeScript defs, and setting it didn't compile. It is now documented, as it is for `Math.Quaternion`.
 - The `Input.Events.PRE_UPDATE` docs said that it can be listened to from user-land code, but the Input Plugin emits it on its private `pluginEvents` emitter, for input plugins, so `this.input.on('preupdate')` never hears it. The docs now say so, and to use the Scene's `PRE_UPDATE` event instead.
+- The `Actions.AddEffectBloom` docs didn't say that it is WebGL only. Bloom is made of filters, which are WebGL only. The docs now say so.
