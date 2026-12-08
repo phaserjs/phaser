@@ -632,7 +632,7 @@ var Container = new Class({
      * @method Phaser.GameObjects.Container#sort
      * @since 3.4.0
      *
-     * @param {string} property - The property to lexically sort by.
+     * @param {string} property - The property to sort by. Its values must be numbers, as the default handler subtracts one from the other. To sort by a string, pass your own `handler`.
      * @param {function} [handler] - Provide your own custom handler function. Will receive 2 children which it should compare and return a negative, zero, or positive number.
      *
      * @return {this} This Container instance.

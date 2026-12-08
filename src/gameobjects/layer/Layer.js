@@ -572,7 +572,7 @@ var Layer = new Class({
      * @method Phaser.GameObjects.Layer#sort
      * @since 3.0.0
      *
-     * @param {string} property - The property to lexically sort by.
+     * @param {string} property - The property to sort by. Its values must be numbers, as the default handler subtracts one from the other. To sort by a string, pass your own `handler`.
      * @param {function} [handler] - Provide your own custom handler function. Will receive 2 children which it should compare and return a number (negative if the first should come before the second, positive if after, zero if equal).
      *
      * @return {Phaser.GameObjects.Layer} This List object.
