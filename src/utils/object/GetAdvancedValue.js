@@ -11,7 +11,8 @@ var GetValue = require('./GetValue');
 /**
  * Retrieves a value from an object. Extends `GetValue` with support for dynamic and randomized
  * value types, making it useful for configuration objects where values may be fixed, procedural,
- * or randomly selected at the point of use (for example, particle emitter configs or group configs).
+ * or randomly selected at the point of use (for example, the config objects of `this.make`, or the
+ * `loop`, `loopDelay` and `completeDelay` keys of a Tween config).
  *
  * The following value types are supported for the retrieved property:
  *
