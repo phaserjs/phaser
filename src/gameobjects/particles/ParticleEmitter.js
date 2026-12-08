@@ -871,7 +871,7 @@ var ParticleEmitter = new Class({
          *
          * @name Phaser.GameObjects.Particles.ParticleEmitter#skipping
          * @type {boolean}
-         * @default true
+         * @default false
          * @since 3.60.0
          */
         this.skipping = false;
