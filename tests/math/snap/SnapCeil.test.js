@@ -70,6 +70,15 @@ describe('Phaser.Math.Snap.Ceil', function ()
         expect(SnapCeil(12, 5, 0, false)).toBe(15);
     });
 
+    it('should not add a step when value / gap is a rounding error above a whole number', function ()
+    {
+        //  0.7 / 0.07 is 10.000000000000002 in floating point
+        expect(SnapCeil(0.7, 0.07)).toBeCloseTo(0.7, 10);
+        expect(SnapCeil(-19.9, 0.1)).toBeCloseTo(-19.9, 10);
+        expect(SnapCeil(0.7, 0.07, 0, true)).toBeCloseTo(10, 10);
+        expect(SnapCeil(0.71, 0.07)).toBeCloseTo(0.77, 10);
+    });
+
     it('should handle floating point gap values', function ()
     {
         expect(SnapCeil(0.3, 0.1)).toBeCloseTo(0.3, 5);
