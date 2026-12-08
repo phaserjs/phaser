@@ -53,11 +53,12 @@ var tempTransformMatrix = new Components.TransformMatrix();
  * If input enabling a _child_ you should not set both the `origin` and a **negative** scale factor on the child,
  * or the input area will become misaligned.
  *
- * Containers can be given a physics body for either Arcade Physics, Impact Physics or Matter Physics. However,
- * if Container _children_ are enabled for physics you may get unexpected results, such as offset bodies,
- * if the Container itself, or any of its ancestors, is positioned anywhere other than at 0 x 0. Container children
- * with physics do not factor in the Container due to the excessive extra calculations needed. Please structure
- * your game to work around this.
+ * Containers can be given a physics body for either Arcade Physics or Matter Physics. Container _children_
+ * can have physics bodies too, with limits. An Arcade Physics body on a child takes its position and size from
+ * the child's place in the world, but it moves the child as if the Container wasn't rotated or scaled. So it
+ * works while the Container, and its ancestors, are not rotated or scaled. A Matter Physics body on a child doesn't
+ * factor in the Container at all, so it is offset if the Container, or any of its ancestors, is positioned
+ * anywhere other than at 0 x 0. In those cases, give the body to the Container instead.
  *
  * It's important to understand the impact of using Containers. They add additional processing overhead into
  * every one of their children. The deeper you nest them, the more the cost escalates. This is especially true
