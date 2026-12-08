@@ -911,8 +911,7 @@ var ParticleEmitter = new Class({
         this.sortOrderAsc = true;
 
         /**
-         * The callback used to sort the particles. Only used if `sortProperty`
-         * has been set. Set this via the `setSortCallback` method.
+         * The callback used to sort the particles. Set this via the `setSortCallback` method.
          *
          * @name Phaser.GameObjects.Particles.ParticleEmitter#sortCallback
          * @type {?Phaser.Types.GameObjects.Particles.ParticleSortCallback}
@@ -2663,7 +2662,7 @@ var ParticleEmitter = new Class({
     },
 
     /**
-     * Sorts active particles with {@link Phaser.GameObjects.Particles.ParticleEmitter#depthSortCallback}.
+     * Sorts the alive particles with this Emitter's {@link Phaser.GameObjects.Particles.ParticleEmitter#sortCallback}.
      *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#depthSort
      * @since 3.0.0
@@ -2693,7 +2692,7 @@ var ParticleEmitter = new Class({
      * @param {object} a - The first particle.
      * @param {object} b - The second particle.
      *
-     * @return {number} The difference of a and b's y coordinates.
+     * @return {number} The difference of the two particles' `sortProperty` values, reversed if `sortOrderAsc` is false.
      */
     depthSortCallback: function (a, b)
     {
