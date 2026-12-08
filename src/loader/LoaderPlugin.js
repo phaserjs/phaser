@@ -176,7 +176,7 @@ var LoaderPlugin = new Class({
          *
          * Old browsers limit 6 requests per domain; modern ones, especially those with HTTP/2 don't limit it at all.
          *
-         * The default is 32 but you can change this in your Game Config, or by changing this property before the Loader starts.
+         * The default is 32, or 6 on Android, but you can change this in your Game Config, or by changing this property before the Loader starts.
          *
          * @name Phaser.Loader.LoaderPlugin#maxParallelDownloads
          * @type {number}
