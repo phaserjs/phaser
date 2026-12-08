@@ -1,12 +1,16 @@
 var PathFollower = require('../../../src/gameobjects/components/PathFollower');
+var NumberTweenBuilder = require('../../../src/tweens/builders/NumberTweenBuilder');
+var Path = require('../../../src/curves/path/Path');
 var TWEEN_CONST = require('../../../src/tweens/tween/const');
 var Vector2 = require('../../../src/math/Vector2');
 
-function createMockTween (playing, paused)
+function createMockTween (playing, paused, finished)
 {
     return {
+        isActive: function () { return playing || paused || false; },
         isPlaying: function () { return playing || false; },
         isPaused: function () { return paused || false; },
+        isFinished: function () { return finished || false; },
         stop: vi.fn(),
         pause: vi.fn(),
         resume: vi.fn(),
@@ -74,6 +78,55 @@ function createFollower ()
     };
 
     follower._addCounterResult = addCounterResult;
+
+    return follower;
+}
+
+//  A follower whose path tween is a real Number Tween, stepped by hand.
+//  As in a Scene, the follower updates before the tweens do on each step.
+
+function createTweenFollower (x, y, path)
+{
+    var tweens = [];
+
+    var parent = {
+        timeScale: 1,
+        addCounter: function (config)
+        {
+            var tween = NumberTweenBuilder(parent, config);
+
+            tweens.push(tween.reset());
+
+            return tween;
+        }
+    };
+
+    var follower = Object.assign({}, PathFollower);
+
+    follower.x = x;
+    follower.y = y;
+    follower.rotation = 0;
+    follower.path = path;
+
+    follower.setPosition = function (px, py)
+    {
+        this.x = px;
+        this.y = py;
+
+        return this;
+    };
+
+    follower.scene = { sys: { tweens: parent } };
+
+    follower.step = function (delta)
+    {
+        this.pathUpdate();
+
+        for (var i = 0; i < tweens.length; i++)
+        {
+            tweens[i].update(delta);
+        }
+    };
 
     return follower;
 }
@@ -385,10 +438,21 @@ describe('PathFollower', function ()
             expect(tween.stop).toHaveBeenCalledOnce();
         });
 
-        it('should not call tween.stop when tween is not playing', function ()
+        it('should call tween.stop when tween is paused', function ()
         {
             var follower = createFollower();
-            var tween = createMockTween(false, false);
+            var tween = createMockTween(false, true);
+            follower.pathTween = tween;
+
+            follower.stopFollow();
+
+            expect(tween.stop).toHaveBeenCalledOnce();
+        });
+
+        it('should not call tween.stop when tween has finished', function ()
+        {
+            var follower = createFollower();
+            var tween = createMockTween(false, false, true);
             follower.pathTween = tween;
 
             follower.stopFollow();
@@ -859,6 +923,231 @@ describe('PathFollower', function ()
             expect(follower.rotation).toBe(initialRotation);
             // _prevDirection should be updated to match new state
             expect(follower._prevDirection).toBe(TWEEN_CONST.PLAYING_FORWARD);
+        });
+    });
+
+    describe('pathUpdate with a real tween', function ()
+    {
+        var path;
+
+        beforeEach(function ()
+        {
+            //  A 100 pixel line, so a 1000ms follow moves 10 pixels every 100ms
+            path = new Path(100, 100).lineTo(200, 100);
+        });
+
+        it('should set pathDelta to the distance moved when the follower is offset from the path', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000 });
+
+            expect(follower.pathOffset.x).toBe(-100);
+            expect(follower.pathOffset.y).toBe(-100);
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBeCloseTo(10);
+            expect(follower.y).toBe(0);
+            expect(follower.pathDelta.x).toBeCloseTo(10);
+            expect(follower.pathDelta.y === 0).toBe(true);
+
+            follower.step(100);
+
+            expect(follower.x).toBeCloseTo(20);
+            expect(follower.pathDelta.x).toBeCloseTo(10);
+            expect(follower.pathDelta.y === 0).toBe(true);
+        });
+
+        it('should measure pathDelta from the start of the path on the first update', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000, positionOnPath: true });
+
+            expect(follower.x).toBe(100);
+            expect(follower.y).toBe(100);
+
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBe(100);
+            expect(follower.pathDelta.x === 0).toBe(true);
+            expect(follower.pathDelta.y === 0).toBe(true);
+        });
+
+        it('should set pathDelta to zero while paused', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000 });
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            follower.pauseFollow();
+
+            //  The tween moved on at the end of the last step, so the follower catches up once
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBeCloseTo(20);
+            expect(follower.pathDelta.x === 0).toBe(true);
+            expect(follower.pathDelta.y === 0).toBe(true);
+        });
+
+        it('should set pathDelta to zero while the follow is delayed', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 200 });
+
+            for (var i = 0; i < 6; i++)
+            {
+                follower.step(100);
+            }
+
+            follower.startFollow({ duration: 200, delay: 500 });
+
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.pathDelta.x === 0).toBe(true);
+            expect(follower.pathDelta.y === 0).toBe(true);
+        });
+
+        it('should place a finished follower at the end of the path once, and then leave it alone', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 300 });
+
+            for (var i = 0; i < 8; i++)
+            {
+                follower.step(100);
+            }
+
+            expect(follower.isFollowing()).toBe(false);
+            expect(follower.x).toBe(100);
+            expect(follower.y).toBe(0);
+
+            follower.step(100);
+
+            expect(follower.pathDelta.x === 0).toBe(true);
+            expect(follower.pathDelta.y === 0).toBe(true);
+
+            follower.setPosition(500, 400);
+
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBe(500);
+            expect(follower.y).toBe(400);
+        });
+
+        it('should place a follower that yoyos at the start of the path when it finishes', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 300, yoyo: true });
+
+            for (var i = 0; i < 12; i++)
+            {
+                follower.step(100);
+            }
+
+            expect(follower.isFollowing()).toBe(false);
+            expect(follower.x === 0).toBe(true);
+            expect(follower.y).toBe(0);
+        });
+
+        it('should leave a stopped follower where it is, free to be moved', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000 });
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            follower.stopFollow();
+
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBeCloseTo(10);
+            expect(follower.y).toBe(0);
+            expect(follower.pathDelta.x === 0).toBe(true);
+
+            follower.setPosition(500, 400);
+
+            follower.step(100);
+
+            expect(follower.x).toBe(500);
+            expect(follower.y).toBe(400);
+        });
+
+        it('should leave a follower stopped while paused where it is, free to be moved', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000 });
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            follower.pauseFollow();
+
+            follower.step(100);
+
+            follower.stopFollow();
+
+            follower.step(100);
+
+            expect(follower.isFollowing()).toBe(false);
+
+            follower.setPosition(500, 400);
+
+            follower.step(100);
+
+            expect(follower.x).toBe(500);
+            expect(follower.y).toBe(400);
+        });
+
+        it('should follow the path again after a follow has finished', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 300 });
+
+            for (var i = 0; i < 8; i++)
+            {
+                follower.step(100);
+            }
+
+            follower.startFollow({ duration: 1000, positionOnPath: true });
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.isFollowing()).toBe(true);
+            expect(follower.x).toBeCloseTo(110);
+            expect(follower.y).toBe(100);
+            expect(follower.pathDelta.x).toBeCloseTo(10);
+
+            for (var j = 0; j < 12; j++)
+            {
+                follower.step(100);
+            }
+
+            expect(follower.x).toBe(200);
+            expect(follower.y).toBe(100);
         });
     });
 });

@@ -76,6 +76,8 @@ var PathFollower = {
     /**
      * The distance the follower has traveled from the previous point to the current one, at the last update.
      *
+     * It is zero when the follower didn't move along the path, such as when it is paused, delayed, stopped or finished.
+     *
      * @name Phaser.GameObjects.PathFollower#pathDelta
      * @type {Phaser.Math.Vector2}
      * @since 3.23.0
@@ -103,6 +105,7 @@ var PathFollower = {
 
     /**
      * Records the direction of the follower so it can change direction.
+     * It is set to `COMPLETE` once the follower has been placed at the end of its follow.
      *
      * @name Phaser.GameObjects.PathFollower#_prevDirection
      * @type {number}
@@ -270,6 +273,9 @@ var PathFollower = {
         this.pathOffset.x = this.x - this.pathOffset.x;
         this.pathOffset.y = this.y - this.pathOffset.y;
 
+        //  The follower is at the start of the path, plus its offset, so the first update measures pathDelta from here
+        this.pathVector.set(this.x, this.y);
+
         this._prevDirection = TWEEN_CONST.PLAYING_FORWARD;
 
         if (this.rotateToPath)
@@ -333,6 +339,8 @@ var PathFollower = {
      *
      * This will invoke any 'stop' conditions that may exist on the Path, or for the follower.
      *
+     * The follower stays where it is, and is free to be moved.
+     *
      * @method Phaser.GameObjects.Components.PathFollower#stopFollow
      * @since 3.3.0
      *
@@ -342,7 +350,8 @@ var PathFollower = {
     {
         var tween = this.pathTween;
 
-        if (tween && tween.isPlaying())
+        //  A paused follow can be stopped too, but a finished one has nothing left to stop
+        if (tween && !tween.isFinished())
         {
             tween.stop();
         }
@@ -352,6 +361,9 @@ var PathFollower = {
 
     /**
      * Internal update handler that advances this PathFollower along the path.
+     *
+     * When the follow finishes, the follower is placed at the point on the path where it ended,
+     * once, and then left alone, so it is free to be moved.
      *
      * Called automatically by the Scene step, should not typically be called directly.
      *
@@ -368,29 +380,42 @@ var PathFollower = {
             var pathDelta = this.pathDelta;
             var pathVector = this.pathVector;
 
-            pathDelta.copy(pathVector).negate();
+            pathDelta.reset();
 
             if (tweenData.state === TWEEN_CONST.COMPLETE)
             {
-                this.path.getPoint(tweenData.end, pathVector);
+                if (this._prevDirection === TWEEN_CONST.COMPLETE)
+                {
+                    //  Already placed at the end of the follow, so leave it where it is
+                    return;
+                }
 
-                pathDelta.add(pathVector);
+                this._prevDirection = TWEEN_CONST.COMPLETE;
+
+                pathDelta.copy(pathVector).negate();
+
+                //  The value the tween finished on: its end, or its start if it yoyos
+                this.path.getPoint(tween.getValue(), pathVector);
+
                 pathVector.add(this.pathOffset);
+                pathDelta.add(pathVector);
 
                 this.setPosition(pathVector.x, pathVector.y);
 
                 return;
             }
-            else if (tweenData.state !== TWEEN_CONST.PLAYING_FORWARD && tweenData.state !== TWEEN_CONST.PLAYING_BACKWARD)
+            else if (!tween.isActive() || (tweenData.state !== TWEEN_CONST.PLAYING_FORWARD && tweenData.state !== TWEEN_CONST.PLAYING_BACKWARD))
             {
-                //  If delayed, etc then bail out
+                //  If stopped, delayed, etc then bail out
                 return;
             }
 
+            pathDelta.copy(pathVector).negate();
+
             this.path.getPoint(tween.getValue(), pathVector);
 
-            pathDelta.add(pathVector);
             pathVector.add(this.pathOffset);
+            pathDelta.add(pathVector);
 
             var oldX = this.x;
             var oldY = this.y;
