@@ -604,6 +604,8 @@ var File = new Class({
      * @fires Phaser.Loader.Events#FILE_COMPLETE
      * @fires Phaser.Loader.Events#FILE_KEY_COMPLETE
      * @since 3.7.0
+     *
+     * @param {*} [data] - The data to send with the events. If not given, the `data` of this File is used.
      */
     pendingDestroy: function (data)
     {

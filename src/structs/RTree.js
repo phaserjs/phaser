@@ -23,6 +23,8 @@
  * @memberof Phaser.Structs
  * @constructor
  * @since 3.0.0
+ *
+ * @param {number} [maxEntries=9] - The maximum number of entries in a node. A value below 4 is raised to 4.
  */
 
 function rbush (maxEntries)

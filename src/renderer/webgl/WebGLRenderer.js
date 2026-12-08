@@ -2101,6 +2101,7 @@ var WebGLRenderer = new Class({
      * @param {number} first - The starting index in the array of vector points.
      * @param {number} count - The number of vertices to draw.
      * @param {number} instanceCount - The number of instances to render.
+     * @param {number} [topology] - The type of primitives to render. Defaults to `TRIANGLE_STRIP`.
      */
     drawInstancedArrays: function (drawingContext, textures, program, vao, first, count, instanceCount, topology)
     {

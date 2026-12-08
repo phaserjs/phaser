@@ -390,6 +390,7 @@ var Animation = new Class({
      * @param {Phaser.Textures.TextureManager} textureManager - A reference to the global Texture Manager.
      * @param {(string|Phaser.Types.Animations.AnimationFrame[])} frames - Either a string, in which case it will use all frames from a texture with the matching key, or an array of Animation Frame configuration objects.
      * @param {string} [defaultTextureKey] - The key to use if no key is set in the frame configuration object.
+     * @param {boolean} [sortFrames=true] - If `frames` is a string, should the frame names be sorted numerically?
      *
      * @return {Phaser.Animations.AnimationFrame[]} An array of newly created AnimationFrame instances.
      */
