@@ -1517,7 +1517,7 @@ var TextureManager = new Class({
             var image = source.image;
             if (!(source.isCanvas || source.isVideo || image instanceof HTMLImageElement))
             {
-                console.warn('TextureManager.getPixelAlpha: The texture source must be Image, Canvas, or Video');
+                console.warn('TextureManager.getPixel: The texture source must be Image, Canvas, or Video');
                 return null;
             }
 

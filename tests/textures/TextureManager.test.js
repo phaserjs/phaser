@@ -644,4 +644,34 @@ describe('Phaser.Textures.TextureManager', function ()
             expect(spy).toHaveBeenCalled();
         });
     });
+
+    describe('getPixel and getPixelAlpha unsupported sources', function ()
+    {
+        beforeEach(function ()
+        {
+            var mockFrame = { source: { isCanvas: false, isVideo: false, image: {} } };
+
+            tm.list['gl'] = { get: function () { return mockFrame; } };
+        });
+
+        it('getPixel should warn under its own name and return null', function ()
+        {
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            expect(tm.getPixel(0, 0, 'gl')).toBeNull();
+            expect(warnSpy).toHaveBeenCalledWith('TextureManager.getPixel: The texture source must be Image, Canvas, or Video');
+
+            warnSpy.mockRestore();
+        });
+
+        it('getPixelAlpha should warn under its own name and return null', function ()
+        {
+            var warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            expect(tm.getPixelAlpha(0, 0, 'gl')).toBeNull();
+            expect(warnSpy).toHaveBeenCalledWith('TextureManager.getPixelAlpha: The texture source must be Image, Canvas, or Video');
+
+            warnSpy.mockRestore();
+        });
+    });
 });
