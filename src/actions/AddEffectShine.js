@@ -30,6 +30,8 @@ var UUID = require('../utils/string/UUID');
  * - A Blend filter combines the shine and the image.
  * - (Optional) A ParallelFilters filter adds the rest of the image back in.
  *
+ * Gradients and filters are WebGL only, so this Action is WebGL only.
+ *
  * You may configure the effect in several ways using the `config` parameter.
  *
  * Use `radius`, `direction` and `scale` to set the gradient orientation.

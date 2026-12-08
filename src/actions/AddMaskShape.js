@@ -15,6 +15,8 @@ var FitToRegion = require('./FitToRegion');
  * This is a quick way to add a mask to an object/camera.
  * It creates a Shape and uses FitToRegion to size it correctly.
  *
+ * A Mask is a filter, and filters are WebGL only, so this Action is WebGL only.
+ *
  * By default, the Mask is a circle, scaled to fit both X and Y axes
  * of the game canvas (so it's not really a circle any more).
  *
