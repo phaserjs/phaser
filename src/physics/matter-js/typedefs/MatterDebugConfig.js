@@ -13,7 +13,8 @@
  * @property {number} [velocityColor=0x00aeef] - The color of the body velocity line.
  * @property {boolean} [showCollisions=false] - Render the collision points and normals for colliding pairs.
  * @property {number} [collisionColor=0xf5950c] - The color of the collision points.
- * @property {boolean} [showSeparation=false] - Render lines showing the separation between bodies.
+ * @property {boolean} [showSeparation=false] - Not used. Use `showSeparations`.
+ * @property {boolean} [showSeparations=false] - Render lines showing the separation between bodies.
  * @property {number} [separationColor=0xffa500] - The color of the body separation line.
  * @property {boolean} [showBody=true] - Render the dynamic bodies in the world to the Graphics object?
  * @property {boolean} [showStaticBody=true] - Render the static bodies in the world to the Graphics object?
