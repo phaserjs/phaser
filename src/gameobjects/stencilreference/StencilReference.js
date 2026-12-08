@@ -38,6 +38,7 @@ var Render = require('./StencilReferenceRender');
  *
  * @class StencilReference
  * @extends Phaser.GameObjects.GameObject
+ * @extends Phaser.GameObjects.Components.Depth
  * @extends Phaser.GameObjects.Components.StencilModifier
  * @extends Phaser.GameObjects.Components.Visible
  * @memberof Phaser.GameObjects
@@ -52,6 +53,7 @@ var StencilReference = new Class({
     Extends: GameObject,
 
     Mixins: [
+        Components.Depth,
         Components.StencilModifier,
         Components.Visible,
         Render
