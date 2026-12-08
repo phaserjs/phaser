@@ -225,8 +225,39 @@ var Mesh2D = new Class({
          */
         this.flipV = !!flipV;
 
+        /**
+         * The tint mode to use when applying the tint colors to the texture,
+         * one of the `Phaser.TintModes` constants. The two-color modes, such as
+         * `MULTIPLY_TWO` and `MULTIPLY_ADD`, use `tint2` as well as `tint`.
+         *
+         * @name Phaser.GameObjects.Mesh2D#tintMode
+         * @type {Phaser.TintModes}
+         * @since 4.2.0
+         * @default Phaser.TintModes.MULTIPLY
+         */
         this.tintMode = TintModes.MULTIPLY;
+
+        /**
+         * The tint color applied to the whole mesh, as a hex number, such as
+         * 0xff0000 for red. It is combined with the texture according to `tintMode`.
+         *
+         * @name Phaser.GameObjects.Mesh2D#tint
+         * @type {number}
+         * @since 4.2.0
+         * @default 0xffffff
+         */
         this.tint = 0xffffff;
+
+        /**
+         * The secondary tint color applied to the whole mesh, as a hex number.
+         * It is only used by the two-color tint modes, such as `MULTIPLY_TWO`
+         * and `MULTIPLY_ADD`.
+         *
+         * @name Phaser.GameObjects.Mesh2D#tint2
+         * @type {number}
+         * @since 4.2.0
+         * @default 0x000000
+         */
         this.tint2 = 0x000000;
     },
 
@@ -247,6 +278,15 @@ var Mesh2D = new Class({
         }
     },
 
+    /**
+     * Clears the tint of this Mesh2D, setting `tint` to 0xffffff, `tint2` to
+     * 0x000000 and `tintMode` to `MULTIPLY`, which leave the texture unchanged.
+     *
+     * @method Phaser.GameObjects.Mesh2D#clearTint
+     * @since 4.2.0
+     *
+     * @return {this} This Game Object instance.
+     */
     clearTint: function ()
     {
         this.tintMode = TintModes.MULTIPLY;
@@ -255,24 +295,66 @@ var Mesh2D = new Class({
         return this;
     },
 
+    /**
+     * Sets the tint color of this Mesh2D, which is applied to the whole mesh.
+     * It is combined with the texture according to `tintMode`.
+     *
+     * @method Phaser.GameObjects.Mesh2D#setTint
+     * @since 4.2.0
+     *
+     * @param {number} color - The tint color, as a hex number, such as 0xff0000 for red.
+     *
+     * @return {this} This Game Object instance.
+     */
     setTint: function (color)
     {
         this.tint = color;
         return this;
     },
 
+    /**
+     * Sets the secondary tint color of this Mesh2D, which is applied to the whole mesh.
+     * It is only used by the two-color tint modes, such as `MULTIPLY_TWO` and `MULTIPLY_ADD`.
+     *
+     * @method Phaser.GameObjects.Mesh2D#setTint2
+     * @since 4.2.0
+     *
+     * @param {number} color - The secondary tint color, as a hex number.
+     *
+     * @return {this} This Game Object instance.
+     */
     setTint2: function (color)
     {
         this.tint2 = color;
         return this;
     },
 
+    /**
+     * Sets the tint mode of this Mesh2D, which says how the tint colors are
+     * combined with the texture.
+     *
+     * @method Phaser.GameObjects.Mesh2D#setTintMode
+     * @since 4.2.0
+     *
+     * @param {Phaser.TintModes} mode - The tint mode, one of the `Phaser.TintModes` constants.
+     *
+     * @return {this} This Game Object instance.
+     */
     setTintMode: function (mode)
     {
         this.tintMode = mode;
         return this;
     },
 
+    /**
+     * Whether this Mesh2D has a tint which changes how it looks: a `tint` other than
+     * 0xffffff, a `tint2` other than 0x000000, or a `tintMode` other than `MULTIPLY`.
+     *
+     * @method Phaser.GameObjects.Mesh2D#isTinted
+     * @since 4.2.0
+     *
+     * @return {boolean} `true` if this Mesh2D is tinted.
+     */
     isTinted: function ()
     {
         return this.tint !== 0xffffff || this.tint2 !== 0x000000 || this.tintMode !== TintModes.MULTIPLY;
