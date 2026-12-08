@@ -164,30 +164,48 @@ var UpdateList = new Class({
      *
      * We need to destroy all active, pending, and queued Game Objects, reset all internal properties, and stop listening to Scene events.
      *
+     * Items without a `destroy` method are removed from the list, but not destroyed.
+     *
      * @method Phaser.GameObjects.UpdateList#shutdown
      * @since 3.0.0
      */
     shutdown: function ()
     {
+        var item;
         var i = this._active.length;
 
         while (i--)
         {
-            this._active[i].destroy(true);
+            item = this._active[i];
+
+            if (item && typeof item.destroy === 'function')
+            {
+                item.destroy(true);
+            }
         }
 
         i = this._pending.length;
 
         while (i--)
         {
-            this._pending[i].destroy(true);
+            item = this._pending[i];
+
+            if (item && typeof item.destroy === 'function')
+            {
+                item.destroy(true);
+            }
         }
 
         i = this._destroy.length;
 
         while (i--)
         {
-            this._destroy[i].destroy(true);
+            item = this._destroy[i];
+
+            if (item && typeof item.destroy === 'function')
+            {
+                item.destroy(true);
+            }
         }
 
         this._toProcess = 0;
@@ -227,6 +245,10 @@ var UpdateList = new Class({
      * Adds a new item to the Update List.
      *
      * The item is added to the pending list and made active in the next update.
+     *
+     * The item does not have to be a Game Object. Each frame, its `preUpdate` method is called if
+     * its `active` property is `true`. When the Scene shuts down, its `destroy` method is called,
+     * if it has one.
      *
      * @method Phaser.GameObjects.UpdateList#add
      * @since 3.0.0

@@ -405,6 +405,41 @@ describe('UpdateList', function ()
             expect(updateList._destroy).toEqual([]);
         });
 
+        it('should not throw for active, pending or removed items without a destroy method', function ()
+        {
+            var activeItem = { active: true, preUpdate: vi.fn() };
+            var removedItem = { active: true, preUpdate: vi.fn() };
+            var pendingItem = { active: true, preUpdate: vi.fn() };
+
+            updateList.add(activeItem);
+            updateList.add(removedItem);
+            updateList.update();
+            updateList.remove(removedItem);
+            updateList.add(pendingItem);
+
+            expect(function ()
+            {
+                updateList.shutdown();
+            }).not.toThrow();
+
+            expect(updateList._active).toEqual([]);
+            expect(updateList._pending).toEqual([]);
+            expect(updateList._destroy).toEqual([]);
+        });
+
+        it('should still destroy Game Objects when the list also holds items without a destroy method', function ()
+        {
+            var obj = createMockGameObject();
+            var item = { active: true, preUpdate: vi.fn() };
+
+            updateList.add(obj);
+            updateList.add(item);
+            updateList.update();
+            updateList.shutdown();
+
+            expect(obj.destroy).toHaveBeenCalledWith(true);
+        });
+
         it('should remove PRE_UPDATE and UPDATE scene event listeners', function ()
         {
             // Trigger start to register listeners

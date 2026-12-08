@@ -335,6 +335,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `NoiseSimplex3D.randomizeNoiseSeed` set the seed to fractions between 0 and 1, but the seed must be integers. With fractions, the shader takes the square root of a negative number at some points of the noise, so a few spots of the pattern could render wrongly. It now sets each seed value to a random integer from 0 to 288, which covers every pattern, as the shader's hash repeats every 289. Added unit tests.
 - `TextureManager.getPixel` logged its warning, for a texture whose source isn't an Image, Canvas or Video, under the name `getPixelAlpha`. It now uses its own name. Added unit tests.
 - Loading a video when none of its URLs were in a format the browser supports logged a warning and then threw an error, because `VideoFile` read the `type` of a URL it hadn't found. The check which skipped the file was lost in 3.60. The new `VideoFile.create` function returns `null` in this case, and `load.video`, and pack files, now skip the video after the warning, as they do for audio. Added unit tests.
+- Adding an object that isn't a Game Object, such as a plain object with a `preUpdate` method, to the Update List made it throw when the Scene shut down, as `UpdateList.shutdown` called `destroy` on every entry. Game Objects after it in the list weren't destroyed. It now only calls `destroy` on entries that have one. Added unit tests.
 
 ### Documentation and TypeScript
 
