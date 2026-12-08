@@ -19,7 +19,7 @@ var GetFastValue = require('../../utils/object/GetFastValue');
  * @method Phaser.GameObjects.GameObjectCreator#stencilreference
  * @since 4.2.0
  *
- * @param {Phaser.Types.GameObjects.StencilReference.StencilReferenceConfig} config - The configuration object this Game Object will use to create itself.
+ * @param {Phaser.Types.GameObjects.StencilReference.StencilReferenceConfig} config - The configuration object this Game Object will use to create itself. A StencilReference has no origin, scale or scroll factor, so don't use the `origin`, `scale` or `scrollFactor` keys. `origin` throws an error, as do `scale` and `scrollFactor` given as numbers.
  * @param {boolean} [addToScene] - Add this Game Object to the Scene after creating it? If set this argument overrides the `add` property in the config object.
  *
  * @return {Phaser.GameObjects.StencilReference} The Game Object that was created.

@@ -19,7 +19,7 @@ var GetFastValue = require('../../utils/object/GetFastValue');
  * @method Phaser.GameObjects.GameObjectCreator#stencil
  * @since 4.2.0
  *
- * @param {Phaser.Types.GameObjects.Stencil.StencilConfig} config - The configuration object this Game Object will use to create itself.
+ * @param {Phaser.Types.GameObjects.Stencil.StencilConfig} config - The configuration object this Game Object will use to create itself. A Stencil has no origin, so don't use the `origin` key: it throws an error.
  * @param {boolean} [addToScene] - Add this Game Object to the Scene after creating it? If set this argument overrides the `add` property in the config object.
  *
  * @return {Phaser.GameObjects.Stencil} The Game Object that was created.
