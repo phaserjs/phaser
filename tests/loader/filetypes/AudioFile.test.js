@@ -204,6 +204,41 @@ describe('AudioFile', function ()
 
             expect(result).toBeNull();
         });
+
+        it('should return null, rather than throw, when the url is undefined', function ()
+        {
+            expect(AudioFile.getAudioURL(mockGame, undefined)).toBeNull();
+            expect(AudioFile.getAudioURL(mockGame, [ undefined ])).toBeNull();
+        });
+
+        it('should skip a missing url and return the next one it can play', function ()
+        {
+            var result = AudioFile.getAudioURL(mockGame, [ undefined, { type: 'ogg' }, 'audio/music.ogg' ]);
+
+            expect(result).toEqual({ url: 'audio/music.ogg', type: 'ogg' });
+        });
+    });
+
+    describe('create', function ()
+    {
+        it('should warn and return null, rather than throw, when given a key and no url', function ()
+        {
+            var loader = {
+                systems: {
+                    game: {
+                        config: { audio: {} },
+                        device: { audio: { ogg: true, webAudio: false } }
+                    }
+                }
+            };
+
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+
+            expect(AudioFile.create(loader, 'music')).toBeNull();
+            expect(warn).toHaveBeenCalledTimes(1);
+
+            warn.mockRestore();
+        });
     });
 
     describe('onProcess', function ()

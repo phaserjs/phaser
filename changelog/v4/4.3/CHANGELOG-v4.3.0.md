@@ -350,6 +350,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `Device.Video.getVideoURL` threw an error when given no URL, such as from `this.load.video('key')`. It now skips a missing URL, so the Loader warns that there is no supported format. Added unit tests.
 - `this.load.atlasPCT` read the XHR Settings for the atlas data from the `xhrSettings` of its config, rather than `atlasXhrSettings`, which the `PCTAtlasFileConfig` type lists, and the other atlas loaders read. It now reads `atlasXhrSettings`, and `xhrSettings` if that isn't given. The type no longer lists `atlasExtension`, which was never read, as the data file always has the `.pct` extension. Added unit tests.
 - `Phaser.Display.Color.Interpolate.HSVWithHSV`, and `ColorWithColor` with `hsv` set, returned colors without the `a` property of a `ColorObject`, which `RGBWithRGB` sets to 255. They now set it too. Added unit tests.
+- `Loader.FileTypes.AudioFile.getAudioURL` threw an error when given no URL, such as from `this.load.audio('key')`, so the Scene never left `preload`. It now skips a missing URL, as `Device.Video.getVideoURL` does, so the Loader warns that no audio URL for the key can play on this device, and loads the rest of the queue. Added unit tests.
 
 ### Documentation and TypeScript
 

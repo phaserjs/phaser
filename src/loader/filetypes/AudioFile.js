@@ -195,6 +195,12 @@ AudioFile.getAudioURL = function (game, urls)
     {
         var url = GetFastValue(urls[i], 'url', urls[i]);
 
+        //  Skip a missing URL, such as from `load.audio('key')` with no URL
+        if (typeof url !== 'string')
+        {
+            continue;
+        }
+
         if (url.indexOf('blob:') === 0 || url.indexOf('data:') === 0)
         {
             return {
