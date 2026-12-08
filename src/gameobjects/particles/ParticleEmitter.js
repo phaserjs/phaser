@@ -1917,7 +1917,7 @@ var ParticleEmitter = new Class({
             {
                 //  Where source = Geom like Circle, or a Path or Curve
                 //  emitZone: { type: 'random', source: X }
-                //  emitZone: { type: 'edge', source: X, quantity: 32, [stepRate=0], [yoyo=false], [seamless=true], [total=1] }
+                //  emitZone: { type: 'edge', source: X, quantity: 32, [stepRate=0], [yoyo=false], [seamless=true], [total=-1] }
 
                 var source = GetFastValue(zone, 'source', null);
 
