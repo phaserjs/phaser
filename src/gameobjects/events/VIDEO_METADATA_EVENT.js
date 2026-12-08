@@ -17,6 +17,6 @@
  * @since 3.80.0
  *
  * @param {Phaser.GameObjects.Video} video - The Video Game Object which fired the event.
- * @param {DOMException|string} event - The native DOM event the browser raised during playback.
+ * @param {Event} event - The native DOM `loadedmetadata` event.
  */
 module.exports = 'metadata';
