@@ -594,7 +594,7 @@ var TweenManager = new Class({
      * @method Phaser.Tweens.TweenManager#setLagSmooth
      * @since 3.60.0
      *
-     * @param {number} [limit=0] - If the browser exceeds this amount, in milliseconds, it will act as if the 'skip' amount has elapsed instead.
+     * @param {number} [limit] - If the browser exceeds this amount, in milliseconds, it will act as if the 'skip' amount has elapsed instead. If not given, smoothing is disabled. A limit of 0 is not the same: it treats every frame as lag.
      * @param {number} [skip=0] - The amount, in milliseconds, to use as the step delta should the browser lag beyond the 'limit'.
      *
      * @return {this} This Tween Manager instance.
