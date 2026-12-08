@@ -20,7 +20,7 @@
  * @property {number} [timing.timestamp=0] - A `Number` that specifies the current simulation-time in milliseconds starting from `0`. It is incremented on every `Engine.update` by the given `delta` argument.
  * @property {number} [timing.timeScale=1] - A `Number` that specifies the global scaling factor of time for all bodies. A value of `0` freezes the simulation. A value of `0.1` gives a slow-motion effect. A value of `1.2` gives a speed-up effect.
  * @property {boolean} [enabled=true] - Toggles if the world is enabled or not.
- * @property {number} [correction=1] - An optional Number that specifies the time correction factor to apply to the update.
+ * @property {number} [correction=1] - No longer used. Matter applies its own time correction to each body, when the delta changes between updates.
  * @property {function} [getDelta] - No longer used, as `World.update` uses the Matter Runner to step the Engine. To change the timestep, set `runner.fps` instead.
  * @property {boolean} [autoUpdate=true] - Automatically call Engine.update every time the game steps.
  * @property {number} [restingThresh=2] - Sets the Resolver resting threshold property. This is the speed, in pixels per step at 60 fps, below which a collision is treated as a resting contact rather than an impact. Resting contacts are solved more stably, so stacked bodies settle, but they don't bounce, so the higher this is, the sooner bodies with `restitution` stop bouncing. The default changed from 4 to 2 in Phaser 4.3, to match Matter. Set it to 4 to restore the previous behaviour.

@@ -1179,12 +1179,9 @@ var World = new Class({
     /**
      * The internal update method. This is called automatically by the parent Scene.
      *
-     * Moves the simulation forward in time by delta ms. Uses `World.correction` value as an optional number that
-     * specifies the time correction factor to apply to the update. This can help improve the accuracy of the
-     * simulation in cases where delta is changing between updates. The value of correction is defined as `delta / lastDelta`,
-     * i.e. the percentage change of delta over the last step. Therefore the value is always 1 (no correction) when
-     * delta is constant (or when no correction is desired, which is the default).
-     * See the paper on Time Corrected Verlet for more information.
+     * Moves the simulation forward by the time elapsed since the last call, using the Matter Runner.
+     * The Runner updates the Engine in fixed steps of `runner.delta` ms, as many as fit into the elapsed time,
+     * within its `maxUpdates` and `maxFrameTime` limits.
      *
      * Triggers `beforeUpdate` and `afterUpdate` events. Triggers `collisionStart`, `collisionActive` and `collisionEnd` events.
      *
@@ -1296,8 +1293,9 @@ var World = new Class({
     /**
      * Manually advances the physics simulation by one iteration.
      *
-     * You can optionally pass in the `delta` and `correction` values to be used by Engine.update.
-     * If undefined they use the Matter defaults of 60Hz and no correction.
+     * You can optionally pass in the `delta` value to be used by Engine.update.
+     * If undefined it uses the Matter default of 60Hz. Matter applies its own time
+     * correction to each body when the delta changes between updates.
      *
      * Calling `step` directly bypasses any checks of `enabled` or `autoUpdate`.
      *

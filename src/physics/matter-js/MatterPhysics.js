@@ -533,8 +533,9 @@ var MatterPhysics = new Class({
     /**
      * Manually advances the physics simulation by one iteration.
      *
-     * You can optionally pass in the `delta` and `correction` values to be used by Engine.update.
-     * If undefined they use the Matter defaults of 60Hz and no correction.
+     * You can optionally pass in the `delta` value to be used by Engine.update.
+     * If undefined it uses the Matter default of 60Hz. Matter applies its own time
+     * correction to each body when the delta changes between updates.
      *
      * Calling `step` directly bypasses any checks of `enabled` or `autoUpdate`.
      *
@@ -555,7 +556,7 @@ var MatterPhysics = new Class({
      * @since 3.4.0
      *
      * @param {number} [delta=16.666] - The delta value.
-     * @param {number} [correction=1] - Optional delta correction value.
+     * @param {number} [correction=1] - No longer used. Matter applies its own time correction.
      */
     step: function (delta, correction)
     {
