@@ -18,7 +18,7 @@ var Perimeter = require('./Perimeter');
  *
  * @param {Phaser.Geom.Rectangle} rectangle - The Rectangle object to get the points from.
  * @param {number} quantity - The number of evenly spaced points from the rectangle's perimeter to return. If falsey, stepRate param will be used to calculate the number of points.
- * @param {number} stepRate - Step between points. Used to calculate the number of points to return when quantity is falsey. Ignored if quantity is positive.
+ * @param {number} stepRate - The distance in pixels between each point along the perimeter. Used to calculate the number of points to return when quantity is falsey. Ignored if quantity is positive.
  * @param {Phaser.Math.Vector2[]} [out] - An optional array to store the points in.
  *
  * @return {Phaser.Math.Vector2[]} An array of Vector2 points from the perimeter of the rectangle.

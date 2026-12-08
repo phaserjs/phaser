@@ -144,7 +144,7 @@ var Rectangle = new Class({
      * @generic {Phaser.Math.Vector2[]} O - [output,$return]
      *
      * @param {number} quantity - The number of points to return. Set to `false` or 0 to return an arbitrary number of points (`perimeter / stepRate`) evenly spaced around the Rectangle based on the `stepRate`.
-     * @param {number} [stepRate] - If `quantity` is 0, determines the normalized distance between each returned point.
+     * @param {number} [stepRate] - If `quantity` is 0, the distance in pixels between each returned point along the perimeter.
      * @param {Phaser.Math.Vector2[]} [output] - An array to which to append the points.
      *
      * @return {Phaser.Math.Vector2[]} The modified `output` array, or a new array if none was provided.
