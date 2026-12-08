@@ -99,7 +99,13 @@ var HSVWithHSV = function (h1, s1, v1, h2, s2, v2, length, index, sign)
     var h = Linear(h1, h2, t);
     var s = Linear(s1, s2, t);
     var v = Linear(v1, v2, t);
-    return HSVToRGB(h, s, v);
+
+    var result = HSVToRGB(h, s, v);
+
+    //  An alpha, as the other interpolation functions return
+    result.a = 255;
+
+    return result;
 };
 
 /**

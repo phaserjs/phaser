@@ -89,6 +89,14 @@ describe('Phaser.Display.Color.Interpolate.RGBWithRGB', function ()
 
     describe('HSVWithHSV', function ()
     {
+        it('should return an alpha of 255, as RGBWithRGB does', function ()
+        {
+            var result = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, 100, 50);
+
+            expect(result.a).toBe(255);
+            expect(Interpolate.RGBWithRGB(0, 0, 0, 255, 255, 255, 100, 50).a).toBe(255);
+        });
+
         it('should return start color at index 0', function ()
         {
             var result = Interpolate.HSVWithHSV(0, 1, 1, 0.5, 1, 1, 100, 0);
