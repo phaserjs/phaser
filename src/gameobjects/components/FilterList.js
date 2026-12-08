@@ -708,7 +708,7 @@ var FilterList = new Class({
      *
      * @param {Phaser.Types.Filters.QuantizeConfig} [config] - The configuration object for the Quantize effect.
      *
-     * @return {this} The new Quantize filter controller.
+     * @return {Phaser.Filters.Quantize} The new Quantize filter controller.
      */
     addQuantize: function (config)
     {
