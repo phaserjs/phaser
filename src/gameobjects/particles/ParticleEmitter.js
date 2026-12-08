@@ -438,7 +438,7 @@ var ParticleEmitter = new Class({
          * @type {number}
          * @default 0
          * @since 3.0.0
-         * @see Phaser.GameObjects.Particles.ParticleEmitter#setGravity
+         * @see Phaser.GameObjects.Particles.ParticleEmitter#setParticleGravity
          */
         this.gravityX = 0;
 
@@ -449,7 +449,7 @@ var ParticleEmitter = new Class({
          * @type {number}
          * @default 0
          * @since 3.0.0
-         * @see Phaser.GameObjects.Particles.ParticleEmitter#setGravity
+         * @see Phaser.GameObjects.Particles.ParticleEmitter#setParticleGravity
          */
         this.gravityY = 0;
 
@@ -665,7 +665,7 @@ var ParticleEmitter = new Class({
          * @name Phaser.GameObjects.Particles.ParticleEmitter#deathZones
          * @type {Phaser.GameObjects.Particles.Zones.DeathZone[]}
          * @since 3.60.0
-         * @see Phaser.GameObjects.Particles.ParticleEmitter#setDeathZone
+         * @see Phaser.GameObjects.Particles.ParticleEmitter#addDeathZone
          */
         this.deathZones = [];
 
@@ -726,7 +726,6 @@ var ParticleEmitter = new Class({
          * @type {?Phaser.Geom.Rectangle}
          * @default null
          * @since 3.60.0
-         * @see Phaser.GameObjects.Particles.ParticleEmitter#setViewBounds
          */
         this.viewBounds = null;
 
