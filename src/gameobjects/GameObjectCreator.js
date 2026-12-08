@@ -15,8 +15,14 @@ var SceneEvents = require('../scene/events');
  * types of Game Objects and return them using a configuration object, rather than
  * having to specify individual parameters as required by the GameObjectFactory.
  *
- * Game Objects made via this class are automatically added to the Scene and Update List
- * unless you explicitly set the `add` property in the configuration object to `false`.
+ * Game Objects made via this class are added to the Scene's Display List unless you set the
+ * `add` property in the configuration object, or the `addToScene` argument, to `false`.
+ * The `graphics`, `captureFrame` and `spriteGPULayer` Creators are the exception: they only
+ * add the Game Object if `add` is `true`.
+ *
+ * Game Objects with a `preUpdate` method, such as a Sprite, made by the other Creators are
+ * also added to the Scene's Update List. This happens even if `add` is `false`, so they
+ * still update each frame.
  *
  * @class GameObjectCreator
  * @memberof Phaser.GameObjects
