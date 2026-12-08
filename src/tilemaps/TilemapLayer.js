@@ -301,7 +301,7 @@ var TilemapLayer = new Class({
      * @method Phaser.Tilemaps.TilemapLayer#cull
      * @since 3.50.0
      *
-     * @param {Phaser.Cameras.Scene2D.Camera} [camera] - The Camera to run the cull check against.
+     * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to run the cull check against. It is required, and leaving it out throws an error.
      *
      * @return {Phaser.Tilemaps.Tile[]} An array of Tile objects to render.
      */

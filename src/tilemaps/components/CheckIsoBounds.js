@@ -24,7 +24,7 @@ var point = new Vector2();
  * @param {number} tileX - The x coordinate, in tiles, not pixels.
  * @param {number} tileY - The y coordinate, in tiles, not pixels.
  * @param {Phaser.Tilemaps.LayerData} layer - The Tilemap Layer to check against.
- * @param {Phaser.Cameras.Scene2D.Camera} [camera] - The Camera to run the cull check against.
+ * @param {Phaser.Cameras.Scene2D.Camera} camera - The Camera to run the cull check against. It is required, and leaving it out throws an error.
  *
  * @return {boolean} Returns `true` if the coordinates are within the iso bounds.
  */
