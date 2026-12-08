@@ -18,7 +18,7 @@ var Stamp = require('./Stamp');
  * @method Phaser.GameObjects.GameObjectCreator#stamp
  * @since 4.0.0
  *
- * @param {Phaser.Types.GameObjects.Sprite.SpriteConfig} config - The configuration object this Game Object will use to create itself.
+ * @param {Phaser.Types.GameObjects.Sprite.SpriteConfig} config - The configuration object this Game Object will use to create itself. The `anims` key is not used.
  * @param {boolean} [addToScene] - Add this Game Object to the Scene after creating it? If set this argument overrides the `add` property in the config object.
  *
  * @return {Phaser.GameObjects.Stamp} The Game Object that was created.

@@ -1,5 +1,6 @@
 /**
  * @typedef {object} Phaser.Types.GameObjects.RenderTexture.RenderTextureConfig
+ * @extends Phaser.Types.GameObjects.GameObjectConfig
  * @since 3.2.0
  *
  * @property {number} [x=0] - The x coordinate of the RenderTextures position.

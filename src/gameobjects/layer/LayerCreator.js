@@ -24,7 +24,7 @@ var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
  * @method Phaser.GameObjects.GameObjectCreator#layer
  * @since 3.50.0
  *
- * @param {Phaser.Types.GameObjects.Sprite.SpriteConfig} config - The configuration object this Game Object will use to create itself. The `children` key can be set to an array of Game Objects to add to the Layer. A Layer has no origin, scale or scroll factor, so don't use the `origin`, `scale` or `scrollFactor` keys. `origin` throws an error, as do `scale` and `scrollFactor` given as numbers.
+ * @param {(Phaser.Types.GameObjects.Layer.LayerConfig|Phaser.Types.GameObjects.Sprite.SpriteConfig)} config - The configuration object this Game Object will use to create itself. The `children` key can be set to an array of Game Objects to add to the Layer. The `key`, `frame` and `anims` keys of a Sprite config are not used. A Layer has no origin, scale or scroll factor, so don't use the `origin`, `scale` or `scrollFactor` keys. `origin` throws an error, as do `scale` and `scrollFactor` given as numbers.
  * @param {boolean} [addToScene] - Add this Game Object to the Scene after creating it? If set this argument overrides the `add` property in the config object.
  *
  * @return {Phaser.GameObjects.Layer} The Game Object that was created.
