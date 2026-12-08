@@ -402,3 +402,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `BaseShader` docs said the Shader Cache is `this.cache.shaders`. It is `this.cache.shader`.
 - The `ParticleEmitterEdgeZoneConfig` docs said `total` defaults to 1. It defaults to -1, which means the zone never passes over to the next emission zone.
 - The `ParticleEmitter.addEmitZone` docs, and the `RandomZoneSource` type, listed a Polygon as a source for a random zone. A Polygon has no `getRandomPoint` method, so a random zone given one isn't added.
+- The custom callback example in the `ParticleEmitter` class docs used the `t` and `value` arguments, which a callback given as a config value isn't sent, so it set the property to `NaN`. It now returns a value of its own. The section of the class docs on the changes in 3.60 is now a short note, with an example of creating an emitter.

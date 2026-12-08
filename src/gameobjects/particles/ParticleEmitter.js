@@ -133,14 +133,15 @@ var configOpMap = [
  * ## A custom callback:
  *
  * ```js
- * x: (particle, key, t, value) => {
- *   return value + 50;
+ * x: (particle, key) => {
+ *   return Phaser.Math.Between(100, 700);
  * }
  * ```
  *
  * The x value is the result of calling this function. This is only used when the
  * particle is emitted, so it provides its initial starting value. It is not used
- * when the particle is updated (see the onUpdate callback for that)
+ * when the particle is updated (see the onUpdate callback for that). It is sent the
+ * `particle` and `key` only, so it must return a value of its own.
  *
  * ## A start / end object:
  *
@@ -185,12 +186,12 @@ var configOpMap = [
  * x: { values: [ 50, 500, 200, 800 ], interpolation: 'catmull' }
  * ```
  *
- * The particle scale will interpolate from 50 when emitted to 800 via the other
+ * The particle x value will interpolate from 50 when emitted to 800 via the other
  * points over the course of its lifetime. You can also specify an ease function
  * used to control the rate of change through the values (the default is Linear):
  *
  * ```js
- * x: { values: [ 50, 500, 200, 800 ], interpolation: 'catmull', ease: 'bounce.out }
+ * x: { values: [ 50, 500, 200, 800 ], interpolation: 'catmull', ease: 'bounce.out' }
  * ```
  *
  * ## A stepped emitter object:
@@ -287,22 +288,11 @@ var configOpMap = [
  * By using the above configuration options you have an unlimited amount of
  * control over how your particles behave.
  *
- * ## v3.60 Differences
+ * ## Creating an Emitter
  *
- * Prior to v3.60 Phaser used a `ParticleEmitterManager`. This was removed in v3.60
- * and now calling `this.add.particles` returns a `ParticleEmitter` instance instead.
- *
- * In order to streamline memory and the display list we have removed the
- * `ParticleEmitterManager` entirely. When you call `this.add.particles` you're now
- * creating a `ParticleEmitter` instance, which is being added directly to the
- * display list and can be manipulated just like any other Game Object, i.e.
- * scaled, rotated, positioned, added to a Container, etc. It now extends the
- * `GameObject` base class, meaning it's also an event emitter, which allowed us
- * to create some handy new events for particles.
- *
- * So, to create an emitter, you now give it an xy coordinate, a texture and an
- * emitter configuration object (you can also set this later, but most commonly
- * you'd do it on creation). I.e.:
+ * To create an emitter, call `this.add.particles` with an x/y coordinate, a texture
+ * and an emitter configuration object (you can also set this later, with `setConfig`,
+ * but most commonly you'd do it on creation):
  *
  * ```js
  * const emitter = this.add.particles(100, 300, 'flares', {
@@ -312,9 +302,12 @@ var configOpMap = [
  * });
  * ```
  *
- * This will create a 'red flare' emitter at 100 x 300.
+ * This will create a 'red flare' emitter at 100 x 300. The emitter is added directly
+ * to the display list and can be manipulated just like any other Game Object, i.e.
+ * scaled, rotated, positioned, added to a Container, etc.
  *
- * Please update your code to ensure it adheres to the new function signatures.
+ * Phaser 3 versions before 3.60 had a `ParticleEmitterManager`, which `this.add.particles`
+ * returned. It was removed in 3.60.
  *
  * @class ParticleEmitter
  * @extends Phaser.GameObjects.GameObject
@@ -1611,7 +1604,7 @@ var ParticleEmitter = new Class({
             this.ops.speedY.onChange(y);
         }
 
-        //  If you specify speedX and Y then it changes the emitter from radial to a point emitter
+        //  Setting the speed this way changes the emitter to radial mode
         this.radial = true;
 
         return this;

@@ -144,4 +144,18 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             expect(emitter.dead.length).toBe(8);
         });
     });
+
+    describe('setParticleSpeed', function ()
+    {
+        it('should change the emitter to radial mode', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { speedX: 100, speedY: 50 });
+
+            expect(emitter.radial).toBe(false);
+
+            emitter.setParticleSpeed(200);
+
+            expect(emitter.radial).toBe(true);
+        });
+    });
 });
