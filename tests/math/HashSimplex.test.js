@@ -35,6 +35,39 @@ describe('Phaser.Math.HashSimplex', function ()
             expect(r1).toBeCloseTo(r2, 10);
         });
 
+        it('should treat a 1D array the same as a 2D array with a y of 0', function ()
+        {
+            var r1 = HashSimplex([ 0.37 ]);
+            var r2 = HashSimplex([ 0.37, 0 ]);
+            expect(r1).toBe(r2);
+        });
+
+        it('should not modify a 1D input array', function ()
+        {
+            var vector = [ 0.37 ];
+            HashSimplex(vector);
+            expect(vector.length).toBe(1);
+            expect(vector[0]).toBe(0.37);
+        });
+
+        it('should not modify a 2D or 3D input array', function ()
+        {
+            var vector2 = [ 0.1, 0.9 ];
+            var vector3 = [ 0.1, 0.9, 0.4 ];
+            HashSimplex(vector2, { noiseWarpAmount: 2 });
+            HashSimplex(vector3, { noiseWarpAmount: 2 });
+            expect(vector2).toEqual([ 0.1, 0.9 ]);
+            expect(vector3).toEqual([ 0.1, 0.9, 0.4 ]);
+        });
+
+        it('should return the same value for repeated 1D calls with the same array', function ()
+        {
+            var vector = [ 0.37 ];
+            var r1 = HashSimplex(vector);
+            var r2 = HashSimplex(vector);
+            expect(r1).toBe(r2);
+        });
+
         it('should work with no config argument', function ()
         {
             var result = HashSimplex([ 1, 2 ]);
@@ -168,6 +201,21 @@ describe('Phaser.Math.HashSimplex', function ()
             var r1 = HashSimplex([ 2, 3 ], cfg);
             var r2 = HashSimplex([ 2, 3 ], cfg);
             expect(r1).toBe(r2);
+        });
+
+        it('should not use the seed of a previous call when no seed is given', function ()
+        {
+            var before = HashSimplex([ 0.1, 0.2 ]);
+            HashSimplex([ 0.1, 0.2 ], { noiseSeed: [ 5, 9 ] });
+            var after = HashSimplex([ 0.1, 0.2 ]);
+            expect(after).toBe(before);
+        });
+
+        it('should give the same result with no seed as with a seed of 0', function ()
+        {
+            var r1 = HashSimplex([ 0.4, 0.7, 0.2 ], { noiseSeed: [ 0, 0, 0 ] });
+            var r2 = HashSimplex([ 0.4, 0.7, 0.2 ]);
+            expect(r2).toBe(r1);
         });
     });
 

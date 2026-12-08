@@ -14,5 +14,5 @@
  * @property {number} [noiseWarpDetailPower=2] - How much to increase warp detail per octave.
  * @property {number} [noiseWarpFlowPower=2] - How much to increase warp flow per octave.
  * @property {number} [noiseWarpContributionPower=2] - How much to shrink the warp contribution per octave.
- * @property {number[]} [noiseSeed=[ 1, 2, 3 ]] - The hash seed. Each seed creates a different pattern. The numbers must be integers.
+ * @property {number[]} [noiseSeed] - The hash seed. Each seed creates a different pattern. The numbers must be integers. If not given, the seed is 0 on every axis. If it has fewer numbers than the input has axes, the missing ones are 1, 2 and 3 for the first, second and third axis.
  */

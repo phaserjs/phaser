@@ -76,15 +76,11 @@ var HashSimplex = function (vector, config)
     if (typeof vector === 'number') { vector = [ vector ]; }
     if (!config) { config = {}; }
 
-    var axes = Math.min(3, vector.length);
-    var value = 0;
+    var length = vector.length;
 
-    // Support 1D input.
-    while (axes < 2)
-    {
-        vector.push(0);
-        axes++;
-    }
+    // Support 1D input, by treating the missing axis as 0.
+    var axes = Math.max(2, Math.min(3, length));
+    var value = 0;
 
     // Match the config names used by the shaders and typedefs.
     var iterations = config.noiseIterations || 1;
@@ -101,18 +97,27 @@ var HashSimplex = function (vector, config)
     var cells = config.noiseCells || [ 32, 32, 32 ];
     var offset = config.noiseOffset || [ 0, 0, 0 ];
     var warpAmount = config.noiseWarpAmount || 0;
+    var i;
+
     if (config.noiseSeed)
     {
         var defaultSeed = [ 1, 2, 3 ];
-        for (var i = 0; i < axes; i++)
+        for (i = 0; i < axes; i++)
         {
             seed[i] = config.noiseSeed[i] === undefined ? defaultSeed[i] : config.noiseSeed[i];
         }
     }
+    else
+    {
+        //  Reset the seed, so one call's seed isn't used by the next.
+        seed[0] = 0;
+        seed[1] = 0;
+        seed[2] = 0;
+    }
 
     for (i = 0; i < axes; i++)
     {
-        coord[i] = vector[i] * cells[i] + offset[i];
+        coord[i] = (i < length ? vector[i] : 0) * cells[i] + offset[i];
     }
 
     // Optional warping pass, mirroring the shader behaviour.
