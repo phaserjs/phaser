@@ -67,7 +67,7 @@ var Crop = {
      * It is also scaled to match the Game Object scale automatically. Therefore a crop rectangle of 100x50 would crop
      * an area of 200x100 when applied to a Game Object that had a scale factor of 2.
      *
-     * You can either pass in numeric values directly, or you can provide a single Rectangle object as the first argument.
+     * You can either pass in all four numeric values directly, or you can provide a single Rectangle object as the first argument.
      *
      * Call this method with no arguments at all to reset the crop, or toggle the property `isCropped` to `false`.
      *
@@ -78,7 +78,7 @@ var Crop = {
      * @since 3.11.0
      *
      * @param {(number|Phaser.Geom.Rectangle)} [x] - The x coordinate to start the crop from. Cannot be negative or exceed the Frame width. Or a Phaser.Geom.Rectangle object, in which case the rest of the arguments are ignored.
-     * @param {number} [y] - The y coordinate to start the crop from. Cannot be negative or exceed the Frame height.
+     * @param {number} [y] - The y coordinate to start the crop from. Cannot be negative or exceed the Frame height. If `x` is a number, `y`, `width` and `height` must be given too.
      * @param {number} [width] - The width of the crop rectangle in pixels. Cannot exceed the Frame width.
      * @param {number} [height] - The height of the crop rectangle in pixels. Cannot exceed the Frame height.
      *
