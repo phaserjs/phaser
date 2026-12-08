@@ -538,7 +538,7 @@ var RenderTexture = new Class({
      * @param {number} [y=0] - The y position to start drawing the frames from (can be negative to offset).
      * @param {number} [width=this.width] - The width of the area to repeat the frame within. Defaults to the width of this Dynamic Texture.
      * @param {number} [height=this.height] - The height of the area to repeat the frame within. Defaults to the height of this Dynamic Texture.
-     * @param {Phaser.Types.GameObjects.TileSprite.TileSpriteConfig} [config] - The configuration object for the TileSprite which repeats the texture, allowing you to set further properties on it.
+     * @param {(Phaser.Types.Textures.RepeatConfig|Phaser.Types.GameObjects.TileSprite.TileSpriteConfig)} [config] - The configuration object for the TileSprite which repeats the texture, allowing you to set further properties on it. Only the keys of a `RepeatConfig` are read.
      *
      * @return {this} This Render Texture instance.
      */
