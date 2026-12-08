@@ -92,6 +92,8 @@ var TweenManager = new Class({
          *
          * This value scales the time delta between two frames, thus influencing the speed of time for all Tweens owned by this Tween Manager.
          *
+         * It is reset to 1 each time the Scene starts, so a restart resets it. The Clock's `timeScale` is not reset.
+         *
          * @name Phaser.Tweens.TweenManager#timeScale
          * @type {number}
          * @default 1
@@ -105,6 +107,8 @@ var TweenManager = new Class({
          * Setting `paused` to `true` (or calling the `pauseAll` method) will
          * stop this Tween Manager from updating any of its tweens, including
          * newly created ones. Set back to `false` to resume playback.
+         *
+         * It is reset to `false` each time the Scene starts, so a restart resets it. The Clock's `paused` is not reset.
          *
          * @name Phaser.Tweens.TweenManager#paused
          * @type {boolean}

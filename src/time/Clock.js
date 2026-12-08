@@ -86,6 +86,8 @@ var Clock = new Class({
          *
          * The time delta is the time elapsed between two consecutive frames and influences the speed of time for this Clock and anything which uses it, such as its Timer Events. Values higher than 1 increase the speed of time, while values smaller than 1 decrease it. A value of 0 freezes time and is effectively equivalent to pausing the Clock.
          *
+         * It is not reset when the Scene is restarted, or stopped and started again. The Tween Manager's `timeScale` is reset to 1 then.
+         *
          * @name Phaser.Time.Clock#timeScale
          * @type {number}
          * @default 1
@@ -97,6 +99,8 @@ var Clock = new Class({
          * Whether the Clock is paused (`true`) or active (`false`).
          *
          * When paused, the Clock will not update any of its Timer Events, thus freezing time.
+         *
+         * It is not reset when the Scene is restarted, or stopped and started again, so a Clock paused before a restart is still paused after it. The Tween Manager's `paused` is reset to `false` then.
          *
          * @name Phaser.Time.Clock#paused
          * @type {boolean}
