@@ -323,6 +323,7 @@ var RenderTexture = new Class({
      *
      * @method Phaser.GameObjects.RenderTexture#render
      * @since 4.0.0
+     * @return {this} This Render Texture instance.
      */
     render: function ()
     {

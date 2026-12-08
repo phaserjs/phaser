@@ -647,6 +647,8 @@ var List = new Class({
      * @param {*} value - The value to set the property to.
      * @param {number} [startIndex] - The first child index to start the search from.
      * @param {number} [endIndex] - The last child index to search up until.
+     *
+     * @return {this} This List object.
      */
     setAll: function (property, value, startIndex, endIndex)
     {

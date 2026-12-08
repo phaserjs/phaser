@@ -229,6 +229,7 @@ var Grid = new Class({
      * @since 4.0.0
      * @param {boolean} strokeOutside - Whether to stroke the outside edges of the Grid object.
      * @param {boolean} [strokeOutsideIncomplete] - Whether to stroke the outside edges of the Grid object when the cell is incomplete.
+     * @return {this} This Game Object instance.
      */
     setStrokeOutside: function (strokeOutside, strokeOutsideIncomplete)
     {

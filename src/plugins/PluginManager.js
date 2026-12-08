@@ -825,6 +825,8 @@ var PluginManager = new Class({
      * @param {string} key - The key of the Game Object that the given callbacks will create, i.e. `image`, `sprite`.
      * @param {function} [factoryCallback] - The callback to invoke when the Game Object Factory is called.
      * @param {function} [creatorCallback] - The callback to invoke when the Game Object Creator is called.
+     *
+     * @return {this} The Plugin Manager.
      */
     registerGameObject: function (key, factoryCallback, creatorCallback)
     {
@@ -851,6 +853,8 @@ var PluginManager = new Class({
      * @param {string} key - The key of the Game Object to be removed from the factories.
      * @param {boolean} [removeFromFactory=true] - Should the Game Object be removed from the Game Object Factory?
      * @param {boolean} [removeFromCreator=true] - Should the Game Object be removed from the Game Object Creator?
+     *
+     * @return {this} The Plugin Manager.
      */
     removeGameObject: function (key, removeFromFactory, removeFromCreator)
     {

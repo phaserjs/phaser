@@ -1698,6 +1698,8 @@ var World = new Class({
      * @param {Phaser.GameObjects.Graphics} graphics - The Graphics object to render to.
      * @param {number} lineColor - The line color.
      * @param {number} lineOpacity - The line opacity, between 0 and 1.
+     *
+     * @return {this} This Matter World instance for method chaining.
      */
     renderBodyBounds: function (bodies, graphics, lineColor, lineOpacity)
     {
@@ -1761,6 +1763,8 @@ var World = new Class({
      * @param {boolean} showAxes - If `true` it will render all body axes. If `false` it will render a single axis indicator.
      * @param {number} lineColor - The line color.
      * @param {number} lineOpacity - The line opacity, between 0 and 1.
+     *
+     * @return {this} This Matter World instance for method chaining.
      */
     renderBodyAxes: function (bodies, graphics, showAxes, lineColor, lineOpacity)
     {
@@ -1838,6 +1842,8 @@ var World = new Class({
      * @param {number} lineColor - The line color.
      * @param {number} lineOpacity - The line opacity, between 0 and 1.
      * @param {number} lineThickness - The line thickness.
+     *
+     * @return {this} This Matter World instance for method chaining.
      */
     renderBodyVelocity: function (bodies, graphics, lineColor, lineOpacity, lineThickness)
     {
@@ -2312,6 +2318,8 @@ var World = new Class({
      *
      * @method Phaser.Physics.Matter.World#resetCollisionIDs
      * @since 3.17.0
+     *
+     * @return {this} This Matter World object.
      */
     resetCollisionIDs: function ()
     {

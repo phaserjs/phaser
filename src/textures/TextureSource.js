@@ -314,6 +314,8 @@ var TextureSource = new Class({
      * @since 3.20.0
      *
      * @param {boolean} [value=true] - Should the WebGL Texture be flipped on the Y axis on texture upload or not?
+     *
+     * @return {this} This TextureSource instance.
      */
     setFlipY: function (value)
     {

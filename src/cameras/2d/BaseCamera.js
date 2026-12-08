@@ -1565,6 +1565,8 @@ var BaseCamera = new Class({
      * @since 3.60.0
      *
      * @param {boolean} value - Is this being used as a Scene Camera, or a Texture camera?
+     *
+     * @return {this} This Camera instance.
      */
     setIsSceneCamera: function (value)
     {

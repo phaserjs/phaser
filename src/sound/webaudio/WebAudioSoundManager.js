@@ -327,6 +327,8 @@ var WebAudioSoundManager = new Class({
      *
      * @param {number} [x] - The x position of the Spatial Audio listener.
      * @param {number} [y] - The y position of the Spatial Audio listener.
+     *
+     * @return {this} The WebAudioSoundManager instance.
      */
     setListenerPosition: function (x, y)
     {

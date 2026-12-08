@@ -412,6 +412,8 @@ var TileSprite = new Class({
      * @since 4.0.0
      *
      * @param {number} [radians=0] - The rotation of the tiling texture, in radians.
+     *
+     * @return {this} This Tile Sprite instance.
      */
     setTileRotation: function (radians)
     {

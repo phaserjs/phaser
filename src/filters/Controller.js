@@ -180,6 +180,7 @@ var Controller = new Class({
      * @param {number} [top=0] - The top padding.
      * @param {number} [right=0] - The right padding.
      * @param {number} [bottom=0] - The bottom padding.
+     * @return {this} This filter instance.
      */
     setPaddingOverride: function (left, top, right, bottom)
     {
