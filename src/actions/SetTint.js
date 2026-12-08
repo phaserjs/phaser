@@ -15,7 +15,7 @@
  *
  * @param {(array|Phaser.GameObjects.GameObject[])} items - An array of Game Objects. The contents of this array are updated by this Action.
  * @param {number} topLeft - The tint to be applied to the top-left corner of each item. If the other parameters are omitted, this tint will be applied to the whole item.
- * @param {number} [topRight] - The tint to be applied to top-right corner of item.
+ * @param {number} [topRight] - The tint to be applied to top-right corner of item. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
  * @param {number} [bottomLeft] - The tint to be applied to the bottom-left corner of item.
  * @param {number} [bottomRight] - The tint to be applied to the bottom-right corner of item.
  *

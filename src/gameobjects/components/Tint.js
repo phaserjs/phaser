@@ -187,7 +187,7 @@ var Tint = {
      * @since 3.0.0
      *
      * @param {number} [topLeft=0xffffff] - The tint being applied to the top-left of the Game Object. If no other values are given this value is applied evenly, tinting the whole Game Object.
-     * @param {number} [topRight] - The tint being applied to the top-right of the Game Object.
+     * @param {number} [topRight] - The tint being applied to the top-right of the Game Object. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
      * @param {number} [bottomLeft] - The tint being applied to the bottom-left of the Game Object.
      * @param {number} [bottomRight] - The tint being applied to the bottom-right of the Game Object.
      *
@@ -222,7 +222,7 @@ var Tint = {
      * @since 4.2.0
      *
      * @param {number} [topLeft=0x000000] - The secondary tint being applied to the top-left of the Game Object. If no other values are given this value is applied evenly, tinting the whole Game Object.
-     * @param {number} [topRight] - The secondary tint being applied to the top-right of the Game Object.
+     * @param {number} [topRight] - The secondary tint being applied to the top-right of the Game Object. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
      * @param {number} [bottomLeft] - The secondary tint being applied to the bottom-left of the Game Object.
      * @param {number} [bottomRight] - The secondary tint being applied to the bottom-right of the Game Object.
      *

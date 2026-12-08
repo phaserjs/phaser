@@ -108,7 +108,7 @@ var Alpha = {
      * @since 3.0.0
      *
      * @param {number} [topLeft=1] - The alpha value used for the top-left of the Game Object. If this is the only value given it's applied across the whole Game Object.
-     * @param {number} [topRight] - The alpha value used for the top-right of the Game Object. WebGL only.
+     * @param {number} [topRight] - The alpha value used for the top-right of the Game Object. WebGL only. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
      * @param {number} [bottomLeft] - The alpha value used for the bottom-left of the Game Object. WebGL only.
      * @param {number} [bottomRight] - The alpha value used for the bottom-right of the Game Object. WebGL only.
      *

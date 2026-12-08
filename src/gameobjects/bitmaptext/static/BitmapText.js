@@ -559,7 +559,7 @@ var BitmapText = new Class({
      * @param {number} [length=1] - The number of characters to tint. Remember that spaces count as a character too. Pass -1 to tint all characters from `start` onwards.
      * @param {number} [tintMode=Phaser.TintModes.MULTIPLY] - The tint mode to use.
      * @param {number} [topLeft] - The tint being applied to the top-left of the character. If no other values are given this value is applied evenly, tinting the whole character. If not given, the tint is removed.
-     * @param {number} [topRight] - The tint being applied to the top-right of the character.
+     * @param {number} [topRight] - The tint being applied to the top-right of the character. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
      * @param {number} [bottomLeft] - The tint being applied to the bottom-left of the character.
      * @param {number} [bottomRight] - The tint being applied to the bottom-right of the character.
      *
@@ -675,7 +675,7 @@ var BitmapText = new Class({
      * @param {number} [count=1] - The number of matching words to tint. Pass -1 to tint all matching words.
      * @param {number} [tintMode=Phaser.TintModes.MULTIPLY] - The tint mode to use.
      * @param {number} [topLeft] - The tint being applied to the top-left of the word. If no other values are given this value is applied evenly, tinting the whole word. If not given, the tint is removed.
-     * @param {number} [topRight] - The tint being applied to the top-right of the word.
+     * @param {number} [topRight] - The tint being applied to the top-right of the word. If given, `bottomLeft` and `bottomRight` must be given too: give one value or all four.
      * @param {number} [bottomLeft] - The tint being applied to the bottom-left of the word.
      * @param {number} [bottomRight] - The tint being applied to the bottom-right of the word.
      *
