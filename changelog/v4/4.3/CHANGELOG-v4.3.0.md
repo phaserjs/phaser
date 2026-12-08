@@ -461,3 +461,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `TimelineEventConfig` type had no `if`, though a Timeline reads it and skips the actions of an Event when its `if` function doesn't return `true`. So `if` worked but didn't compile. It now has `if`, and the `TimelineEvent` type has the `stop` property each Event is given.
 - The `type` docs of the `MatterSetBodyConfig` type didn't list `fromPhysicsTracer`, which `setBody` handles. They now do.
 - The `MatterBodyConfig` type had no `attractors`, though a Matter body reads it, and applies each attractor to every other body on every engine update. So `attractors` worked but didn't compile. It now has `attractors`.
+- The `AsepriteFileConfig` type had no `normalMap`, though `this.load.aseprite` reads it and loads the normal map with the texture, as the Atlas JSON file does. So `normalMap` worked but didn't compile. It now has `normalMap`.
