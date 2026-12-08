@@ -1550,15 +1550,18 @@ var SpriteGPULayer = new Class({
         var duration = f32[index++];
         var delay = f32[index];
 
-        if (amplitude === 0 || duration === 0 || ease === 0)
-        {
-            return base;
-        }
-
         var loop = delay > 0;
         if (!loop)
         {
             delay = -delay;
+        }
+
+        // The integer part of the delay is the ease.
+        var ease = Math.floor(delay);
+
+        if (amplitude === 0 || duration === 0 || ease === 0)
+        {
+            return base;
         }
 
         var yoyo = duration < 0;
@@ -1567,8 +1570,6 @@ var SpriteGPULayer = new Class({
             duration = -duration;
         }
 
-        // Negate ease after duration, so duration has the correct sign.
-        var ease = Math.floor(delay);
         delay -= ease;
         delay = (delay * duration * 2) % duration;
 
@@ -1587,6 +1588,7 @@ var SpriteGPULayer = new Class({
                 duration: duration,
                 delay: delay,
                 yoyo: yoyo,
+                loop: loop,
                 velocity: velocity,
                 gravityFactor: gravityFactor
             };
@@ -1598,7 +1600,8 @@ var SpriteGPULayer = new Class({
             amplitude: amplitude,
             duration: duration,
             delay: delay,
-            yoyo: yoyo
+            yoyo: yoyo,
+            loop: loop
         };
     },
 

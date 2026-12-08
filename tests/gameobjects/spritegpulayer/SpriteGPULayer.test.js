@@ -148,4 +148,63 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
             expect(u16[6 * 6]).toBe(16);
         });
     });
+
+    describe('getMember', function ()
+    {
+        it('should return the loop setting of an animation', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({
+                x: { base: 10, amplitude: 5, duration: 100, ease: 'Quad.easeOut', loop: false },
+                y: { base: 20, amplitude: 5, duration: 100, ease: 'Quad.easeOut' }
+            });
+
+            var member = layer.getMember(0);
+
+            expect(member.x.loop).toBe(false);
+            expect(member.y.loop).toBe(true);
+        });
+
+        it('should return the loop setting of a Gravity animation', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({
+                y: { base: 20, velocity: 10, duration: 100, ease: 'Gravity', loop: false }
+            });
+
+            expect(layer.getMember(0).y.loop).toBe(false);
+        });
+
+        it('should keep a non-looping animation non-looping, when the member is passed back to editMember', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({
+                x: { base: 10, amplitude: 5, duration: 100, ease: 'Quad.easeOut', loop: false }
+            });
+
+            layer.editMember(0, layer.getMember(0));
+
+            var member = layer.getMember(0);
+
+            expect(member.x.loop).toBe(false);
+            expect(member.x.base).toBe(10);
+            expect(member.x.amplitude).toBe(5);
+            expect(member.x.duration).toBe(100);
+            expect(member.x.ease).toBe(EasingEncoding['Quad.easeOut']);
+        });
+
+        it('should return a number for an animation with the None ease', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({
+                x: { base: 10, amplitude: 5, duration: 100, ease: 'None' }
+            });
+
+            expect(layer.getMember(0).x).toBe(10);
+        });
+    });
 });
