@@ -302,8 +302,8 @@ var CanvasRenderer = new Class({
      * @fires Phaser.Renderer.Events#RESIZE
      * @since 3.0.0
      *
-     * @param {number} [width] - The new width of the renderer.
-     * @param {number} [height] - The new height of the renderer.
+     * @param {number} width - The new width of the renderer. It is required, and leaving it out sets the width to `undefined`.
+     * @param {number} height - The new height of the renderer. It is required, and leaving it out sets the height to `undefined`.
      */
     resize: function (width, height)
     {

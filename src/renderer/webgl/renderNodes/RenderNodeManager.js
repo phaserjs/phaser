@@ -421,7 +421,7 @@ var RenderNodeManager = new Class({
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.RenderNodeManager#setMaxParallelTextureUnits
      * @since 4.0.0
-     * @param {number} [value] - The new value for `maxParallelTextureUnits`. Must be a number; it will be clamped to the range [1, renderer.maxTextures].
+     * @param {number} value - The new value for `maxParallelTextureUnits`. Must be a number; it will be clamped to the range [1, renderer.maxTextures]. It is required, and leaving it out sets `maxParallelTextureUnits` to `NaN`.
      * @fires Phaser.Renderer.Events#SET_PARALLEL_TEXTURE_UNITS
      */
     setMaxParallelTextureUnits: function (value)
