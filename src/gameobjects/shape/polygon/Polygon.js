@@ -47,7 +47,7 @@ var Smooth = require('../../../geom/polygon/Smooth');
  * @param {Phaser.Scene} scene - The Scene to which this Game Object belongs. A Game Object can only belong to one Scene at a time.
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
  * @param {number} [y=0] - The vertical position of this Game Object in the world.
- * @param {any} [points] - The points that make up the polygon.
+ * @param {any} points - The points that make up the polygon. They are required, and there must be at least one, or the Polygon throws an error.
  * @param {number} [fillColor] - The color the polygon will be filled with, i.e. 0xff0000 for red.
  * @param {number} [fillAlpha] - The alpha the polygon will be filled with. You can also set the alpha of the overall Shape using its `alpha` property.
  */
@@ -125,7 +125,7 @@ var Polygon = new Class({
      * @method Phaser.GameObjects.Polygon#setTo
      * @since 3.60.0
      *
-     * @param {(string|number[]|Phaser.Types.Math.Vector2Like[])} [points] - Points defining the perimeter of this polygon. Please check function description above for the different supported formats.
+     * @param {(string|number[]|Phaser.Types.Math.Vector2Like[])} points - Points defining the perimeter of this polygon. Please check function description above for the different supported formats. They are required, and there must be at least one, or this method throws an error.
      *
      * @return {this} This Game Object instance.
      */

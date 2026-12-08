@@ -36,7 +36,7 @@ var Polygon = require('./Polygon');
  *
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
  * @param {number} [y=0] - The vertical position of this Game Object in the world.
- * @param {any} [points] - The points that make up the polygon.
+ * @param {any} points - The points that make up the polygon. They are required, and there must be at least one, or the Polygon throws an error.
  * @param {number} [fillColor] - The color the polygon will be filled with, i.e. 0xff0000 for red.
  * @param {number} [fillAlpha] - The alpha the polygon will be filled with. You can also set the alpha of the overall Shape using its `alpha` property.
  *
