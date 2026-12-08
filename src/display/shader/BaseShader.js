@@ -18,8 +18,8 @@ var Class = require('../../utils/Class');
  * These keys can be used by `Phaser.GameObjects.Shader` and
  * `Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader`.
  *
- * BaseShaders are stored in the Shader Cache, available in a Scene via `this.cache.shaders` and are referenced
- * by a unique key-based string. Retrieve them via `this.cache.shaders.get(key)`.
+ * BaseShaders are stored in the Shader Cache, available in a Scene via `this.cache.shader` and are referenced
+ * by a unique key-based string. Retrieve them via `this.cache.shader.get(key)`.
  *
  * BaseShaders are created automatically by the GLSL File Loader when loading an external shader resource.
  * They can also be created at runtime, allowing you to use dynamically generated shader source code.
