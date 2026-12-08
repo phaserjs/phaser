@@ -17,6 +17,9 @@ var SpriteGPULayerRender = require('./SpriteGPULayerRender.js');
 
 var getTint = Utils.getTintAppendFloatAlpha;
 
+//  Holds a number at the precision of the member buffer, to compare it with one read from it
+var tempF32 = new Float32Array(1);
+
 /**
  * @classdesc
  * A SpriteGPULayer GameObject. This is a WebGL only GameObject.
@@ -1052,6 +1055,10 @@ var SpriteGPULayer = new Class({
      * create the buffer, but some values may be different.
      *
      * - Properties that support animation, but have no amplitude or duration or have easing 'None' (0), will be presented as numbers.
+     * - `frame` and `animation` will be presented as names when the name alone
+     *   recreates them, and otherwise as a `MemberFrameAnimation`, with the name
+     *   in `base`. A frame animation is always an object. An animation is a name,
+     *   unless it was given timing of its own, such as its own `duration`.
      * - Animation easing values will be presented as numbers (the values
      *   in `this.EASE`).
      * - Animation delay values will be normalized to the duration,
@@ -1100,13 +1107,11 @@ var SpriteGPULayer = new Class({
         offset += 4;
 
         // Determine frame or animation values.
-        var frame = this._getAnimatedValue(offset);
+        var frameValue = this._getAnimatedValue(offset);
         offset += 4;
 
-        if (typeof frame !== 'number')
-        {
-            frame = frame.base;
-        }
+        var animated = typeof frameValue !== 'number';
+        var frame = animated ? frameValue.base : frameValue;
 
         // Get name from frame index.
         var frameName = this.frameDataIndicesInv[frame];
@@ -1117,7 +1122,31 @@ var SpriteGPULayer = new Class({
             if (animData)
             {
                 member.animation = animData.name;
+
+                if (animated)
+                {
+                    tempF32[0] = animData.duration;
+
+                    // An animation with timing of its own needs it all to be recreated.
+                    if (
+                        frameValue.amplitude !== animData.frameCount ||
+                        frameValue.duration !== tempF32[0] ||
+                        frameValue.delay !== 0 ||
+                        frameValue.ease !== EasingEncoding.Linear ||
+                        frameValue.yoyo
+                    )
+                    {
+                        frameValue.base = animData.name;
+                        member.animation = frameValue;
+                    }
+                }
             }
+        }
+        else if (animated)
+        {
+            // A frame animation, starting from the named frame.
+            frameValue.base = frameName;
+            member.frame = frameValue;
         }
         else
         {

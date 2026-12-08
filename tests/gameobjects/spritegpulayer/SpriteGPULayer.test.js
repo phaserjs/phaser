@@ -206,5 +206,105 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
 
             expect(layer.getMember(0).x).toBe(10);
         });
+
+        it('should return a static frame as its name', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({ frame: 1 });
+
+            expect(layer.getMember(0).frame).toBe('1');
+        });
+
+        it('should return a frame animation as an object, with the name of its first frame in base', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({ frame: { base: 1, amplitude: 2, duration: 300, ease: 'Linear', yoyo: false } });
+
+            var frame = layer.getMember(0).frame;
+
+            expect(frame.base).toBe('1');
+            expect(frame.amplitude).toBe(2);
+            expect(frame.duration).toBe(300);
+            expect(frame.ease).toBe(EasingEncoding.Linear);
+            expect(frame.yoyo).toBe(false);
+            expect(frame.loop).toBe(true);
+        });
+
+        it('should keep a frame animation, when the member is passed back to editMember', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.addMember({ frame: { base: 1, amplitude: 2, duration: 300, ease: 'Quad.easeIn' } });
+
+            layer.editMember(0, layer.getMember(0));
+
+            var frame = layer.getMember(0).frame;
+
+            expect(getFrameIndex(layer, 0)).toBe(layer.frameDataIndices[1]);
+            expect(frame.base).toBe('1');
+            expect(frame.amplitude).toBe(2);
+            expect(frame.duration).toBe(300);
+            expect(frame.ease).toBe(EasingEncoding['Quad.easeIn']);
+            expect(frame.yoyo).toBe(true);
+        });
+
+        it('should return an animation given by name as its name', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'spin', duration: 400, frames: [ 0, 1, 2 ] } ]);
+            layer.addMember({ animation: 'spin' });
+
+            var member = layer.getMember(0);
+
+            expect(member.animation).toBe('spin');
+            expect(member.frame).toBeUndefined();
+        });
+
+        it('should return an animation as its name when it has a duration which a 32-bit float cannot hold exactly', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'spin', duration: 1000 / 3, frames: [ 0, 1, 2 ] } ]);
+            layer.addMember({ animation: 'spin' });
+
+            expect(layer.getMember(0).animation).toBe('spin');
+        });
+
+        it('should return an animation with timing of its own as an object, with its name in base', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'spin', duration: 400, frames: [ 0, 1, 2 ] } ]);
+            layer.addMember({ animation: { base: 'spin', duration: 800, yoyo: true } });
+
+            var animation = layer.getMember(0).animation;
+
+            expect(animation.base).toBe('spin');
+            expect(animation.amplitude).toBe(3);
+            expect(animation.duration).toBe(800);
+            expect(animation.ease).toBe(EasingEncoding.Linear);
+            expect(animation.yoyo).toBe(true);
+        });
+
+        it('should keep the timing of an animation, when the member is passed back to editMember', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'spin', duration: 400, frames: [ 0, 1, 2 ] } ]);
+            layer.addMember({ animation: { base: 'spin', amplitude: 2, duration: 800, ease: 'Quad.easeOut' } });
+
+            layer.editMember(0, layer.getMember(0));
+
+            var animation = layer.getMember(0).animation;
+
+            expect(animation.base).toBe('spin');
+            expect(animation.amplitude).toBe(2);
+            expect(animation.duration).toBe(800);
+            expect(animation.ease).toBe(EasingEncoding['Quad.easeOut']);
+            expect(animation.yoyo).toBe(false);
+        });
     });
 });

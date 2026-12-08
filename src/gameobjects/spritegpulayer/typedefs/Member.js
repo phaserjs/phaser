@@ -13,8 +13,8 @@
  * @property {number} creationTime - The time the member was created. This is measured from the initialization of `layer.timeElapsed`. Use this to control members added after the layer was created.
  * @property {number} scrollFactorX - The horizontal camera scroll factor of the member.
  * @property {number} scrollFactorY - The vertical camera scroll factor y of the member.
- * @property {string|number|{name: string}} frame - The frame of the member. You can pass a frame name, a frame number (such as the index of a frame in a spritesheet), or a `Phaser.Textures.Frame` object. The frame must exist in the texture the member is using.
- * @property {string|number} [animation] - The animation to use. If not set, the member will use `frame` as a static texture.
+ * @property {string|number|{name: string}|Phaser.Types.GameObjects.SpriteGPULayer.MemberFrameAnimation} frame - The frame of the member. You can pass a frame name, a frame number (such as the index of a frame in a spritesheet), or a `Phaser.Textures.Frame` object. The frame must exist in the texture the member is using. To move through the frames of the texture, pass a frame animation, with the first frame in its `base`.
+ * @property {string|number|Phaser.Types.GameObjects.SpriteGPULayer.MemberFrameAnimation} [animation] - The animation to use, from those set with `setAnimations`, by name, or by the index of its first frame in the frame data. To give it timing of its own, pass an object, with the animation in its `base`. If not set, the member will use `frame` as a static texture.
  * @property {number|Phaser.Types.GameObjects.SpriteGPULayer.MemberAnimation} tintBlend - The tint blend mode of the member. 0 is no tint (equivalent to white), 1 is full tint. Use this to animate tint values, which are otherwise too complex to animate.
  * @property {number} tintBottomLeft - The bottom-left tint color of the member, as a 24-bit RGB value.
  * @property {number} tintTopLeft - The top-left tint color of the member, as a 24-bit RGB value.
