@@ -13,7 +13,7 @@ var GameObjectFactory = require('../GameObjectFactory');
  *
  * Note: This method will only be available if the CustomContext Game Object and WebGL support have been built into Phaser.
  *
- * @method Phaser.GameObjects.GameObjectFactory#customContext
+ * @method Phaser.GameObjects.GameObjectFactory#customcontext
  * @webglOnly
  * @since 4.2.0
  *
