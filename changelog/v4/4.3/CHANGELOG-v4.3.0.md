@@ -347,6 +347,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `ParticleEmitter.setConfig` and `updateConfig` added the emit zones, death zones and bounds of the config they were given to those the Emitter already had, so `updateConfig({ emitZone })` gave the Emitter a second emit zone, rather than a new one. They now replace those made by an earlier config. Zones and bounds added with `addEmitZone`, `addDeathZone` or `addParticleBounds` are kept. Added unit tests.
 - `ParticleEmitter.updateConfig` fast-forwarded the Emitter by the `advance` of its config again on every call. It now only does so if the config given to it has `advance`. Added unit tests.
 - `SpriteGPULayer.getMember` returned the `frame` and `animation` of a member as names only, so passing the result to `editMember` turned a frame animation into a single frame, and lost any timing given to an animation, such as its own `duration`. They are now returned as objects of the new `MemberFrameAnimation` type, with the name in `base`, when the name alone can't recreate them. The `Member` type now lists the frame animations and animation objects which `addMember` already took. Added unit tests.
+- `Device.Video.getVideoURL` threw an error when given no URL, such as from `this.load.video('key')`. It now skips a missing URL, so the Loader warns that there is no supported format. Added unit tests.
 
 ### Documentation and TypeScript
 

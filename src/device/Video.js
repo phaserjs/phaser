@@ -119,6 +119,12 @@ function init ()
         {
             var url = GetFastValue(urls[i], 'url', urls[i]);
 
+            //  Skip a missing URL, such as from `load.video('key')` with no URL
+            if (typeof url !== 'string')
+            {
+                continue;
+            }
+
             if (url.indexOf('blob:') === 0)
             {
                 return {

@@ -69,5 +69,20 @@ describe('Phaser.Device.Video', function ()
 
             expect(Video.getVideoURL('blob:abc')).toEqual({ url: 'blob:abc', type: '' });
         });
+
+        it('should return null, rather than throw, when the URL is undefined', function ()
+        {
+            var Video = loadVideo();
+
+            expect(Video.getVideoURL(undefined)).toBe(null);
+            expect(Video.getVideoURL([])).toBe(null);
+        });
+
+        it('should skip a missing URL and return the next one it can play', function ()
+        {
+            var Video = loadVideo();
+
+            expect(Video.getVideoURL([ undefined, { type: 'mp4' }, 'blob:abc' ])).toEqual({ url: 'blob:abc', type: '' });
+        });
     });
 });
