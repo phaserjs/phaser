@@ -136,7 +136,7 @@ var ObjectHelper = new Class({
      * @param {Phaser.GameObjects.GameObject} sprite - The Game Object to modify.
      * @param {string|Phaser.Textures.Texture} [key] - The texture key to set (or else the `obj.gid`'s tile is used if available).
      * @param {string|number|Phaser.Textures.Frame} [frame] - The frame key to set (or else the `obj.gid`'s tile is used if available).
-     * @param {Phaser.Types.Tilemaps.TiledObject} [obj] - The Tiled object for fallback.
+     * @param {Phaser.Types.Tilemaps.TiledObject} [obj] - The Tiled object for fallback. It is needed when `key` is `null`, as its `gid` is then read.
      */
     setTextureAndFrame: function (sprite, key, frame, obj)
     {
