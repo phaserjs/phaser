@@ -169,7 +169,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#mute
          * @type {boolean}
          * @default false
-         * @fires Phaser.Sound.Events#MUTE
          * @since 3.0.0
          */
         this.mute = false;
@@ -180,7 +179,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#volume
          * @type {number}
          * @default 1
-         * @fires Phaser.Sound.Events#VOLUME
          * @since 3.0.0
          */
         this.volume = 1;
@@ -193,7 +191,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#rate
          * @type {number}
          * @default 1
-         * @fires Phaser.Sound.Events#RATE
          * @since 3.0.0
          */
         this.rate = 1;
@@ -205,7 +202,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#detune
          * @type {number}
          * @default 0
-         * @fires Phaser.Sound.Events#DETUNE
          * @since 3.0.0
          */
         this.detune = 0;
@@ -218,7 +214,6 @@ var NoAudioSound = new Class({
          *
          * @name Phaser.Sound.NoAudioSound#seek
          * @type {number}
-         * @fires Phaser.Sound.Events#SEEK
          * @since 3.0.0
          */
         this.seek = 0;
@@ -229,7 +224,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#loop
          * @type {boolean}
          * @default false
-         * @fires Phaser.Sound.Events#LOOP
          * @since 3.0.0
          */
         this.loop = false;
@@ -242,7 +236,6 @@ var NoAudioSound = new Class({
          * @name Phaser.Sound.NoAudioSound#pan
          * @type {number}
          * @default 0
-         * @fires Phaser.Sound.Events#PAN
          * @since 3.50.0
          */
         this.pan = 0;

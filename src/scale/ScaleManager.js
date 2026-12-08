@@ -1623,7 +1623,6 @@ var ScaleManager = new Class({
      * @method Phaser.Scale.ScaleManager#fullscreenErrorHandler
      * @private
      * @fires Phaser.Scale.Events#FULLSCREEN_FAILED
-     * @fires Phaser.Scale.Events#RESIZE
      * @since 3.17.0
      *
      * @param {any} error - The DOM error event.

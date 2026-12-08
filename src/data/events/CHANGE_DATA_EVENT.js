@@ -14,7 +14,7 @@
  * a change data event from a Game Object you would use: `sprite.on('changedata', listener)`.
  *
  * This event is dispatched for all items that change in the Data Manager.
- * To listen for the change of a specific item, use the `CHANGE_DATA_KEY_EVENT` event.
+ * To listen for the change of a specific item, use the `CHANGE_DATA_KEY` event.
  *
  * @event Phaser.Data.Events#CHANGE_DATA
  * @type {'changedata'}

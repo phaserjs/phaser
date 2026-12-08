@@ -609,7 +609,7 @@ var SceneManager = new Class({
      * @method Phaser.Scenes.SceneManager#create
      * @private
      * @fires Phaser.Scenes.Events#CREATE
-     * @fires Phaser.Scenes.Events#TRANSITION_INIT
+     * @fires Phaser.Scenes.Events#TRANSITION_START
      * @since 3.0.0
      *
      * @param {Phaser.Scene} scene - The Scene to create.

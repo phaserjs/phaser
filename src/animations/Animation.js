@@ -746,8 +746,6 @@ var Animation = new Class({
      *
      * @method Phaser.Animations.Animation#repeatAnimation
      * @fires Phaser.Animations.Events#ANIMATION_REPEAT
-     * @fires Phaser.Animations.Events#SPRITE_ANIMATION_REPEAT
-     * @fires Phaser.Animations.Events#SPRITE_ANIMATION_KEY_REPEAT
      * @since 3.0.0
      *
      * @param {Phaser.Animations.AnimationState} state - The Animation State belonging to the Game Object invoking this call.

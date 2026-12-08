@@ -679,6 +679,7 @@ var InputPlugin = new Class({
      * It emits events for plugins to listen to and also handles polling updates, if enabled.
      *
      * @method Phaser.Input.InputPlugin#updatePoll
+     * @fires Phaser.Input.Events#UPDATE
      * @since 3.18.0
      *
      * @param {number} time - The current time. Either a High Resolution Timer value if it comes from Request Animation Frame, or Date.now if using SetTimeout.
@@ -806,7 +807,6 @@ var InputPlugin = new Class({
      *
      * @method Phaser.Input.InputPlugin#update
      * @private
-     * @fires Phaser.Input.Events#UPDATE
      * @since 3.0.0
      *
      * @param {number} type - The type of event to process.
