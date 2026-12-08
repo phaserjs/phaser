@@ -96,7 +96,7 @@ var Vector4 = require('../../math/Vector4');
  *
  * @param {Phaser.Scene} scene - The Scene to which this Game Object belongs. A Game Object can only belong to one Scene at a time.
  * @param {number} [x=0] - The horizontal position of this DOM Element in the world.
- * @param {number} [y=0] - The vertical position of this DOM Element in the world.
+ * @param {number} [y=x] - The vertical position of this DOM Element in the world.
  * @param {(Element|string)} [element] - An existing DOM element, or a string. If a string starting with a # it will do a `getElementById` look-up on the string (minus the hash). Without a hash, it represents the type of element to create, i.e. 'div'.
  * @param {(string|any)} [style] - If a string, will be set directly as the elements `style` property value. If a plain object, will be iterated and the values transferred. In both cases the values replacing whatever CSS styles may have been previously set.
  * @param {string} [innerText] - If given, will be set directly as the elements `innerText` property value, replacing whatever was there before.

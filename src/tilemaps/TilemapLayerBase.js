@@ -48,7 +48,7 @@ var Vector2 = require('../math/Vector2');
  * @param {Phaser.Tilemaps.Tilemap} tilemap - The Tilemap this layer is a part of.
  * @param {number} layerIndex - The index of the LayerData associated with this layer.
  * @param {number} [x=0] - The world x position where the top left of this layer will be placed.
- * @param {number} [y=0] - The world y position where the top left of this layer will be placed.
+ * @param {number} [y=x] - The world y position where the top left of this layer will be placed.
  */
 var TilemapLayerBase = new Class({
 

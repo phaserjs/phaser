@@ -216,7 +216,7 @@ var Circle = new Class({
      * @since 3.0.0
      *
      * @param {number} [x=0] - The x position of the center of the circle.
-     * @param {number} [y=0] - The y position of the center of the circle.
+     * @param {number} [y=x] - The y position of the center of the circle.
      *
      * @return {this} This Circle object.
      */

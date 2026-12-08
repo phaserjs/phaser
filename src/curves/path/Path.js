@@ -317,7 +317,7 @@ var Path = new Class({
      * @since 3.0.0
      *
      * @param {number} [xRadius=0] - The horizontal radius of ellipse.
-     * @param {number} [yRadius=0] - The vertical radius of ellipse.
+     * @param {number} [yRadius=xRadius] - The vertical radius of ellipse.
      * @param {number} [startAngle=0] - The start angle of the ellipse, in degrees.
      * @param {number} [endAngle=360] - The end angle of the ellipse, in degrees.
      * @param {boolean} [clockwise=false] - Whether the ellipse angles are given as clockwise (`true`) or counter-clockwise (`false`).

@@ -42,7 +42,7 @@ var TintModes = require('../renderer/TintModes');
  * @param {number} layerIndex - The index of the LayerData associated with this layer.
  * @param {(string|string[]|Phaser.Tilemaps.Tileset|Phaser.Tilemaps.Tileset[])} tileset - The tileset, or an array of tilesets, used to render this layer. Can be a string or a Tileset object.
  * @param {number} [x=0] - The world x position where the top left of this layer will be placed.
- * @param {number} [y=0] - The world y position where the top left of this layer will be placed.
+ * @param {number} [y=x] - The world y position where the top left of this layer will be placed.
  */
 var TilemapLayer = new Class({
 

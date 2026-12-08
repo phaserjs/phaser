@@ -895,7 +895,7 @@ var TextStyle = new Class({
      * @since 3.0.0
      *
      * @param {number} [x=0] - The horizontal shadow offset.
-     * @param {number} [y=0] - The vertical shadow offset.
+     * @param {number} [y=x] - The vertical shadow offset.
      *
      * @return {Phaser.GameObjects.Text} The parent Text object.
      */

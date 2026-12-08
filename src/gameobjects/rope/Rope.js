@@ -59,7 +59,7 @@ var Vector2 = require('../../math/Vector2');
  *
  * @param {Phaser.Scene} scene - The Scene to which this Game Object belongs. A Game Object can only belong to one Scene at a time.
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
- * @param {number} [y=0] - The vertical position of this Game Object in the world.
+ * @param {number} [y=x] - The vertical position of this Game Object in the world.
  * @param {string} [texture] - The key of the Texture this Game Object will use to render with, as stored in the Texture Manager. If not given, `__DEFAULT` is used.
  * @param {(string|number|null)} [frame] - An optional frame from the Texture this Game Object is rendering with.
  * @param {(number|Phaser.Types.Math.Vector2Like[])} [points=2] - An array containing the vertices data for this Rope, or a number that indicates how many segments to split the texture frame into. If none is provided a simple quad is created. See `setPoints` to set this post-creation.

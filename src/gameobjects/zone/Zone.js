@@ -43,7 +43,7 @@ var RectangleContains = require('../../geom/rectangle/Contains');
  * @param {number} x - The horizontal position of this Game Object in the world.
  * @param {number} y - The vertical position of this Game Object in the world.
  * @param {number} [width=1] - The width of the Game Object.
- * @param {number} [height=1] - The height of the Game Object.
+ * @param {number} [height=width] - The height of the Game Object.
  */
 var Zone = new Class({
 

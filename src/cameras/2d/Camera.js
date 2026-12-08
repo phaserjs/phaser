@@ -821,7 +821,7 @@ var Camera = new Class({
      * @since 3.9.0
      *
      * @param {number} [x=1] - The horizontal linear interpolation value for the follow target. A value between 0 and 1.
-     * @param {number} [y=1] - The vertical linear interpolation value for the follow target. A value between 0 and 1.
+     * @param {number} [y=x] - The vertical linear interpolation value for the follow target. A value between 0 and 1.
      *
      * @return {this} This Camera instance.
      */
@@ -879,9 +879,9 @@ var Camera = new Class({
      * @param {(Phaser.GameObjects.GameObject|object)} target - The target for the Camera to follow.
      * @param {boolean} [roundPixels=false] - Round the camera position to whole integers to avoid sub-pixel rendering?
      * @param {number} [lerpX=1] - A value between 0 and 1. This value specifies the amount of linear interpolation to use when horizontally tracking the target. The closer the value to 1, the faster the camera will track.
-     * @param {number} [lerpY=1] - A value between 0 and 1. This value specifies the amount of linear interpolation to use when vertically tracking the target. The closer the value to 1, the faster the camera will track.
+     * @param {number} [lerpY=lerpX] - A value between 0 and 1. This value specifies the amount of linear interpolation to use when vertically tracking the target. The closer the value to 1, the faster the camera will track.
      * @param {number} [offsetX=0] - The horizontal offset from the camera follow target.x position.
-     * @param {number} [offsetY=0] - The vertical offset from the camera follow target.y position.
+     * @param {number} [offsetY=offsetX] - The vertical offset from the camera follow target.y position.
      *
      * @return {this} This Camera instance.
      */

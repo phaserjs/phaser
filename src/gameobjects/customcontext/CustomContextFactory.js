@@ -18,7 +18,7 @@ var GameObjectFactory = require('../GameObjectFactory');
  * @since 4.2.0
  *
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
- * @param {number} [y=0] - The vertical position of this Game Object in the world.
+ * @param {number} [y=x] - The vertical position of this Game Object in the world.
  * @param {Phaser.GameObjects.GameObject[]} [children] - An optional array of Game Objects to add to the Custom Context.
  * @param {Phaser.Types.GameObjects.CustomContext.CustomContextCallback} [customContextCallback] - A function to be called before the custom DrawingContext is activated. If undefined, no callback will be called.
  *

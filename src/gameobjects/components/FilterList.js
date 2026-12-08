@@ -796,7 +796,7 @@ var FilterList = new Class({
      * @since 4.0.0
      *
      * @param {number|number[]} [edge1=0.5] - The first edge of the threshold. This may be an array of the RGBA channels, or a single number for all 4 channels.
-     * @param {number|number[]} [edge2=0.5] - The second edge of the threshold. This may be an array of the RGBA channels, or a single number for all 4 channels.
+     * @param {number|number[]} [edge2=edge1] - The second edge of the threshold. This may be an array of the RGBA channels, or a single number for all 4 channels.
      * @param {boolean|boolean[]} [invert=false] - Whether each channel is inverted. This may be an array of the RGBA channels, or a single boolean for all 4 channels.
      *
      * @return {Phaser.Filters.Threshold} The new Threshold filter controller.

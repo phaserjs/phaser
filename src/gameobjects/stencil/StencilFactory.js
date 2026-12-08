@@ -27,7 +27,7 @@ var GameObjectFactory = require('../GameObjectFactory');
  * @since 4.2.0
  *
  * @param {number} [x=0] - The horizontal position of this Game Object in the world.
- * @param {number} [y=0] - The vertical position of this Game Object in the world.
+ * @param {number} [y=x] - The vertical position of this Game Object in the world.
  * @param {Phaser.GameObjects.GameObject|Phaser.GameObjects.GameObject[]} [children] - An optional Game Object, or array of Game Objects, to add to this Stencil.
  * @param {Phaser.Types.GameObjects.Stencil.StencilOptions} [options] - The options for the Stencil.
  *

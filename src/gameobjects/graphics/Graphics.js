@@ -626,9 +626,9 @@ var Graphics = new Class({
      * @param {number} bottomLeft - The bottom left fill color.
      * @param {number} bottomRight - The bottom right fill color. Not used when filling triangles.
      * @param {number} [alphaTopLeft=1] - The top left alpha value. If you give only this value, it's used for all corners.
-     * @param {number} [alphaTopRight=1] - The top right alpha value.
-     * @param {number} [alphaBottomLeft=1] - The bottom left alpha value.
-     * @param {number} [alphaBottomRight=1] - The bottom right alpha value.
+     * @param {number} [alphaTopRight=alphaTopLeft] - The top right alpha value.
+     * @param {number} [alphaBottomLeft=alphaTopLeft] - The bottom left alpha value.
+     * @param {number} [alphaBottomRight=alphaTopLeft] - The bottom right alpha value.
      *
      * @return {this} This Game Object.
      */
