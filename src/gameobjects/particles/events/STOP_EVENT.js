@@ -24,6 +24,6 @@
  * @type {'stop'}
  * @since 3.60.0
  *
- * @param {Phaser.GameObjects.Particles.ParticleEmitter} emitter - A reference to the Particle Emitter that just completed.
+ * @param {Phaser.GameObjects.Particles.ParticleEmitter} emitter - A reference to the Particle Emitter that was stopped.
  */
 module.exports = 'stop';
