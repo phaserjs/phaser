@@ -586,7 +586,7 @@ var WebGLRenderer = new Class({
          * The 6 options for WebGL1 are, in order from least to most computationally expensive:
          *
          * NEAREST (for pixel art)
-         * LINEAR (the default)
+         * LINEAR
          * NEAREST_MIPMAP_NEAREST
          * LINEAR_MIPMAP_NEAREST
          * NEAREST_MIPMAP_LINEAR

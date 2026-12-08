@@ -15,12 +15,12 @@
  * @property {(Phaser.Types.Scenes.SceneType|Phaser.Types.Scenes.SceneType[])} [scene=null] - A scene or scenes to add to the game. If several are given, the first is started; the remainder are started only if they have `{ active: true }`. See the `sceneConfig` argument in `Phaser.Scenes.SceneManager#add`.
  * @property {(string|number|string[])} [seed] - Seed for the random number generator, `Phaser.Math.RND`. An array of seeds, such as `[ 'level1' ]`, or a single seed, such as `'level1'` or `42`.
  * @property {string} [title=''] - The title of the game. Shown in the browser console.
- * @property {string} [url='https://phaser.io'] - The URL of the game. Shown in the browser console.
+ * @property {string} [url] - The URL of the game. Shown in the browser console. Defaults to `'https://phaser.io/'` followed by `Phaser.LOG_VERSION`.
  * @property {string} [version=''] - The version of the game. Shown in the browser console.
  * @property {boolean} [autoFocus=true] - Automatically call window.focus() when the game boots. Usually necessary to capture input events if the game is in a separate frame.
  * @property {(boolean|Phaser.Types.Core.InputConfig)} [input] - Input configuration, or `false` to disable all game input.
  * @property {boolean} [disableContextMenu=false] - Disable the browser's default 'contextmenu' event (usually triggered by a right-button mouse click).
- * @property {(boolean|Phaser.Types.Core.BannerConfig)} [banner=false] - Configuration for the banner printed in the browser console when the game starts.
+ * @property {(boolean|Phaser.Types.Core.BannerConfig)} [banner] - Configuration for the banner printed in the browser console when the game starts. The banner is shown unless this is `false`.
  * @property {Phaser.Types.Core.DOMContainerConfig} [dom] - The DOM Container configuration object.
  * @property {Phaser.Types.Core.FPSConfig} [fps] - Game loop configuration.
  * @property {Phaser.Types.Core.RenderConfig} [render] - Game renderer configuration.
@@ -51,7 +51,7 @@
  * @property {number} [batchSize=16384] - The default WebGL batch size. Represents the number of _quads_ that can be added to a single batch.
  * @property {number} [maxLights=10] - The maximum number of lights allowed to be visible within range of a single Camera in the LightManager.
  * @property {number} [maxTextures=-1] - When in WebGL mode, this sets the maximum number of GPU Textures to use. The default, -1, will use all available units. The WebGL1 spec says all browsers should provide a minimum of 8.
- * @property {string} [mipmapFilter='LINEAR'] - The mipmap magFilter to be used when creating WebGL textures.
+ * @property {string} [mipmapFilter=''] - The mipmap magFilter to be used when creating WebGL textures. Don't set unless you wish to create mipmaps.
  * @property {boolean} [mipmapRegeneration=false] - Whether to regenerate mipmaps for framebuffers.
  * @property {boolean} [autoMobileTextures=true] - If iOS or Android detected, automatically restrict WebGL to use 1 texture per batch. This can help performance on some devices.
  * @property {boolean} [expandParent=true] - Is the Scale Manager allowed to adjust the CSS height property of the parent and/or document body to be 100%?
