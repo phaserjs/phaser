@@ -394,8 +394,9 @@ var LightsManager = new Class({
 
     /**
      * Shuts down the Lights Manager and clears all active Lights. This is called automatically
-     * when a Scene shuts down. The Lights Manager can be re-enabled afterwards by calling
-     * {@link Phaser.GameObjects.LightsManager#enable}.
+     * when a Scene shuts down. Only the Lights are removed: the Lights Manager is not disabled,
+     * and keeps its `active` state and `ambientColor`, so if it was enabled, lighting is still on
+     * when the Scene starts again. Call {@link Phaser.GameObjects.LightsManager#disable} to turn it off.
      *
      * @method Phaser.GameObjects.LightsManager#shutdown
      * @since 3.0.0
