@@ -1528,7 +1528,7 @@ var World3D = new Class({
      * @param {number} y - The y position of the middle of the decal.
      * @param {number} z - The z position of the middle of the decal.
      * @param {number} [normalX=0] - The x component of the direction the surface faces.
-     * @param {number} [normalY=1] - The y component of the direction the surface faces.
+     * @param {number} [normalY] - The y component of the direction the surface faces. If not given, it is 1 when `normalX` is 0, and 0 otherwise.
      * @param {number} [normalZ=0] - The z component of the direction the surface faces.
      * @param {number} [size=1] - The width and height of the decal.
      * @param {(string|Phaser.Textures.Texture)} [texture] - The key of the texture, or the Texture, the decal shows.

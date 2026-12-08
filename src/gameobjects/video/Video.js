@@ -1024,7 +1024,7 @@ var Video = new Class({
      * @method Phaser.GameObjects.Video#play
      * @since 3.20.0
      *
-     * @param {boolean} [loop=false] - Should the video loop automatically when it reaches the end? Please note that not all browsers support _seamless_ video looping for all encoding formats.
+     * @param {boolean} [loop] - Should the video loop automatically when it reaches the end? Please note that not all browsers support _seamless_ video looping for all encoding formats. If not given, the current `loop` setting of the video is kept.
      * @param {number} [markerIn] - Optional in marker time, in seconds, for playback of a sequence of the video.
      * @param {number} [markerOut] - Optional out marker time, in seconds, for playback of a sequence of the video.
      *

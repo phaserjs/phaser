@@ -828,7 +828,7 @@ var BitmapText = new Class({
      *
      * @param {string} font - The key of the font to use from the Bitmap Font cache.
      * @param {number} [size] - The font size of this Bitmap Text. If not specified the current size will be used.
-     * @param {number} [align=0] - The alignment of the text in a multi-line BitmapText object. If not specified the current alignment will be used.
+     * @param {number} [align] - The alignment of the text in a multi-line BitmapText object. If not specified the current alignment will be used.
      *
      * @return {this} This BitmapText Object.
      */

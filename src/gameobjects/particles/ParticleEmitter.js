@@ -2498,7 +2498,7 @@ var ParticleEmitter = new Class({
      * @since 3.0.0
      *
      * @param {number} [advance=0] - Advance this number of ms in time through the emitter.
-     * @param {number} [duration=0] - Limit this emitter to only emit particles for the given number of ms. Setting this parameter will override any duration already set in the Emitter configuration object.
+     * @param {number} [duration] - Limit this emitter to only emit particles for the given number of ms. Setting this parameter will override any duration already set in the Emitter configuration object. If not given, the current duration is kept.
      *
      * @return {this} This Particle Emitter.
      */
