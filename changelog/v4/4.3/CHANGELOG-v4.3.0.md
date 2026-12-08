@@ -390,3 +390,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `ImageLightConfig` docs listed a `modelMatrix` property, which the ImageLight filter never reads. It reads `viewMatrix`, which wasn't listed. The config now has `viewMatrix` in place of `modelMatrix`.
 - The Lighting component docs said self-shadowing uses the normal map. It uses the brightness of the texture: the darker parts of the texture are treated as lower, and are shadowed unless the light falls on them directly enough, as given by the normal map.
 - The `NoiseCell2DQuadConfig`, `NoiseCell3DQuadConfig` and `NoiseCell4DQuadConfig` types were missing `randomizeNoiseSeed`, which the Cell Noise Game Objects read to give themselves a random seed when they are created.
+- The Arcade Physics Group Config docs said `mass` defaults to 0. It defaults to 1.
