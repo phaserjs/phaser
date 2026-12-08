@@ -324,6 +324,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - A SpriteGPULayer member given a number as its `frame`, such as a spritesheet frame, silently used the first frame of the texture, because only frame names were looked up. Numbers in the `frames` of `SpriteGPULayer.setAnimations` threw an error. Both now look up the frame with `Texture.get`, as a Sprite does. Added unit tests.
 - `SpriteGPULayer.getMember` didn't return the `loop` setting of an animation, so passing the result to `editMember` made a non-looping animation loop. It now returns `loop`. Animations with the `None` ease are now returned as numbers, as the docs say; a misplaced variable meant that check never ran. Added unit tests.
 - A SpriteGPULayer member animation with `loop: false` and an ease other than Linear or Gravity didn't continue past its end. The vertex shader added the amplitude times `floor(amplitude)` to every frame, rather than once for each completed cycle, so the animation started in the wrong place and kept looping. Non-looping animations now add the amplitude once per cycle, and ignore `yoyo`, as Linear and Gravity already did.
+- The SpriteGPULayer `Expo.easeInOut` ease jumped far off in the second half of the animation, as the shader subtracted 1 from the time twice. `Bounce.easeInOut` was wrong in its second half, and ended at half the amplitude plus 0.5, rather than at the amplitude. Both now match `Phaser.Math.Easing`.
 
 ### Documentation and TypeScript
 

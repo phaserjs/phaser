@@ -300,7 +300,6 @@ float animate (vec4 anim)
             return value + a * 0.5 * pow(2.0, 10.0 * (time - 1.0))
                 + repeats * a;
         }
-        time -= 1.0;
         return value + a * 0.5 * (2.0 - pow(2.0, -10.0 * (time - 1.0)))
             + repeats * a;
     }
@@ -438,6 +437,10 @@ float animate (vec4 anim)
             time = 1.0 - time * 2.0;
             reverse = true;
         }
+        else
+        {
+            time = time * 2.0 - 1.0;
+        }
 
         if (time < 1.0 / 2.75)
         {
@@ -464,7 +467,7 @@ float animate (vec4 anim)
             return value + a * (1.0 - time) * 0.5
                 + repeats * a;
         }
-        return value + a * time * 0.5 + 0.5
+        return value + a * (time * 0.5 + 0.5)
             + repeats * a;
     }
     #endif
