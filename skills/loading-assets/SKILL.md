@@ -183,7 +183,7 @@ A pack is a JSON file listing files. Each section can set its own `baseURL`, `pa
 - A request that errors or times out is retried `maxRetries` times, 5 by default, waiting 100 ms and doubling up to 5 s between tries (4.3). So a network or CORS failure takes about 3 s to emit `loaderror`. Set `loader: { maxRetries: 0 }` to fail at once.
 - An HTTP error status, such as 404, fails at once without retries.
 - For one file, pass `xhrSettings: { maxRetries: 1, timeout: 5000 }` in its config object. `this.load.maxRetries` applies to files added after you change it. `file.retries` counts the retries so far, and `file.retryAttempts` is how many are left.
-- The `loader` config's `user` and `password` apply to every XHR request (fixed in 4.3). Its `timeout` and `withCredentials` are currently ignored (an engine issue), so set those per file in `xhrSettings`.
+- The `loader` config's `user`, `password`, `timeout` and `withCredentials` apply to every XHR request (fixed in 4.3). A file's own `xhrSettings` override them.
 - A Loader can abort its requests with an `AbortSignal` (4.3). An aborted file fails at once, with no retries, and emits `loaderror`. A file which starts after the abort isn't requested.
 
 ```js
