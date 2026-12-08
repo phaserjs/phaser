@@ -9,7 +9,7 @@
  * The Input Plugin Update Event.
  *
  * This internal event is dispatched by the Input Plugin at the start of its `updatePoll` method.
- * This hook is designed specifically for input plugins, but can also be listened to from user-land code.
+ * This hook is designed specifically for input plugins. It is emitted on the Input Plugin's private `pluginEvents` emitter, so `this.input.on('update')` never hears it. In your own code, use the Scene's `update` method instead.
  *
  * @event Phaser.Input.Events#UPDATE
  * @type {'update'}
