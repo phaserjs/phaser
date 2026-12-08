@@ -379,7 +379,8 @@ var ArcadePhysics = new Class({
     /**
      * Sets the acceleration.x/y property on the game object so it will move towards the x/y coordinates at the given rate (in pixels per second squared)
      *
-     * You must give a maximum speed value, beyond which the game object won't go any faster.
+     * To set a maximum speed, beyond which the game object won't go any faster, give both `xSpeedMax` and `ySpeedMax`.
+     * If either is left out, the maximum velocity of the body is not changed.
      *
      * Note: The game object does not continuously track the target. If the target changes location during transit the game object will not modify its course.
      * Note: The game object doesn't stop moving once it reaches the destination coordinates.
@@ -391,8 +392,8 @@ var ArcadePhysics = new Class({
      * @param {number} x - The x coordinate to accelerate towards.
      * @param {number} y - The y coordinate to accelerate towards.
      * @param {number} [speed=60] - The acceleration (change in speed) in pixels per second squared.
-     * @param {number} [xSpeedMax=500] - The maximum x velocity the game object can reach.
-     * @param {number} [ySpeedMax=500] - The maximum y velocity the game object can reach.
+     * @param {number} [xSpeedMax] - The maximum x velocity the game object can reach. Only used if `ySpeedMax` is also given.
+     * @param {number} [ySpeedMax] - The maximum y velocity the game object can reach. Only used if `xSpeedMax` is also given.
      *
      * @return {number} The angle (in radians) that the object should be visually set to in order to match its new velocity.
      */
@@ -415,7 +416,8 @@ var ArcadePhysics = new Class({
     /**
      * Sets the acceleration.x/y property on the game object so it will move towards the destination object at the given rate (in pixels per second squared)
      *
-     * You must give a maximum speed value, beyond which the game object won't go any faster.
+     * To set a maximum speed, beyond which the game object won't go any faster, give both `xSpeedMax` and `ySpeedMax`.
+     * If either is left out, the maximum velocity of the body is not changed.
      *
      * Note: The game object does not continuously track the target. If the target changes location during transit the game object will not modify its course.
      * Note: The game object doesn't stop moving once it reaches the destination coordinates.
@@ -426,8 +428,8 @@ var ArcadePhysics = new Class({
      * @param {Phaser.GameObjects.GameObject} gameObject - Any Game Object with an Arcade Physics body.
      * @param {Phaser.GameObjects.GameObject} destination - The Game Object to move towards. Can be any object but must have visible x/y properties.
      * @param {number} [speed=60] - The acceleration (change in speed) in pixels per second squared.
-     * @param {number} [xSpeedMax=500] - The maximum x velocity the game object can reach.
-     * @param {number} [ySpeedMax=500] - The maximum y velocity the game object can reach.
+     * @param {number} [xSpeedMax] - The maximum x velocity the game object can reach. Only used if `ySpeedMax` is also given.
+     * @param {number} [ySpeedMax] - The maximum y velocity the game object can reach. Only used if `xSpeedMax` is also given.
      *
      * @return {number} The angle (in radians) that the object should be visually set to in order to match its new velocity.
      */
