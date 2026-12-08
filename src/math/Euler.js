@@ -45,6 +45,14 @@ var Euler = new Class({
         this._z = z;
         this._order = order;
 
+        /**
+         * This callback is invoked, if set, each time a value in this Euler is changed.
+         * The callback is passed one argument, a reference to this Euler.
+         *
+         * @name Phaser.Math.Euler#onChangeCallback
+         * @type {function}
+         * @since 3.50.0
+         */
         this.onChangeCallback = NOOP;
     },
 
