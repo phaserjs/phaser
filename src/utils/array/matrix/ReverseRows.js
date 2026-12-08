@@ -28,7 +28,7 @@
  * @generic T
  * @genericUse {T[][]} - [matrix,$return]
  *
- * @param {T[][]} [matrix] - The array matrix to reverse the elements of each row for.
+ * @param {T[][]} matrix - The array matrix to reverse the elements of each row for. It is required, and leaving it out throws an error.
  *
  * @return {T[][]} The matrix with each row's elements reversed in place.
  */

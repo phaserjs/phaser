@@ -30,7 +30,7 @@
  * @generic T
  * @genericUse {T[][]} - [array,$return]
  *
- * @param {T[][]} [array] - The array matrix to transpose.
+ * @param {T[][]} array - The array matrix to transpose. It is required, and leaving it out throws an error.
  *
  * @return {T[][]} A new array matrix which is a transposed version of the given array.
  */

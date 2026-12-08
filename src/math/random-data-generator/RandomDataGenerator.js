@@ -497,7 +497,7 @@ var RandomDataGenerator = new Class({
      * @generic T
      * @genericUse {T[]} - [array,$return]
      *
-     * @param {T[]} [array] - The array to be shuffled.
+     * @param {T[]} array - The array to be shuffled. It is required, and leaving it out throws an error.
      *
      * @return {T[]} The shuffled array.
      */

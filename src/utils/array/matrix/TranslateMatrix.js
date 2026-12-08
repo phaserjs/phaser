@@ -37,7 +37,7 @@ var RotateRight = require('../RotateRight');
  * @generic T
  * @genericUse {T[][]} - [matrix,$return]
  *
- * @param {T[][]} [matrix] - The array matrix to translate.
+ * @param {T[][]} matrix - The array matrix to translate. It is required, and leaving it out throws an error.
  * @param {number} [x=0] - The amount to horizontally translate the matrix by.
  * @param {number} [y=0] - The amount to vertically translate the matrix by.
  *

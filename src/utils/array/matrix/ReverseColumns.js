@@ -29,7 +29,7 @@
  * @generic T
  * @genericUse {T[][]} - [matrix,$return]
  *
- * @param {T[][]} [matrix] - The array matrix whose row order will be reversed.
+ * @param {T[][]} matrix - The array matrix whose row order will be reversed. It is required, and leaving it out throws an error.
  *
  * @return {T[][]} The column reversed matrix.
  */
