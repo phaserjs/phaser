@@ -413,3 +413,4 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The `Rectangle.getPoints` docs said `stepRate` is a normalized distance. It is the distance in pixels between each point along the perimeter.
 - The `Phaser.Utils.String.Format` docs said a marker with no value is replaced with an empty string. It is replaced with the string `undefined`.
 - The `Phaser.Math.Angle.ShortestBetween` docs said a positive result is a counter-clockwise rotation. It is a clockwise rotation from `angle1` to `angle2`, as angles in Phaser increase clockwise, which `GetShortestDistance` already said.
+- The `Phaser.Math.HashCell` docs said a frame has time for only a few hundred hash values. That is true only for 4D input with several iterations. They now say its cost rises steeply with the number of inputs and with `noiseIterations`, and that a frame has time for thousands of 1D or 2D values.

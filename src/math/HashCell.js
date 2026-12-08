@@ -32,8 +32,11 @@ var Hash = require('./Hash');
  * variety. It is not intended for cryptographic use. Do not use it for
  * security/authentication/encryption purposes. Use a proper tool instead.
  *
- * Performance note: A 16ms frame has enough time to generate
- * a few hundred hash values, depending on device and workload.
+ * Performance note: HashCell checks 3, 9, 27 or 81 neighboring cells
+ * for 1, 2, 3 or 4 inputs, and repeats this for each of the `noiseIterations`,
+ * so its cost rises steeply with both. A 16ms frame has enough time to generate
+ * thousands of 1D or 2D hash values, but only hundreds of 4D hash values,
+ * depending on device and workload.
  *
  * See {@link Phaser.Math.Hash} for more information on the hashing algorithms.
  *
