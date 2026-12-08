@@ -58,9 +58,9 @@ var RandomZone = new Class({
          * transfers control over to the next zone in its emission zone list.
          *
          * By default this is -1, meaning it will never pass over from this
-         * zone to another one. You can call the `ParticleEmitter.setEmitZone`
-         * method to change it, or set this value to something else via the
-         * config, or directly at runtime.
+         * zone to another one. The config of a random zone has no `total`,
+         * unlike that of an edge zone, so set this property on the zone,
+         * such as the one `ParticleEmitter.addEmitZone` returns.
          *
          * A value of 1 would mean the zones rotate in order, but it can
          * be set to any integer value.
