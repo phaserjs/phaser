@@ -6,7 +6,7 @@
  * @property {string} [url] - An alias for 'atlasURL'. If given, it overrides anything set in 'atlasURL'.
  * @property {string} [atlasExtension='pct'] - The default file extension to use for the atlas data if no url is provided.
  * @property {Phaser.Types.Loader.XHRSettingsObject} [atlasXhrSettings] - Extra XHR Settings specifically for the atlas json file.
- * @property {string} [path] - Optional path to use when loading the textures defined in the atlas data.
+ * @property {string} [path] - Optional path to use when loading the textures defined in the atlas data. If not given, the Loader's `path` is used, not the folder the PCT file is in.
  * @property {string} [baseURL] - Optional Base URL to use when loading the textures defined in the atlas data.
  * @property {Phaser.Types.Loader.XHRSettingsObject} [textureXhrSettings] - Extra XHR Settings specifically for the texture files.
  */

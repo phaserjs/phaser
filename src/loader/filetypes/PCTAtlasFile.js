@@ -282,6 +282,9 @@ var PCTAtlasFile = new Class({
  * images have loaded, the atlas is assembled as a single multi-source Texture in the Texture Manager, and the
  * decoded PCT data is stored in the Atlas Cache under the same key.
  *
+ * The texture images are loaded from the Loader's `path`, not from the folder the PCT file is in. If they are in the
+ * same folder as the PCT file, give that folder as the `path` argument, i.e. `this.load.atlasPCT('level1', 'images/Level1.pct', 'images')`.
+ *
  * The key must be a unique String. It is used to add the file to the global Texture Manager upon a successful load.
  * The key should be unique both in terms of files being loaded and files already present in the Texture Manager.
  * Loading a file using a key that is already taken will result in a warning. If you wish to replace an existing file
@@ -331,7 +334,7 @@ var PCTAtlasFile = new Class({
  *
  * @param {(string|Phaser.Types.Loader.FileTypes.PCTAtlasFileConfig|Phaser.Types.Loader.FileTypes.PCTAtlasFileConfig[])} key - The key to use for this file, or a file configuration object, or array of them.
  * @param {string} [atlasURL] - The absolute or relative URL to load the PCT data file from. If undefined or `null` it will be set to `<key>.pct`, i.e. if `key` was "alien" then the URL will be "alien.pct".
- * @param {string} [path] - Optional path to use when loading the textures defined in the PCT data.
+ * @param {string} [path] - Optional path to use when loading the textures defined in the PCT data. If not given, the Loader's `path` is used.
  * @param {string} [baseURL] - Optional Base URL to use when loading the textures defined in the PCT data.
  * @param {Phaser.Types.Loader.XHRSettingsObject} [atlasXhrSettings] - An XHR Settings configuration object for the PCT data file. Used in replacement of the Loaders default XHR Settings.
  *
