@@ -436,6 +436,15 @@ describe('Size', function ()
             expect(size.height).toBe(300);
         });
 
+        it('should use the width as the height when no height is given', function ()
+        {
+            var size = new Size(800, 600);
+            size.resize(400);
+            expect(size.width).toBe(400);
+            expect(size.height).toBe(400);
+            expect(size.aspectRatio).toBe(1);
+        });
+
         it('should update the aspect ratio', function ()
         {
             var size = new Size(800, 600);

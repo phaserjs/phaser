@@ -393,6 +393,8 @@ var Size = new Class({
      */
     resize: function (width, height)
     {
+        if (height === undefined) { height = width; }
+
         this._width = this.getNewWidth(SnapFloor(width, this.snapTo.x));
         this._height = this.getNewHeight(SnapFloor(height, this.snapTo.y));
         this.aspectRatio = (this._height === 0) ? 1 : this._width / this._height;
