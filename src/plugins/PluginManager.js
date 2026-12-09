@@ -287,14 +287,20 @@ var PluginManager = new Class({
 
                 var mapKey = source.mapping;
 
-                var plugin = new source.plugin(scene, this, mapKey);
+                //  A custom Scene plugin goes into the Scene Systems under its key, as `installScenePlugin` puts it, and a core one under its mapping
+                var sysKey = (source.custom) ? pluginKey : mapKey;
 
-                sys[mapKey] = plugin;
+                var plugin = new source.plugin(scene, this, sysKey);
+
+                sys[sysKey] = plugin;
 
                 //  Scene level injection
                 if (source.custom)
                 {
-                    scene[mapKey] = plugin;
+                    if (mapKey)
+                    {
+                        scene[mapKey] = plugin;
+                    }
                 }
                 else if (map.hasOwnProperty(mapKey))
                 {

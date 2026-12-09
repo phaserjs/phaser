@@ -955,6 +955,107 @@ describe('PluginManager', function ()
 
             expect(mockSys.scene['myPlugin']).toBeUndefined();
         });
+
+        describe('with a custom Scene plugin', function ()
+        {
+            function ScenePluginClass (scene, pluginManager, pluginKey)
+            {
+                this.scene = scene;
+                this.pluginKey = pluginKey;
+            }
+
+            ScenePluginClass.prototype.boot = function () {};
+
+            function createMockSys ()
+            {
+                return {
+                    scene: {},
+                    settings: { map: {}, isBooted: false }
+                };
+            }
+
+            afterEach(function ()
+            {
+                PluginCache.remove('powerupsPlugin');
+            });
+
+            it('should add the plugin to the Scene Systems under its key, and to the Scene under its mapping', function ()
+            {
+                PluginCache.register('powerupsPlugin', ScenePluginClass, 'powerups', true);
+
+                var sys = createMockSys();
+
+                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sys.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
+                expect(sys.scene.powerups).toBe(sys.powerupsPlugin);
+                expect(sys.powerups).toBeUndefined();
+            });
+
+            it('should give the plugin its key as its pluginKey', function ()
+            {
+                PluginCache.register('powerupsPlugin', ScenePluginClass, 'powerups', true);
+
+                var sys = createMockSys();
+
+                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sys.powerupsPlugin.pluginKey).toBe('powerupsPlugin');
+            });
+
+            it('should not add the plugin to the Scene when it has no mapping', function ()
+            {
+                PluginCache.register('powerupsPlugin', ScenePluginClass, null, true);
+
+                var sys = createMockSys();
+
+                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sys.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
+                expect(sys.null).toBeUndefined();
+                expect(sys.scene.null).toBeUndefined();
+            });
+
+            it('should put the plugin in the same place in every Scene as installScenePlugin does in the Scene given to it', function ()
+            {
+                var sceneA = { sys: {} };
+
+                manager.installScenePlugin('powerupsPlugin', ScenePluginClass, 'powerups', sceneA);
+
+                var sysB = createMockSys();
+
+                manager.addToScene(sysB, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sceneA.sys.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
+                expect(sceneA.powerups).toBe(sceneA.sys.powerupsPlugin);
+                expect(sysB.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
+                expect(sysB.scene.powerups).toBe(sysB.powerupsPlugin);
+                expect(sysB.powerupsPlugin.pluginKey).toBe(sceneA.sys.powerupsPlugin.pluginKey);
+            });
+        });
+
+        it('should add a core Scene plugin to the Scene Systems under its mapping', function ()
+        {
+            function CorePluginClass (scene, pluginManager, pluginKey)
+            {
+                this.pluginKey = pluginKey;
+            }
+
+            PluginCache.register('TestCorePlugin', CorePluginClass, 'testCore');
+
+            var sys = {
+                scene: {},
+                settings: { map: { testCore: 'testCoreRef' }, isBooted: false }
+            };
+
+            manager.addToScene(sys, [], [ [ 'TestCorePlugin' ] ]);
+
+            expect(sys.testCore).toBeInstanceOf(CorePluginClass);
+            expect(sys.testCore.pluginKey).toBe('testCore');
+            expect(sys.scene.testCoreRef).toBe(sys.testCore);
+
+            PluginCache.remove('TestCorePlugin');
+        });
     });
 
     describe('boot', function ()
