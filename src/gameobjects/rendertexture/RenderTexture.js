@@ -651,7 +651,9 @@ var RenderTexture = new Class({
      */
     snapshot: function (callback, type, encoderOptions)
     {
-        return this.texture.snapshot(callback, type, encoderOptions);
+        this.texture.snapshot(callback, type, encoderOptions);
+
+        return this;
     },
 
     /**
@@ -677,7 +679,9 @@ var RenderTexture = new Class({
      */
     snapshotPixel: function (x, y, callback)
     {
-        return this.texture.snapshotPixel(x, y, callback);
+        this.texture.snapshotPixel(x, y, callback);
+
+        return this;
     },
 
     /**

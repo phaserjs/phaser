@@ -368,6 +368,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `Filters.CombineColorMatrix.setupAlphaTransfer` returned nothing, so a call chained on it threw an error, and a variable set from it held `undefined`. It now returns the filter, as its docs say. Added unit tests.
 - `Video.changeSource` returned nothing, so a chained call such as `video.changeSource('intro').setLoop(true)` threw an error. It now returns the Video, as its docs say. Added unit tests.
 - `DynamicTexture.render` returned nothing when there was nothing to draw, such as when nothing was drawn since the last render, so a call chained on it threw an error. It now returns the Dynamic Texture, as its docs say. Added unit tests.
+- `RenderTexture.snapshot` and `RenderTexture.snapshotPixel` returned the Render Texture's Dynamic Texture, rather than the Render Texture, so a chained Game Object call such as `rt.snapshot(callback).setVisible(false)` threw an error. They now return the Render Texture, as their docs say, and as `snapshotArea` does. Added unit tests.
 
 ### Documentation and TypeScript
 
