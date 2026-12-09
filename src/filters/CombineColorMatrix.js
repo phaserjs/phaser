@@ -175,6 +175,8 @@ var CombineColorMatrix = new Class({
         else if (brightnessToAlphaSelf) { s.brightnessToAlpha(true); }
         if (brightnessToAlphaInverseTransfer) { t.brightnessToAlphaInverse(true); }
         else if (brightnessToAlphaTransfer) { t.brightnessToAlpha(true); }
+
+        return this;
     },
 
     /**

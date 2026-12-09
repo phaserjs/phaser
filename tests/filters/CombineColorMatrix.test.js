@@ -280,6 +280,13 @@ describe('CombineColorMatrix', function ()
             expect(spySelf).toHaveBeenCalledOnce();
             expect(spyTransfer).toHaveBeenCalledOnce();
         });
+
+        it('should return the filter instance', function ()
+        {
+            var camera = makeMockCamera({});
+            var filter = new CombineColorMatrix(camera);
+            expect(filter.setupAlphaTransfer(true, false)).toBe(filter);
+        });
     });
 
     describe('destroy', function ()

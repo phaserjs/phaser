@@ -365,6 +365,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `WebGLRenderer.getCompressedTextureName` threw an error for a base format the device doesn't support, and for `'IMG'`, as it looked for the format inside a value which isn't an object. With no `format` it returned `undefined`. It now returns `null` in all of these cases, as its docs now say.
 - `SceneManager.run` only returned the Scene Manager when the Scene wasn't found. When it woke, resumed or started the Scene it returned nothing, so a chained call such as `game.scene.run('A').run('B')` threw an error. It now returns the Scene Manager, as its docs say. Added unit tests.
 - `NoAudioSoundManager.setRate`, `setDetune`, `setMute` and `setVolume` returned nothing, where the Web Audio and HTML5 Audio Sound Managers return the manager. So a chained call such as `this.sound.setVolume(0.5).setRate(1.2)` threw an error in a game with `audio: { noAudio: true }`, or on a device with no audio. They now return the manager, as `NoAudioSound` does for its own setters. Added unit tests.
+- `Filters.CombineColorMatrix.setupAlphaTransfer` returned nothing, so a call chained on it threw an error, and a variable set from it held `undefined`. It now returns the filter, as its docs say. Added unit tests.
 
 ### Documentation and TypeScript
 
