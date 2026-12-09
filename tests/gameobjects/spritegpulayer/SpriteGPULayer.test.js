@@ -147,6 +147,44 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
             expect(u16[5 * 6]).toBe(48);
             expect(u16[6 * 6]).toBe(16);
         });
+
+        it('should add the animations of a second call after the frames of the first', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'first', duration: 400, frames: [ 0, 1 ] } ]);
+            layer.setAnimations([ { name: 'second', duration: 400, frames: [ 3, 2 ] } ]);
+
+            var first = layer.animationDataNames.first;
+            var second = layer.animationDataNames.second;
+
+            //  The 5 texture frames, then the 2 frames of the first animation, then the 2 of the second.
+            expect(first.index).toBe(5);
+            expect(second.index).toBe(7);
+            expect(layer.animationDataIndices[5]).toBe(first);
+            expect(layer.animationDataIndices[7]).toBe(second);
+
+            var u16 = new Uint16Array(layer.frameDataTexture.data.buffer);
+
+            expect(u16[5 * 6]).toBe(0);
+            expect(u16[6 * 6]).toBe(16);
+            expect(u16[7 * 6]).toBe(48);
+            expect(u16[8 * 6]).toBe(32);
+        });
+
+        it('should give a member the frames of an animation from a second call', function ()
+        {
+            var layer = createLayer(4);
+
+            layer.setAnimations([ { name: 'first', duration: 400, frames: [ 0, 1 ] } ]);
+            layer.setAnimations([ { name: 'second', duration: 400, frames: [ 3, 2 ] } ]);
+
+            layer.addMember({ animation: 'first' });
+            layer.addMember({ animation: 'second' });
+
+            expect(getFrameIndex(layer, 0)).toBe(5);
+            expect(getFrameIndex(layer, 1)).toBe(7);
+        });
     });
 
     describe('getMember', function ()

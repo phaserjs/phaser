@@ -509,6 +509,11 @@ var SpriteGPULayer = new Class({
      * on the GPU without supervision or interaction. It will not emit events,
      * allow you to pause the animation, set number of repeats, etc.
      *
+     * Each call adds its animations to those of earlier calls, and stores
+     * their frames after the frames of those, so members already using an
+     * earlier animation keep their frames. An animation with the same name
+     * as an earlier one takes the name over, for members added after it.
+     *
      * @method Phaser.GameObjects.SpriteGPULayer#setAnimations
      * @since 4.0.0
      * @param {Phaser.Animations.Animation[]|Phaser.Types.GameObjects.SpriteGPULayer.SetAnimation[]} animations - An array of animations to set.
@@ -517,12 +522,20 @@ var SpriteGPULayer = new Class({
     setAnimations: function (animations)
     {
         var animLen = animations.length;
+        var animationData = this.animationData;
+        var i;
 
-        // Animation frames will start after the texture frames.
+        //  Animation frames start after the texture frames,
+        //  and after the frames of the animations already set.
         var frameNames = this.texture.getFrameNames(true);
         var index = frameNames.length;
 
-        for (var i = 0; i < animLen; i++)
+        for (i = 0; i < animationData.length; i++)
+        {
+            index += animationData[i].frameCount;
+        }
+
+        for (i = 0; i < animLen; i++)
         {
             var anim = animations[i];
             var data = {};
