@@ -787,6 +787,32 @@ describe('CanvasRenderer', function ()
             expect(renderer.snapshotState.height).toBe(50);
         });
 
+        it('should grab the whole of a canvas larger than the game canvas', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(1024, 1024);
+
+            renderer.snapshotCanvas(canvas, vi.fn());
+
+            expect(renderer.snapshotState.width).toBe(1024);
+            expect(renderer.snapshotState.height).toBe(1024);
+            expect(canvas.toDataURL).toHaveBeenCalledTimes(1);
+        });
+
+        it('should clamp the area to the size of the canvas given', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(100, 50);
+
+            renderer.snapshotCanvas(canvas, vi.fn(), false, 0, 0, 500, 400);
+
+            expect(renderer.snapshotState.width).toBe(100);
+            expect(renderer.snapshotState.height).toBe(50);
+            expect(canvas.toDataURL).toHaveBeenCalledTimes(1);
+        });
+
         it('should read a pixel at the position given', function ()
         {
             var renderer = createRenderer();

@@ -583,8 +583,8 @@ var CanvasRenderer = new Class({
      * @param {boolean} [getPixel=false] - Grab a single pixel as a Color object, or an area as an Image object?
      * @param {number} [x=0] - The x coordinate to grab from.
      * @param {number} [y=0] - The y coordinate to grab from.
-     * @param {number} [width=canvas.width] - The width of the area to grab.
-     * @param {number} [height=canvas.height] - The height of the area to grab.
+     * @param {number} [width=canvas.width] - The width of the area to grab. It is clamped to the width of the canvas.
+     * @param {number} [height=canvas.height] - The height of the area to grab. It is clamped to the height of the canvas.
      * @param {string} [type='image/png'] - The format of the image to create, usually `image/png` or `image/jpeg`.
      * @param {number} [encoderOptions=0.92] - The image quality, between 0 and 1. Used for image formats with lossy compression, such as `image/jpeg`.
      *
@@ -603,6 +603,10 @@ var CanvasRenderer = new Class({
         var state = this.snapshotState;
 
         state.getPixel = getPixel;
+
+        //  snapshotArea clamps the area to the game canvas, but the canvas given can be larger
+        state.width = Math.min(width, canvas.width);
+        state.height = Math.min(height, canvas.height);
 
         CanvasSnapshot(canvas, state);
 

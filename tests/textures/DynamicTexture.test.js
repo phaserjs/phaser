@@ -44,4 +44,50 @@ describe('Phaser.Textures.DynamicTexture', function ()
             expect(texture.render().fill(0xff0000)).toBe(texture);
         });
     });
+
+    describe('snapshot', function ()
+    {
+        var toDataURL;
+        var encoded;
+
+        beforeEach(function ()
+        {
+            encoded = [];
+
+            //  Record the size of each canvas the snapshot encodes
+            toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function ()
+            {
+                encoded.push([ this.width, this.height ]);
+
+                return 'data:image/png;base64,';
+            });
+        });
+
+        afterEach(function ()
+        {
+            toDataURL.mockRestore();
+        });
+
+        it('should grab the whole of a Dynamic Texture larger than the game canvas', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('big', 1024, 1024);
+
+            texture.fill(0xff0000).render();
+
+            texture.snapshot(function () {});
+
+            expect(encoded).toEqual([ [ 1024, 1024 ] ]);
+        });
+
+        it('should grab an area of a Dynamic Texture outside of the size of the game canvas', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('wide', 2048, 256);
+
+            texture.fill(0xff0000).render();
+
+            texture.snapshotArea(0, 0, 1500, 200, function () {});
+
+            expect(encoded).toEqual([ [ 1500, 200 ] ]);
+        });
+    });
 });
