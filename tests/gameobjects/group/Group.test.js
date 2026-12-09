@@ -1017,6 +1017,49 @@ describe('Group', function ()
         });
     });
 
+    describe('createMultiple', function ()
+    {
+        it('should return an empty array when given an empty array', function ()
+        {
+            var group = new Group(scene, null, { classType: createMockClassType() });
+
+            var result = group.createMultiple([]);
+
+            expect(result).toEqual([]);
+            expect(group.getLength()).toBe(0);
+        });
+
+        it('should create the members of each config in an array', function ()
+        {
+            var group = new Group(scene, null, { classType: createMockClassType() });
+
+            var result = group.createMultiple([ { key: 'a' }, { key: 'b', repeat: 1 } ]);
+
+            expect(result.length).toBe(3);
+            expect(result[0].key).toBe('a');
+            expect(result[1].key).toBe('b');
+            expect(result[2].key).toBe('b');
+            expect(group.getLength()).toBe(3);
+        });
+
+        it('should create the members of a single config', function ()
+        {
+            var group = new Group(scene, null, { classType: createMockClassType() });
+
+            var result = group.createMultiple({ key: 'a', quantity: 2 });
+
+            expect(result.length).toBe(2);
+            expect(group.getLength()).toBe(2);
+        });
+
+        it('should create nothing for a Group config with no key', function ()
+        {
+            var group = new Group(scene, null, { classType: createMockClassType(), maxSize: 10 });
+
+            expect(group.getLength()).toBe(0);
+        });
+    });
+
     describe('shuffle', function ()
     {
         it('should change the order of the children, keeping the same children', function ()

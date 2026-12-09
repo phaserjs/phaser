@@ -362,7 +362,7 @@ var Group = new Class({
 
         var output = [];
 
-        if (config[0].key)
+        if (config.length > 0 && config[0].key)
         {
             for (var i = 0; i < config.length; i++)
             {

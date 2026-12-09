@@ -399,6 +399,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - The Matter `setSleepStartEvent(true)`, `setSleepEndEvent(true)` and `setSleepEvents` methods added another listener to the body each time they were called, so the World emitted `SLEEP_START` or `SLEEP_END` once for each call when the body went to sleep or woke. They now remove the listener of an earlier call first, as calling them with `false` always has, so the event is emitted once. Added unit tests.
 - Destroying a Matter `PointerConstraint` removed the World `beforeupdate` listener of every Pointer Constraint, as it called `off` without its own context, and `update` is shared by them all. So the others stopped following the Pointer. It now only removes its own listener. Added unit tests.
 - Destroying a Layer which had a child with `ignoreDestroy` set never finished, and the browser tab hung, which included shutting down the Scene the Layer was in. `Layer.destroy` destroyed its first child until it had none left, but a child with `ignoreDestroy` set isn't destroyed, so it stayed first. It now removes such a child from the Layer, so it's no longer on any display list, and destroys the rest. The `destroy` docs now say so. Added unit tests.
+- `Group.createMultiple` threw an error when given an empty array, such as a list of configs built while the game runs, as it read the `key` of the first config without checking that there was one. It now returns an empty array, and makes nothing. Added unit tests.
 
 ### Documentation and TypeScript
 
