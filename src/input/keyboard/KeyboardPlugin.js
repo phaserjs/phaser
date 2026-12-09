@@ -889,7 +889,7 @@ var KeyboardPlugin = new Class({
 
         this.sceneInputPlugin.manager.events.off(InputEvents.MANAGER_PROCESS, this.update, this);
 
-        this.game.events.off(GameEvents.BLUR, this.resetKeys);
+        this.game.events.off(GameEvents.BLUR, this.resetKeys, this);
 
         this.scene.sys.events.off(SceneEvents.PAUSE, this.resetKeys, this);
         this.scene.sys.events.off(SceneEvents.SLEEP, this.resetKeys, this);

@@ -1,3 +1,4 @@
+var helper = require('../../helper');
 var KeyboardPlugin = require('../../../src/input/keyboard/KeyboardPlugin');
 var KeyCodes = require('../../../src/input/keyboard/keys/KeyCodes');
 
@@ -553,5 +554,62 @@ describe('KeyboardPlugin', function ()
             expect(Array.isArray(combo.keyCodes)).toBe(true);
             expect(combo.keyCodes.length).toBe(3);
         });
+    });
+});
+
+describe('KeyboardPlugin in a Game with two Scenes', function ()
+{
+    var sceneA;
+
+    beforeEach(async function ()
+    {
+        sceneA = await helper.createGame();
+    });
+
+    afterEach(function ()
+    {
+        helper.destroyGame();
+    });
+
+    function addScene (key)
+    {
+        return new Promise(function (resolve)
+        {
+            sceneA.scene.add(key, {
+                create: function ()
+                {
+                    resolve(this);
+                }
+            }, true);
+        });
+    }
+
+    it('should reset the keys of a Scene when the game loses focus', async function ()
+    {
+        await addScene('sceneB');
+
+        var key = sceneA.input.keyboard.addKey(KeyCodes.A);
+
+        key.isDown = true;
+
+        helper.getGame().events.emit('blur');
+
+        expect(key.isDown).toBe(false);
+    });
+
+    it('should still reset the keys of a Scene when the game loses focus, after another Scene stops', async function ()
+    {
+        await addScene('sceneB');
+
+        var game = helper.getGame();
+        var key = sceneA.input.keyboard.addKey(KeyCodes.A);
+
+        game.scene.stop('sceneB');
+
+        key.isDown = true;
+
+        game.events.emit('blur');
+
+        expect(key.isDown).toBe(false);
     });
 });
