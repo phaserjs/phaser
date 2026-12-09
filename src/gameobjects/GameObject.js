@@ -782,8 +782,7 @@ var GameObject = new Class({
      * its parent Container. It then iterates up through all of the parent containers until it hits the
      * root of the display list (which is index 0 in the returned array).
      *
-     * Used internally by the InputPlugin but also useful if you wish to find out the display depth of
-     * this Game Object and all of its ancestors.
+     * Useful if you wish to find out the display depth of this Game Object and all of its ancestors.
      *
      * @method Phaser.GameObjects.GameObject#getIndexList
      * @since 3.4.0

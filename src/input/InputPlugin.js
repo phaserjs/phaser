@@ -28,6 +28,38 @@ var Triangle = require('../geom/triangle/Triangle');
 var TriangleContains = require('../geom/triangle/Contains');
 
 /**
+ * Returns the index of the given Game Object in its parent, then the index of that parent in its
+ * own parent, and so on, through every Container and Layer, up to the Display List of the Scene.
+ * The index in the Display List of the Scene is first in the array. Each Layer, and the Display
+ * List of the Scene, is depth sorted first, if it needs to be.
+ *
+ * @ignore
+ */
+var GetDisplayIndexList = function (gameObject, sceneDisplayList)
+{
+    var indexes = [];
+    var child = gameObject;
+
+    while (child)
+    {
+        var parent = child.parentContainer;
+
+        if (!parent)
+        {
+            parent = (child.displayList) ? child.displayList : sceneDisplayList;
+
+            parent.depthSort();
+        }
+
+        indexes.unshift(parent.getIndex(child));
+
+        child = (parent === sceneDisplayList) ? null : parent;
+    }
+
+    return indexes;
+};
+
+/**
  * @classdesc
  * The Input Plugin belongs to a Scene and handles all input related events and operations for it.
  *
@@ -3102,7 +3134,7 @@ var InputPlugin = new Class({
 
     /**
      * Return the child lowest down the display list (with the smallest index)
-     * Will iterate through all parent containers, if present.
+     * Will iterate through all parent Containers and Layers, if present.
      *
      * Prior to version 3.52.0 this method was called `sortHandlerGO`.
      *
@@ -3117,12 +3149,17 @@ var InputPlugin = new Class({
      */
     sortDropZoneHandler: function (childA, childB)
     {
-        if (!childA.parentContainer && !childB.parentContainer)
+        if (!childA.parentContainer && !childB.parentContainer && childA.displayList === childB.displayList)
         {
-            //  Quick bail out when neither child has a container
-            return this.displayList.getIndex(childB) - this.displayList.getIndex(childA);
+            //  Quick bail out when neither child has a container, and both are on the same display list,
+            //  which is the Scene's, or a Layer's
+            var displayList = (childA.displayList) ? childA.displayList : this.displayList;
+
+            displayList.depthSort();
+
+            return displayList.getIndex(childB) - displayList.getIndex(childA);
         }
-        else if (childA.parentContainer === childB.parentContainer)
+        else if (childA.parentContainer && childA.parentContainer === childB.parentContainer)
         {
             //  Quick bail out when both children have the same container
             return childB.parentContainer.getIndex(childB) - childA.parentContainer.getIndex(childA);
@@ -3139,9 +3176,9 @@ var InputPlugin = new Class({
         }
         else
         {
-            //  Container index check
-            var listA = childA.getIndexList();
-            var listB = childB.getIndexList();
+            //  Container and Layer index check
+            var listA = GetDisplayIndexList(childA, this.displayList);
+            var listB = GetDisplayIndexList(childB, this.displayList);
             var len = Math.min(listA.length, listB.length);
 
             for (var i = 0; i < len; i++)
