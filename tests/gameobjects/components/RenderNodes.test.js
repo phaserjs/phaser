@@ -1,4 +1,5 @@
 var RenderNodes = require('../../../src/gameobjects/components/RenderNodes');
+var PhaserMap = require('../../../src/structs/Map');
 
 describe('RenderNodes', function ()
 {
@@ -334,6 +335,38 @@ describe('RenderNodes', function ()
         {
             gameObject.setRenderNodeData('MockNode', 'count', 0);
             expect(gameObject.renderNodeData['MockNode']['count']).toBe(0);
+        });
+
+        it('should create the data object of a default render node, which has none', function ()
+        {
+            gameObject.initRenderNodes(new PhaserMap([ [ 'Submitter', 'MockNode' ] ]));
+
+            expect(gameObject.defaultRenderNodes['Submitter']).toBe(mockNode);
+            expect(gameObject.renderNodeData['MockNode']).toBeUndefined();
+
+            var result = gameObject.setRenderNodeData('MockNode', 'alpha', 0.5);
+
+            expect(gameObject.renderNodeData['MockNode']['alpha']).toBe(0.5);
+            expect(result).toBe(gameObject);
+        });
+
+        it('should create the data object when given a render node instance which has none', function ()
+        {
+            gameObject.renderNodeData = {};
+
+            gameObject.setRenderNodeData(mockNode, 'tint', 0xff0000);
+
+            expect(gameObject.renderNodeData['MockNode']['tint']).toBe(0xff0000);
+        });
+
+        it('should do nothing when removing a key from a render node which has no data object', function ()
+        {
+            gameObject.renderNodeData = {};
+
+            var result = gameObject.setRenderNodeData('MockNode', 'alpha', undefined);
+
+            expect(gameObject.renderNodeData['MockNode']).toBeUndefined();
+            expect(result).toBe(gameObject);
         });
     });
 });

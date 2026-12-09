@@ -189,6 +189,19 @@ var RenderNodes = {
         }
         var data = this.renderNodeData[name];
 
+        //  A render node which wasn't set with setRenderNodeRole, such as a default one, has no data object yet
+        if (!data)
+        {
+            if (value === undefined)
+            {
+                return this;
+            }
+
+            data = {};
+
+            this.renderNodeData[name] = data;
+        }
+
         if (value === undefined)
         {
             delete data[key];

@@ -378,6 +378,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `CanvasRenderer.snapshotCanvas` didn't apply the defaults its docs give for `x`, `y`, `width` and `height`, so `renderer.snapshotCanvas(canvas, callback)` had a width and height of `NaN`, and grabbed an empty area, rather than the whole canvas. It now defaults `x` and `y` to 0, and `width` and `height` to the size of the canvas, as `WebGLRenderer.snapshotFramebuffer` does. Added unit tests.
 - In the Canvas Renderer, `DynamicTexture.snapshotPixel` and `RenderTexture.snapshotPixel` sent their callback an Image of the pixel, once it had loaded, rather than a `Color` at once, as their docs say. `DynamicTexture.snapshotArea` passes the type `'pixel'` on, which `WebGLRenderer.snapshotFramebuffer` reads as a pixel grab, but `CanvasRenderer.snapshotCanvas` doesn't. It now tells the Canvas Renderer to grab a pixel, so the callback gets a `Color`, as in WebGL. Added unit tests.
 - The `ratioVector` of the `NormalToolsConfig` is typed as a `Vector3`, but `Filters.NormalTools` read it as an array, so a `Vector3` set the ratio vector to 0, 0, 0. It now copies a `Vector3` or an array of 3 numbers, and the type lists both. Added unit tests.
+- `Components.RenderNodes.setRenderNodeData` threw an error for a render node which had no data object, such as any of a Game Object's default render nodes, though its docs say a missing key is created. It now creates the data object when it sets a value, and does nothing when it removes one. Added unit tests.
 
 ### Documentation and TypeScript
 
