@@ -537,10 +537,10 @@ var Tileset = new Class({
             ty += this.tileHeight + this.tileSpacing;
         }
 
-        // Update the animation data texture.
+        //  Update the animation data texture, with the renderer which made it.
         if (this._animationDataTexture)
         {
-            this.createAnimationDataTexture();
+            this.createAnimationDataTexture(this._animationDataTexture.renderer);
         }
 
         return this;
@@ -685,6 +685,8 @@ var Tileset = new Class({
         this._animationDataTexture = renderer.createUint8ArrayTexture(u8, width, height, false, true);
         this._animationDataIndexMap = indexToAnimMap;
         this.maxAnimationLength = maxLength;
+
+        return this._animationDataTexture;
     }
 
 });

@@ -249,6 +249,129 @@ describe('Tileset', function ()
         });
     });
 
+    describe('updating a Tileset which has an animation data texture', function ()
+    {
+        //  Like a WebGL Renderer, it lists the textures it made, and each texture holds its renderer until it is destroyed.
+        function makeMockRenderer ()
+        {
+            var renderer = {
+                glTextureWrappers: [],
+                createUint8ArrayTexture: function (u8, width, height)
+                {
+                    var texture = {
+                        renderer: renderer,
+                        width: width,
+                        height: height,
+                        destroy: function ()
+                        {
+                            texture.renderer = null;
+                        }
+                    };
+
+                    renderer.glTextureWrappers.push(texture);
+
+                    return texture;
+                },
+                deleteTexture: function (texture)
+                {
+                    var index = renderer.glTextureWrappers.indexOf(texture);
+
+                    if (index !== -1)
+                    {
+                        renderer.glTextureWrappers.splice(index, 1);
+                    }
+
+                    texture.destroy();
+
+                    return renderer;
+                }
+            };
+
+            return renderer;
+        }
+
+        function makeAnimatedTileset (renderer)
+        {
+            var data = {
+                0: {
+                    animation: [
+                        { tileid: 0, duration: 200, startTime: 0 },
+                        { tileid: 1, duration: 200, startTime: 200 }
+                    ],
+                    animationDuration: 400
+                }
+            };
+
+            var ts = new Tileset('tiles', 1, 32, 32, 0, 0, {}, data);
+
+            ts.image = { source: [ { width: 160, height: 160 } ] };
+            ts.updateTileData(160, 160);
+
+            //  As a TilemapGPULayer does, when it is made with the Tileset.
+            ts.getAnimationDataIndexMap(renderer);
+
+            return ts;
+        }
+
+        it('should make the texture again with the same renderer when the tile size changes', function ()
+        {
+            var renderer = makeMockRenderer();
+            var ts = makeAnimatedTileset(renderer);
+            var first = ts._animationDataTexture;
+
+            expect(function ()
+            {
+                ts.setTileSize(16, 16);
+            }).not.toThrow();
+
+            expect(ts._animationDataTexture).not.toBe(first);
+            expect(ts._animationDataTexture.renderer).toBe(renderer);
+            expect(ts.columns).toBe(10);
+        });
+
+        it('should make the texture again with the same renderer when the spacing changes', function ()
+        {
+            var renderer = makeMockRenderer();
+            var ts = makeAnimatedTileset(renderer);
+            var first = ts._animationDataTexture;
+
+            expect(function ()
+            {
+                ts.setSpacing(0, 0);
+            }).not.toThrow();
+
+            expect(ts._animationDataTexture).not.toBe(first);
+            expect(ts._animationDataTexture.renderer).toBe(renderer);
+        });
+
+        it('should make the texture again with the same renderer when the image changes', function ()
+        {
+            var renderer = makeMockRenderer();
+            var ts = makeAnimatedTileset(renderer);
+            var first = ts._animationDataTexture;
+            var image = {
+                get: function ()
+                {
+                    return { source: { glTexture: {} }, width: 64, height: 64 };
+                },
+                getFrameBounds: function ()
+                {
+                    return { x: 0, y: 0, width: 64, height: 64 };
+                },
+                source: [ { width: 64, height: 64 } ]
+            };
+
+            expect(function ()
+            {
+                ts.setImage(image);
+            }).not.toThrow();
+
+            expect(ts._animationDataTexture).not.toBe(first);
+            expect(ts._animationDataTexture.renderer).toBe(renderer);
+            expect(ts.total).toBe(4);
+        });
+    });
+
     describe('getTileProperties', function ()
     {
         it('should return null when tile index is not in this tileset', function ()
@@ -710,6 +833,18 @@ describe('Tileset', function ()
             ts.createAnimationDataTexture(renderer);
 
             expect(ts._animationDataTexture).not.toBeNull();
+        });
+
+        it('should return the new texture', function ()
+        {
+            var ts = new Tileset('tiles', 1, 32, 32, 0, 0, {}, {});
+            ts.updateTileData(160, 160);
+
+            var renderer = makeMockRenderer();
+            var texture = ts.createAnimationDataTexture(renderer);
+
+            expect(texture).toBeDefined();
+            expect(texture).toBe(ts._animationDataTexture);
         });
 
         it('should populate _animationDataIndexMap for animated tiles', function ()
