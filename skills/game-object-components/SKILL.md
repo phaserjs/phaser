@@ -177,7 +177,6 @@ These are on every Game Object, not in a component:
 `this.add.x()` creates and adds to the Scene. `this.make.x(config)` builds from a config object, and adds to the display list unless the config has `add: false` or the second argument is `false`. Some creators differ:
 
 - `this.make.graphics()` and `this.make.captureFrame()` only add with `add: true`.
-- `this.make.zone()` never adds.
 - `this.make.spriteGPULayer(config, addToScene)` only adds when `addToScene` is `true`.
 
 `this.add.existing(obj)` adds a built object, and puts it on the update list too if it has `preUpdate`, which a Sprite needs to animate.

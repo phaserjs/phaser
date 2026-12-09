@@ -137,4 +137,63 @@ describe('ZoneCreator', function ()
         expect(zone.width).toBe(0);
         expect(zone.height).toBe(0);
     });
+
+    it('should work without a config', function ()
+    {
+        var zone = scene.make.zone();
+
+        expect(zone.width).toBe(1);
+        expect(zone.height).toBe(1);
+    });
+
+    it('should add the Zone to the display list, as the Factory does', function ()
+    {
+        var viaAdd = scene.add.zone(0, 0, 100, 50);
+        var viaMake = scene.make.zone({ width: 100, height: 50 });
+
+        expect(scene.children.exists(viaAdd)).toBe(true);
+        expect(scene.children.exists(viaMake)).toBe(true);
+    });
+
+    it('should not add the Zone to the display list when config.add is false', function ()
+    {
+        var zone = scene.make.zone({ width: 100, add: false });
+
+        expect(scene.children.exists(zone)).toBe(false);
+    });
+
+    it('should not add the Zone to the display list when addToScene is false', function ()
+    {
+        var zone = scene.make.zone({ width: 100, add: true }, false);
+
+        expect(scene.children.exists(zone)).toBe(false);
+    });
+
+    it('should read the keys of a Game Object config', function ()
+    {
+        var zone = scene.make.zone({
+            x: 10,
+            y: 20,
+            width: 100,
+            height: 50,
+            origin: 0,
+            depth: 5,
+            visible: false,
+            scrollFactor: 0,
+            scale: 2,
+            angle: 90
+        });
+
+        expect(zone.x).toBe(10);
+        expect(zone.y).toBe(20);
+        expect(zone.width).toBe(100);
+        expect(zone.height).toBe(50);
+        expect(zone.originX).toBe(0);
+        expect(zone.originY).toBe(0);
+        expect(zone.depth).toBe(5);
+        expect(zone.visible).toBe(false);
+        expect(zone.scrollFactorX).toBe(0);
+        expect(zone.scaleX).toBe(2);
+        expect(zone.angle).toBe(90);
+    });
 });
