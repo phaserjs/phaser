@@ -143,4 +143,92 @@ describe('SpriteCreator', function ()
 
         expect(sprite.anims).toBeDefined();
     });
+
+    describe('with an anims object', function ()
+    {
+        beforeEach(function ()
+        {
+            scene.anims.create({
+                key: 'walk',
+                frames: [ { key: '__DEFAULT' }, { key: '__DEFAULT' }, { key: '__DEFAULT' }, { key: '__DEFAULT' } ],
+                frameRate: 10,
+                repeat: -1,
+                yoyo: true,
+                repeatDelay: 250,
+                delay: 100
+            });
+        });
+
+        afterEach(function ()
+        {
+            scene.anims.remove('walk');
+        });
+
+        it('should play it, as a PlayAnimationConfig does', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk' } });
+
+            expect(sprite.anims.isPlaying).toBe(true);
+            expect(sprite.anims.currentAnim.key).toBe('walk');
+        });
+
+        it('should keep the repeat, yoyo and delays of the animation', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk', play: true } });
+
+            expect(sprite.anims.repeat).toBe(-1);
+            expect(sprite.anims.yoyo).toBe(true);
+            expect(sprite.anims.repeatDelay).toBe(250);
+            expect(sprite.anims.delay).toBe(100);
+        });
+
+        it('should match sprite.play with the same config', function ()
+        {
+            var config = { key: 'walk', frameRate: 30, timeScale: 2, repeat: 3 };
+
+            var viaMake = scene.make.sprite({ key: '__DEFAULT', anims: config });
+            var viaPlay = scene.add.sprite(0, 0, '__DEFAULT').play(config);
+
+            expect(viaMake.anims.frameRate).toBe(30);
+            expect(viaMake.anims.timeScale).toBe(2);
+            expect(viaMake.anims.repeat).toBe(3);
+            expect(viaMake.anims.frameRate).toBe(viaPlay.anims.frameRate);
+            expect(viaMake.anims.timeScale).toBe(viaPlay.anims.timeScale);
+            expect(viaMake.anims.yoyo).toBe(viaPlay.anims.yoyo);
+            expect(viaMake.anims.repeatDelay).toBe(viaPlay.anims.repeatDelay);
+        });
+
+        it('should read random values', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk', repeat: { randInt: [ 2, 2 ] } } });
+
+            expect(sprite.anims.repeat).toBe(2);
+        });
+
+        it('should set how long the animation plays for from a duration', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk', duration: 4000 } });
+
+            expect(sprite.anims.duration).toBe(4000);
+        });
+
+        it('should play an Animation instance', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: scene.anims.get('walk') });
+
+            expect(sprite.anims.isPlaying).toBe(true);
+            expect(sprite.anims.currentAnim.key).toBe('walk');
+            expect(sprite.anims.repeat).toBe(-1);
+            expect(sprite.anims.frameRate).toBe(10);
+        });
+
+        it('should only load the animation when play is false', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk', play: false } });
+
+            expect(sprite.anims.isPlaying).toBe(false);
+            expect(sprite.anims.currentAnim.key).toBe('walk');
+            expect(sprite.anims.repeat).toBe(-1);
+        });
+    });
 });

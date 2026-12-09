@@ -69,30 +69,34 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
 
     describe('when anims is an object with a key', function ()
     {
-        it('should call anims.load with default values when play and delayedPlay are not set', function ()
+        it('should play the animation when play and delayedPlay are not set', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'walk' } });
 
-            expect(sprite.anims.load).toHaveBeenCalledWith({
-                key: 'walk',
-                delay: 0,
-                repeat: 0,
-                repeatDelay: 0,
-                yoyo: false,
-                startFrame: undefined
-            });
+            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk' });
+            expect(sprite.anims.load).not.toHaveBeenCalled();
+            expect(sprite.anims.playAfterDelay).not.toHaveBeenCalled();
         });
 
         it('should call anims.play when play is true', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
 
-            expect(sprite.anims.play).toHaveBeenCalled();
+            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk' });
             expect(sprite.anims.load).not.toHaveBeenCalled();
             expect(sprite.anims.playAfterDelay).not.toHaveBeenCalled();
         });
 
-        it('should pass the correct playConfig when play is true', function ()
+        it('should only pass on the keys it was given, so the others come from the animation', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
+
+            var callArg = sprite.anims.play.mock.calls[0][0];
+
+            expect(Object.keys(callArg)).toEqual([ 'key' ]);
+        });
+
+        it('should pass on the keys it was given', function ()
         {
             BuildGameObjectAnimation(sprite, {
                 anims: {
@@ -116,6 +120,69 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
             });
         });
 
+        it('should pass on every key of a PlayAnimationConfig', function ()
+        {
+            var config = {
+                key: 'walk',
+                frameRate: 30,
+                duration: 2000,
+                delay: 100,
+                repeat: -1,
+                repeatDelay: 250,
+                yoyo: true,
+                showBeforeDelay: true,
+                showOnStart: true,
+                hideOnComplete: true,
+                skipMissedFrames: false,
+                startFrame: 1,
+                timeScale: 2,
+                randomFrame: true
+            };
+
+            BuildGameObjectAnimation(sprite, { anims: config });
+
+            expect(sprite.anims.play).toHaveBeenCalledWith(config);
+        });
+
+        it('should pass on false and 0 values', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', yoyo: false, repeat: 0, startFrame: 0 } });
+
+            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk', yoyo: false, repeat: 0, startFrame: 0 });
+        });
+
+        it('should not pass on play or delayedPlay', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true, delayedPlay: 500 } });
+
+            var callArg = sprite.anims.play.mock.calls[0][0];
+
+            expect(callArg.play).toBeUndefined();
+            expect(callArg.delayedPlay).toBeUndefined();
+        });
+
+        it('should read function values', function ()
+        {
+            BuildGameObjectAnimation(sprite, {
+                anims: {
+                    key: 'walk',
+                    repeat: function () { return 4; },
+                    repeatDelay: function () { return 300; }
+                }
+            });
+
+            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk', repeat: 4, repeatDelay: 300 });
+        });
+
+        it('should play an Animation given as the key', function ()
+        {
+            var animation = { key: 'walk', frames: [] };
+
+            BuildGameObjectAnimation(sprite, { anims: { key: animation } });
+
+            expect(sprite.anims.play.mock.calls[0][0].key).toBe(animation);
+        });
+
         it('should call anims.playAfterDelay when delayedPlay is greater than zero', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'walk', delayedPlay: 500 } });
@@ -125,7 +192,7 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
             expect(sprite.anims.load).not.toHaveBeenCalled();
         });
 
-        it('should pass the correct playConfig and delay to playAfterDelay', function ()
+        it('should pass the play config and delay to playAfterDelay', function ()
         {
             BuildGameObjectAnimation(sprite, {
                 anims: {
@@ -136,17 +203,14 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
                 }
             });
 
-            expect(sprite.anims.playAfterDelay).toHaveBeenCalledWith(
-                {
-                    key: 'run',
-                    delay: 0,
-                    repeat: 2,
-                    repeatDelay: 0,
-                    yoyo: true,
-                    startFrame: undefined
-                },
-                300
-            );
+            expect(sprite.anims.playAfterDelay).toHaveBeenCalledWith({ key: 'run', repeat: 2, yoyo: true }, 300);
+        });
+
+        it('should call a delayedPlay function for the delay', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'run', delayedPlay: function () { return 750; } } });
+
+            expect(sprite.anims.playAfterDelay).toHaveBeenCalledWith({ key: 'run' }, 750);
         });
 
         it('should prefer play over delayedPlay when both are set', function ()
@@ -157,13 +221,30 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
             expect(sprite.anims.playAfterDelay).not.toHaveBeenCalled();
         });
 
+        it('should call anims.playAfterDelay when play is false and delayedPlay is set', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: false, delayedPlay: 500 } });
+
+            expect(sprite.anims.playAfterDelay).toHaveBeenCalledWith({ key: 'walk' }, 500);
+            expect(sprite.anims.play).not.toHaveBeenCalled();
+            expect(sprite.anims.load).not.toHaveBeenCalled();
+        });
+
         it('should call anims.load when play is false and delayedPlay is zero', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'idle', play: false, delayedPlay: 0 } });
 
-            expect(sprite.anims.load).toHaveBeenCalled();
+            expect(sprite.anims.load).toHaveBeenCalledWith({ key: 'idle' });
             expect(sprite.anims.play).not.toHaveBeenCalled();
             expect(sprite.anims.playAfterDelay).not.toHaveBeenCalled();
+        });
+
+        it('should call anims.load when play is false', function ()
+        {
+            BuildGameObjectAnimation(sprite, { anims: { key: 'idle', play: false, repeat: 2 } });
+
+            expect(sprite.anims.load).toHaveBeenCalledWith({ key: 'idle', repeat: 2 });
+            expect(sprite.anims.play).not.toHaveBeenCalled();
         });
 
         it('should not call any anim method when key is absent from the object', function ()
@@ -189,60 +270,6 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
             var result = BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
 
             expect(result).toBe(sprite);
-        });
-
-        it('should use default delay of 0 when not provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.delay).toBe(0);
-        });
-
-        it('should use default repeat of 0 when not provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.repeat).toBe(0);
-        });
-
-        it('should use default repeatDelay of 0 when not provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.repeatDelay).toBe(0);
-        });
-
-        it('should use default yoyo of false when not provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.yoyo).toBe(false);
-        });
-
-        it('should pass startFrame as undefined when not provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.startFrame).toBeUndefined();
-        });
-
-        it('should pass startFrame as a number when provided', function ()
-        {
-            BuildGameObjectAnimation(sprite, { anims: { key: 'walk', play: true, startFrame: 4 } });
-
-            var callArg = sprite.anims.play.mock.calls[0][0];
-
-            expect(callArg.startFrame).toBe(4);
         });
     });
 
