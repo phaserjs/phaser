@@ -11,7 +11,10 @@ function createMockTween (playing, paused, finished)
         isPlaying: function () { return playing || false; },
         isPaused: function () { return paused || false; },
         isFinished: function () { return finished || false; },
+        isRemoved: function () { return false; },
         stop: vi.fn(),
+        remove: vi.fn(),
+        destroy: vi.fn(),
         pause: vi.fn(),
         resume: vi.fn(),
         data: null,
@@ -98,6 +101,14 @@ function createTweenFollower (x, y, path)
             tweens.push(tween.reset());
 
             return tween;
+        },
+        remove: function (tween)
+        {
+            tweens.splice(tweens.indexOf(tween), 1);
+
+            tween.setRemovedState();
+
+            return parent;
         }
     };
 

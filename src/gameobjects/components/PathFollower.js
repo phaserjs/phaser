@@ -211,6 +211,8 @@ var PathFollower = {
             tween.stop();
         }
 
+        this.removePathTween();
+
         if (typeof config === 'number')
         {
             config = { duration: config };
@@ -379,6 +381,38 @@ var PathFollower = {
         }
 
         return this;
+    },
+
+    /**
+     * Removes the path tween of this PathFollower from the Tween Manager, and destroys it.
+     *
+     * The path tween persists, so the Tween Manager would otherwise keep it until the Scene
+     * shuts down. If the Tween Manager is in the middle of updating its tweens, it destroys
+     * the path tween at the end of the update instead.
+     *
+     * Called by `startFollow`, before it makes a new path tween, and when this PathFollower is destroyed.
+     *
+     * @method Phaser.GameObjects.Components.PathFollower#removePathTween
+     * @private
+     * @since 4.3.0
+     */
+    removePathTween: function ()
+    {
+        var tween = this.pathTween;
+
+        if (tween)
+        {
+            tween.persist = false;
+
+            tween.remove();
+
+            if (tween.isRemoved())
+            {
+                tween.destroy();
+            }
+
+            this.pathTween = null;
+        }
     },
 
     /**

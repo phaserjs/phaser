@@ -72,6 +72,21 @@ var PathFollower = new Class({
     {
         this.anims.update(time, delta);
         this.pathUpdate(time);
+    },
+
+    /**
+     * Handles the pre-destroy step for the PathFollower, which removes its path tween
+     * from the Tween Manager, and destroys its Animation component.
+     *
+     * @method Phaser.GameObjects.PathFollower#preDestroy
+     * @private
+     * @since 4.3.0
+     */
+    preDestroy: function ()
+    {
+        this.removePathTween();
+
+        Sprite.prototype.preDestroy.call(this);
     }
 
 });
