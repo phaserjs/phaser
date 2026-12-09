@@ -1,4 +1,5 @@
 var NormalTools = require('../../src/filters/NormalTools');
+var Vector3 = require('../../src/math/Vector3');
 
 describe('NormalTools', function ()
 {
@@ -93,6 +94,28 @@ describe('NormalTools', function ()
             expect(filter.ratioVector.x).toBe(1);
             expect(filter.ratioVector.y).toBe(0.5);
             expect(filter.ratioVector.z).toBe(0);
+        });
+
+        it('should apply config.ratioVector given as a Vector3', function ()
+        {
+            var vector = new Vector3(1, 0.5, 0.25);
+            var filter = new NormalTools(mockCamera, { ratioVector: vector });
+
+            expect(filter.ratioVector.x).toBe(1);
+            expect(filter.ratioVector.y).toBe(0.5);
+            expect(filter.ratioVector.z).toBe(0.25);
+        });
+
+        it('should copy a config.ratioVector given as a Vector3, rather than keep it', function ()
+        {
+            var vector = new Vector3(1, 0, 0);
+            var filter = new NormalTools(mockCamera, { ratioVector: vector });
+
+            vector.set(0, 1, 0);
+
+            expect(filter.ratioVector).not.toBe(vector);
+            expect(filter.ratioVector.x).toBe(1);
+            expect(filter.ratioVector.y).toBe(0);
         });
 
         it('should apply config.rotationSource as a function', function ()

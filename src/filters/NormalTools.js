@@ -153,7 +153,16 @@ var NormalTools = new Class({
         this.ratioVector = new Vector3(0, 0, 1);
         if (config.ratioVector)
         {
-            this.ratioVector.set(config.ratioVector[0], config.ratioVector[1], config.ratioVector[2]);
+            var ratioVector = config.ratioVector;
+
+            if (Array.isArray(ratioVector))
+            {
+                this.ratioVector.set(ratioVector[0], ratioVector[1], ratioVector[2]);
+            }
+            else
+            {
+                this.ratioVector.set(ratioVector);
+            }
         }
 
         /**
