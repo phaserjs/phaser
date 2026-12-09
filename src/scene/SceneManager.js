@@ -1175,6 +1175,8 @@ var SceneManager = new Class({
             //  Not actually running?
             this.start(key, data);
         }
+
+        return this;
     },
 
     /**

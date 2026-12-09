@@ -613,6 +613,62 @@ describe('SceneManager', function ()
         });
     });
 
+    describe('run', function ()
+    {
+        it('should wake a sleeping scene and return this', function ()
+        {
+            var manager = createBootedManager();
+            var scene = addSceneToManager(manager, 'Level1', CONST.SLEEPING);
+
+            var result = manager.run('Level1');
+
+            expect(scene.sys.settings.status).toBe(CONST.RUNNING);
+            expect(result).toBe(manager);
+        });
+
+        it('should resume a paused scene and return this', function ()
+        {
+            var manager = createBootedManager();
+            var scene = addSceneToManager(manager, 'Level1', CONST.PAUSED);
+
+            var result = manager.run('Level1');
+
+            expect(scene.sys.settings.status).toBe(CONST.RUNNING);
+            expect(result).toBe(manager);
+        });
+
+        it('should start a scene which is neither sleeping nor paused and return this', function ()
+        {
+            var manager = createBootedManager();
+            addSceneToManager(manager, 'Level1', CONST.START);
+
+            var result = manager.run('Level1');
+
+            expect(result).toBe(manager);
+        });
+
+        it('should return this when the scene is not found', function ()
+        {
+            var manager = createBootedManager();
+
+            var result = manager.run('NonExistent');
+
+            expect(result).toBe(manager);
+        });
+
+        it('should allow calls to be chained', function ()
+        {
+            var manager = createBootedManager();
+            var sceneA = addSceneToManager(manager, 'SceneA', CONST.SLEEPING);
+            var sceneB = addSceneToManager(manager, 'SceneB', CONST.PAUSED);
+
+            manager.run('SceneA').run('SceneB');
+
+            expect(sceneA.sys.settings.status).toBe(CONST.RUNNING);
+            expect(sceneB.sys.settings.status).toBe(CONST.RUNNING);
+        });
+    });
+
     describe('destroy', function ()
     {
         it('should clear all internal arrays and nullify references', function ()
