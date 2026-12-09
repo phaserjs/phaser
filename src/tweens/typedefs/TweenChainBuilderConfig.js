@@ -4,7 +4,7 @@
  * @since 3.60.0
  *
  * @property {any} [targets] - The object, or an array of objects, to run each tween on.
- * @property {(number|function)} [delay=0] - The number of milliseconds to delay before the chain will start.
+ * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [delay=0] - The number of milliseconds to delay before the chain will start. A function is called once, when the chain is made, and what it returns is used.
  * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [completeDelay=0] - The time the chain will wait before the onComplete event is dispatched once it has completed, in ms.
  * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [loop=0] - The number of times the chain will repeat. (A value of 1 means the chain will play twice, as it repeated once.) The first loop starts after every tween has completed once.
  * @property {(number|number[]|Phaser.Types.Tweens.TweenRandomValue|string|function|object)} [loopDelay=0] - The time the chain will pause before returning to the start for a repeat.

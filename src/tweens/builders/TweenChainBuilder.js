@@ -48,10 +48,10 @@ var TweenChainBuilder = function (parent, config)
 
     var chain = new TweenChain(parent);
 
-    chain.startDelay = GetValue(config, 'delay', 0);
+    chain.startDelay = GetAdvancedValue(config, 'delay', 0);
     chain.completeDelay = GetAdvancedValue(config, 'completeDelay', 0);
-    chain.loop = Math.round(GetAdvancedValue(config, 'loop', GetValue(config, 'repeat', 0)));
-    chain.loopDelay = Math.round(GetAdvancedValue(config, 'loopDelay', GetValue(config, 'repeatDelay', 0)));
+    chain.loop = Math.round(GetAdvancedValue(config, 'loop', GetAdvancedValue(config, 'repeat', 0)));
+    chain.loopDelay = Math.round(GetAdvancedValue(config, 'loopDelay', GetAdvancedValue(config, 'repeatDelay', 0)));
     chain.paused = GetBoolean(config, 'paused', false);
     chain.persist = GetBoolean(config, 'persist', false);
 

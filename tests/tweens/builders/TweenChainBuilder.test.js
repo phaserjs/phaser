@@ -1,9 +1,16 @@
 var TweenChainBuilder = require('../../../src/tweens/builders/TweenChainBuilder');
 var TweenChain = require('../../../src/tweens/tween/TweenChain');
+var MATH = require('../../../src/math');
+var RandomDataGenerator = require('../../../src/math/random-data-generator/RandomDataGenerator');
 
 describe('Phaser.Tweens.Builders.TweenChainBuilder', function ()
 {
     var mockParent;
+
+    beforeAll(function ()
+    {
+        MATH.RND = new RandomDataGenerator([ Date.now() ]);
+    });
 
     beforeEach(function ()
     {
@@ -181,6 +188,65 @@ describe('Phaser.Tweens.Builders.TweenChainBuilder', function ()
             var result = TweenChainBuilder(mockParent, { loopDelay: 99.9 });
 
             expect(result.loopDelay).toBe(100);
+        });
+
+        it('should call a delay function and use what it returns', function ()
+        {
+            var calls = 0;
+
+            var result = TweenChainBuilder(mockParent, {
+                delay: function ()
+                {
+                    calls++;
+
+                    return 500;
+                }
+            });
+
+            expect(calls).toBe(1);
+            expect(result.startDelay).toBe(500);
+        });
+
+        it('should set startDelay from a random delay', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { delay: { randInt: [ 250, 250 ] } });
+
+            expect(result.startDelay).toBe(250);
+        });
+
+        it('should call a repeat function and use what it returns as the loop', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { repeat: function () { return 2; } });
+
+            expect(result.loop).toBe(2);
+        });
+
+        it('should set loop from a random repeat', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { repeat: { randInt: [ 3, 3 ] } });
+
+            expect(result.loop).toBe(3);
+        });
+
+        it('should set loop from a repeat array of more than one value', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { repeat: [ 4, 4 ] });
+
+            expect(result.loop).toBe(4);
+        });
+
+        it('should call a repeatDelay function and use what it returns as the loopDelay', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { repeatDelay: function () { return 50; } });
+
+            expect(result.loopDelay).toBe(50);
+        });
+
+        it('should set loopDelay from a random repeatDelay', function ()
+        {
+            var result = TweenChainBuilder(mockParent, { repeatDelay: { randInt: [ 75, 75 ] } });
+
+            expect(result.loopDelay).toBe(75);
         });
 
         it('should set paused to true from config', function ()
