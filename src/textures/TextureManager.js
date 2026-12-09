@@ -1782,8 +1782,17 @@ var TextureManager = new Class({
 
         this.stamp.destroy();
 
+        //  The Scene of the TileSprite has been destroyed by now, so it can't be
+        //  destroyed as a Game Object. The textures it used went with the list above.
+        //  In Canvas, it also has canvases of its own, which go back to the pool.
+        if (this.tileSprite)
+        {
+            CanvasPool.remove(this.tileSprite);
+        }
+
         this.game = null;
         this.stamp = null;
+        this.tileSprite = null;
 
         CanvasPool.remove(this._tempCanvas);
     }
