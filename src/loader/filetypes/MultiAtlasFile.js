@@ -47,6 +47,8 @@ var MultiAtlasFile = new Class({
 
     function MultiAtlasFile (loader, key, atlasURL, path, baseURL, atlasXhrSettings, textureXhrSettings)
     {
+        var atlasExtension = 'json';
+
         if (IsPlainObject(key))
         {
             var config = key;
@@ -62,13 +64,19 @@ var MultiAtlasFile = new Class({
                 atlasURL = GetFastValue(config, 'atlasURL');
             }
 
-            atlasXhrSettings = GetFastValue(config, 'xhrSettings');
+            atlasExtension = GetFastValue(config, 'atlasExtension', atlasExtension);
+            atlasXhrSettings = GetFastValue(config, 'atlasXhrSettings', GetFastValue(config, 'xhrSettings'));
             path = GetFastValue(config, 'path');
             baseURL = GetFastValue(config, 'baseURL');
             textureXhrSettings = GetFastValue(config, 'textureXhrSettings');
         }
 
-        var data = new JSONFile(loader, key, atlasURL, atlasXhrSettings);
+        var data = new JSONFile(loader, {
+            key: key,
+            url: atlasURL,
+            extension: atlasExtension,
+            xhrSettings: atlasXhrSettings
+        });
 
         MultiFile.call(this, loader, 'multiatlas', key, [ data ]);
 

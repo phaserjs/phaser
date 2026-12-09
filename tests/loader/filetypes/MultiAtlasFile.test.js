@@ -168,6 +168,52 @@ describe('MultiAtlasFile', function ()
 
             expect(file.files[0].xhrSettings).toMatchObject(xhrSettings);
         });
+
+        it('should read atlasXhrSettings from config for the JSON file', function ()
+        {
+            var loader = createMockLoader();
+            var file = new MultiAtlasFile(loader, { key: 'atlas8', atlasURL: 'atlas8.json', atlasXhrSettings: { timeout: 1234 } });
+
+            expect(file.files[0].xhrSettings.timeout).toBe(1234);
+        });
+
+        it('should use atlasXhrSettings rather than xhrSettings when both are given', function ()
+        {
+            var loader = createMockLoader();
+            var file = new MultiAtlasFile(loader, {
+                key: 'atlas9',
+                atlasURL: 'atlas9.json',
+                atlasXhrSettings: { timeout: 1234 },
+                xhrSettings: { timeout: 5678 }
+            });
+
+            expect(file.files[0].xhrSettings.timeout).toBe(1234);
+        });
+
+        it('should use atlasExtension from config when no url is given', function ()
+        {
+            var loader = createMockLoader();
+            var file = new MultiAtlasFile(loader, { key: 'atlas10', atlasExtension: 'txt' });
+
+            expect(file.files[0].url).toBe('atlas10.txt');
+        });
+
+        it('should use the json extension when no url or atlasExtension is given', function ()
+        {
+            var loader = createMockLoader();
+            var file = new MultiAtlasFile(loader, { key: 'atlas11' });
+
+            expect(file.files[0].url).toBe('atlas11.json');
+        });
+
+        it('should use a JSON object given as the atlasURL as the data', function ()
+        {
+            var loader = createMockLoader();
+            var data = { textures: [] };
+            var file = new MultiAtlasFile(loader, { key: 'atlas12', atlasURL: data });
+
+            expect(file.files[0].data).toBe(data);
+        });
     });
 
     describe('onFileComplete', function ()
