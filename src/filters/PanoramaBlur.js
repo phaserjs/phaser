@@ -77,7 +77,7 @@ var PanoramaBlur = new Class({
          * @type {number}
          * @since 4.0.0
          */
-        this.radius = config.radius || 1;
+        this.radius = (config.radius === undefined) ? 1 : config.radius;
 
         /**
          * The number of samples to take along the X axis. More samples produces a more accurate blur, but at the cost of performance. The X axis in a panorama is usually wider than the Y axis.

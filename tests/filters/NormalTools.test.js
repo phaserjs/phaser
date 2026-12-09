@@ -87,6 +87,13 @@ describe('NormalTools', function ()
             expect(filter.ratioRadius).toBe(0.5);
         });
 
+        it('should accept a config.ratioRadius of 0, which uses a single point', function ()
+        {
+            var filter = new NormalTools(mockCamera, { ratioRadius: 0 });
+
+            expect(filter.ratioRadius).toBe(0);
+        });
+
         it('should apply config.ratioVector', function ()
         {
             var filter = new NormalTools(mockCamera, { ratioVector: [ 1, 0.5, 0 ] });

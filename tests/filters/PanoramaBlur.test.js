@@ -99,12 +99,11 @@ describe('PanoramaBlur', function ()
             expect(filter.active).toBe(true);
         });
 
-        it('should fall back to default radius of 1 when radius is 0 in config', function ()
+        it('should accept a radius of 0 in config, which samples a single point', function ()
         {
             var filter = new PanoramaBlur(mockCamera, { radius: 0 });
 
-            // Due to || operator, falsy 0 falls back to 1
-            expect(filter.radius).toBe(1);
+            expect(filter.radius).toBe(0);
         });
 
         it('should fall back to default samplesX of 32 when samplesX is 0 in config', function ()

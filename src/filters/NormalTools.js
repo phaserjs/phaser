@@ -178,7 +178,7 @@ var NormalTools = new Class({
          * @default 1
          * @since 4.0.0
          */
-        this.ratioRadius = config.ratioRadius || 1;
+        this.ratioRadius = (config.ratioRadius === undefined) ? 1 : config.ratioRadius;
     },
 
     /**
