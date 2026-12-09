@@ -1391,6 +1391,8 @@ var BaseCamera = new Class({
      */
     setViewport: function (x, y, width, height)
     {
+        if (height === undefined) { height = width; }
+
         this.x = x;
         this.y = y;
         this.width = width;

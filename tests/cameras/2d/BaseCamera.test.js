@@ -1081,6 +1081,17 @@ describe('BaseCamera', function ()
 
             expect(camera.setViewport(0, 0, 800, 600)).toBe(camera);
         });
+
+        it('should set the height to the width when no height is given', function ()
+        {
+            var camera = new BaseCamera(0, 0, 800, 600);
+
+            camera.setViewport(10, 20, 400);
+
+            expect(camera.width).toBe(400);
+            expect(camera.height).toBe(400);
+            expect(camera.centerY).toBe(220);
+        });
     });
 
     describe('setZoom', function ()
