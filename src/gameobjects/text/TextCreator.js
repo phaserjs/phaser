@@ -8,6 +8,7 @@
 var BuildGameObject = require('../BuildGameObject');
 var GameObjectCreator = require('../GameObjectCreator');
 var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
+var GetValue = require('../../utils/object/GetValue');
 var Text = require('./Text');
 
 /**
@@ -56,23 +57,32 @@ GameObjectCreator.register('text', function (config, addToScene)
     //     rtl: [ 'rtl', false ]
     // }
 
-    var content = GetAdvancedValue(config, 'text', '');
+    //  An array of strings is the lines of the text, not a list to pick one from
+
+    var content = GetValue(config, 'text', '');
+
+    if (!Array.isArray(content))
+    {
+        content = GetAdvancedValue(config, 'text', '');
+    }
+
     var style = GetAdvancedValue(config, 'style', null);
+
+    var text = new Text(this.scene, 0, 0, content, style);
 
     //  Padding
     //      { padding: 2 }
     //      { padding: { x: , y: }}
     //      { padding: { left: , top: }}
     //      { padding: { left: , right: , top: , bottom: }}
+    //  It is set on the Text, so the style object isn't changed
 
     var padding = GetAdvancedValue(config, 'padding', null);
 
     if (padding !== null)
     {
-        style.padding = padding;
+        text.setPadding(padding);
     }
-
-    var text = new Text(this.scene, 0, 0, content, style);
 
     if (addToScene !== undefined)
     {
@@ -84,7 +94,13 @@ GameObjectCreator.register('text', function (config, addToScene)
     //  Text specific config options:
 
     text.autoRound = GetAdvancedValue(config, 'autoRound', true);
-    text.resolution = GetAdvancedValue(config, 'resolution', 1);
+
+    var resolution = GetAdvancedValue(config, 'resolution', null);
+
+    if (resolution !== null)
+    {
+        text.setResolution(resolution);
+    }
 
     return text;
 });
