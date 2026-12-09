@@ -223,6 +223,46 @@ describe('Phaser.Physics.Arcade.Factory', function ()
 
             expect(group.name).toBe('empty');
         });
+
+        it('should create Arcade Sprites when made from an array of Game Objects', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.staticGroup([ a ]);
+
+            expect(group.classType).toBe(helper.Phaser.Physics.Arcade.Sprite);
+
+            var made = group.create(100, 100, '__DEFAULT');
+
+            expect(made instanceof helper.Phaser.Physics.Arcade.Sprite).toBe(true);
+            expect(typeof made.refreshBody).toBe('function');
+            expect(made.body.physicsType).toBe(helper.Phaser.Physics.Arcade.STATIC_BODY);
+        });
+
+        it('should create Arcade Sprites when made from a single Game Object', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.staticGroup(a);
+
+            expect(group.classType).toBe(helper.Phaser.Physics.Arcade.Sprite);
+        });
+
+        it('should refresh the bodies after createMultiple when made from an array of Game Objects', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.staticGroup([ a ]);
+
+            expect(group.createMultipleCallback).toBe(group.createMultipleCallbackHandler);
+
+            a.setPosition(300, 200);
+
+            group.createMultiple({ key: '__DEFAULT', quantity: 1 });
+
+            expect(a.body.x).toBe(284);
+            expect(a.body.y).toBe(184);
+        });
     });
 
     describe('existing', function ()

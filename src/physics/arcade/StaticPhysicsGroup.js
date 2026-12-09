@@ -97,6 +97,8 @@ var StaticPhysicsGroup = new Class({
 
             config.internalCreateCallback = this.createCallbackHandler;
             config.internalRemoveCallback = this.removeCallbackHandler;
+            config.createMultipleCallback = this.createMultipleCallbackHandler;
+            config.classType = GetFastValue(config, 'classType', ArcadeSprite);
         }
 
         /**
@@ -107,6 +109,20 @@ var StaticPhysicsGroup = new Class({
          * @since 3.0.0
          */
         this.world = world;
+
+        /**
+         * The class to create new Group members from.
+         *
+         * This should be either `Phaser.Physics.Arcade.Image`, `Phaser.Physics.Arcade.Sprite`, or a class extending one of those.
+         *
+         * The constructor arguments must match `(scene, x, y, texture, frame)`.
+         *
+         * @name Phaser.Physics.Arcade.StaticGroup#classType
+         * @type {function}
+         * @default ArcadeSprite
+         * @since 3.0.0
+         * @see Phaser.Types.GameObjects.Group.GroupClassTypeConstructor
+         */
 
         /**
          * The type of physics body assigned to children of this group.
