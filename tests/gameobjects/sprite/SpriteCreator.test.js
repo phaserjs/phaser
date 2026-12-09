@@ -164,9 +164,17 @@ describe('SpriteCreator', function ()
             scene.anims.remove('walk');
         });
 
-        it('should play it, as a PlayAnimationConfig does', function ()
+        it('should only load it, unless play is true', function ()
         {
             var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk' } });
+
+            expect(sprite.anims.isPlaying).toBe(false);
+            expect(sprite.anims.currentAnim.key).toBe('walk');
+        });
+
+        it('should play it when play is true', function ()
+        {
+            var sprite = scene.make.sprite({ key: '__DEFAULT', anims: { key: 'walk', play: true } });
 
             expect(sprite.anims.isPlaying).toBe(true);
             expect(sprite.anims.currentAnim.key).toBe('walk');
@@ -212,11 +220,11 @@ describe('SpriteCreator', function ()
             expect(sprite.anims.duration).toBe(4000);
         });
 
-        it('should play an Animation instance', function ()
+        it('should load an Animation instance', function ()
         {
             var sprite = scene.make.sprite({ key: '__DEFAULT', anims: scene.anims.get('walk') });
 
-            expect(sprite.anims.isPlaying).toBe(true);
+            expect(sprite.anims.isPlaying).toBe(false);
             expect(sprite.anims.currentAnim.key).toBe('walk');
             expect(sprite.anims.repeat).toBe(-1);
             expect(sprite.anims.frameRate).toBe(10);

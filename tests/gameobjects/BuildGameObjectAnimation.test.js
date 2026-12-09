@@ -69,12 +69,12 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
 
     describe('when anims is an object with a key', function ()
     {
-        it('should play the animation when play and delayedPlay are not set', function ()
+        it('should only load the animation when play and delayedPlay are not set', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'walk' } });
 
-            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk' });
-            expect(sprite.anims.load).not.toHaveBeenCalled();
+            expect(sprite.anims.load).toHaveBeenCalledWith({ key: 'walk' });
+            expect(sprite.anims.play).not.toHaveBeenCalled();
             expect(sprite.anims.playAfterDelay).not.toHaveBeenCalled();
         });
 
@@ -141,14 +141,14 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
 
             BuildGameObjectAnimation(sprite, { anims: config });
 
-            expect(sprite.anims.play).toHaveBeenCalledWith(config);
+            expect(sprite.anims.load).toHaveBeenCalledWith(config);
         });
 
         it('should pass on false and 0 values', function ()
         {
             BuildGameObjectAnimation(sprite, { anims: { key: 'walk', yoyo: false, repeat: 0, startFrame: 0 } });
 
-            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk', yoyo: false, repeat: 0, startFrame: 0 });
+            expect(sprite.anims.load).toHaveBeenCalledWith({ key: 'walk', yoyo: false, repeat: 0, startFrame: 0 });
         });
 
         it('should not pass on play or delayedPlay', function ()
@@ -171,14 +171,14 @@ describe('Phaser.GameObjects.BuildGameObjectAnimation', function ()
                 }
             });
 
-            expect(sprite.anims.play).toHaveBeenCalledWith({ key: 'walk', repeat: 4, repeatDelay: 300 });
+            expect(sprite.anims.load).toHaveBeenCalledWith({ key: 'walk', repeat: 4, repeatDelay: 300 });
         });
 
         it('should play an Animation given as the key', function ()
         {
             var animation = { key: 'walk', frames: [] };
 
-            BuildGameObjectAnimation(sprite, { anims: { key: animation } });
+            BuildGameObjectAnimation(sprite, { anims: { key: animation, play: true } });
 
             expect(sprite.anims.play.mock.calls[0][0].key).toBe(animation);
         });
