@@ -841,9 +841,9 @@ var Matrix4 = new Class({
         var ty = t * y;
 
         return this.setValues(
-            tx * x + c, tx * y - s * z, tx * z + s * y, 0,
-            tx * y + s * z, ty * y + c, ty * z - s * x, 0,
-            tx * z - s * y, ty * z + s * x, t * z * z + c, 0,
+            tx * x + c, tx * y + s * z, tx * z - s * y, 0,
+            tx * y - s * z, ty * y + c, ty * z + s * x, 0,
+            tx * z + s * y, ty * z - s * x, t * z * z + c, 0,
             0, 0, 0, 1
         );
     },
