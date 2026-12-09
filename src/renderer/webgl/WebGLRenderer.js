@@ -1394,22 +1394,28 @@ var WebGLRenderer = new Class({
     /**
      * Returns a compressed texture format GLenum name based on the given format.
      *
+     * Returns `null` if this device doesn't support the base format, or the format
+     * isn't one of those in the base format, or no format is given.
+     *
      * @method Phaser.Renderer.WebGL.WebGLRenderer#getCompressedTextureName
      * @since 3.60.0
      *
      * @param {string} baseFormat - The Base Format to check.
-     * @param {GLenum} [format] - An optional GLenum format to check within the base format.
+     * @param {GLenum} [format] - The GLenum format to look for within the base format.
      *
-     * @return {string} The compressed texture format name, as a string.
+     * @return {string} The compressed texture format name, as a string, or `null` if it isn't supported.
      */
     getCompressedTextureName: function (baseFormat, format)
     {
         var supportedFormats = this.compression[baseFormat.toUpperCase()];
 
-        if (format in supportedFormats)
+        //  A base format the device lacks is undefined, and IMG is true, so only look in an object
+        if (supportedFormats && typeof supportedFormats === 'object' && format in supportedFormats)
         {
             return supportedFormats[format];
         }
+
+        return null;
     },
 
     /**
