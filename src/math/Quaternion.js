@@ -49,6 +49,8 @@ var Quaternion = new Class({
 
     function Quaternion (x, y, z, w)
     {
+        if (w === undefined) { w = 1; }
+
         /**
          * The x component of this Quaternion.
          *
@@ -173,7 +175,7 @@ var Quaternion = new Class({
      *
      * @name Phaser.Math.Quaternion#w
      * @type {number}
-     * @default 0
+     * @default 1
      * @since 3.0.0
      */
     w: {

@@ -6,13 +6,36 @@ describe('Quaternion', function ()
 {
     describe('constructor', function ()
     {
-        it('should create a quaternion with default values', function ()
+        it('should create an identity quaternion with default values', function ()
         {
             var q = new Quaternion();
             expect(q.x).toBe(0);
             expect(q.y).toBe(0);
             expect(q.z).toBe(0);
+            expect(q.w).toBe(1);
+        });
+
+        it('should default w to 1 when only x, y and z are given', function ()
+        {
+            var q = new Quaternion(1, 2, 3);
+            expect(q.x).toBe(1);
+            expect(q.y).toBe(2);
+            expect(q.z).toBe(3);
+            expect(q.w).toBe(1);
+        });
+
+        it('should keep a w of 0 when it is given', function ()
+        {
+            var q = new Quaternion(1, 2, 3, 0);
             expect(q.w).toBe(0);
+        });
+
+        it('should not rotate a vector when made with no values', function ()
+        {
+            var v = new Vector3(1, 2, 3).transformQuat(new Quaternion());
+            expect(v.x).toBeCloseTo(1);
+            expect(v.y).toBeCloseTo(2);
+            expect(v.z).toBeCloseTo(3);
         });
 
         it('should create a quaternion with given values', function ()
