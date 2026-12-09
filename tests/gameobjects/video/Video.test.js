@@ -48,6 +48,7 @@ function createMockVideo (options)
         scene: {
             sys: {
                 textures: {
+                    checkKey: function () { return true; },
                     create: options.create || vi.fn()
                 }
             }
@@ -364,6 +365,146 @@ describe('Video', function ()
                 expect(scene.textures.get(key)).toBe(video.videoTexture);
                 expect(scene.textures.get('intro')).toBe(other);
                 expect(error).toHaveBeenCalledWith('Texture key already in use: intro');
+            });
+
+            it('should not take a key which another texture has before the first frame, which then does not throw', function ()
+            {
+                var video = addVideo();
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(video.saveTexture('intro')).toBe(false);
+                expect(error).toHaveBeenCalledWith('Texture key already in use: intro');
+
+                expect(function ()
+                {
+                    showFirstFrame(video);
+                }).not.toThrow();
+
+                expect(video.videoTexture.key).not.toBe('intro');
+                expect(scene.textures.get(video.videoTexture.key)).toBe(video.videoTexture);
+                expect(scene.textures.get('intro')).toBe(other);
+            });
+
+            it('should not throw when the key is taken before the first frame', function ()
+            {
+                var video = addVideo();
+
+                expect(video.saveTexture('intro')).toBe(false);
+
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(function ()
+                {
+                    showFirstFrame(video);
+                }).not.toThrow();
+
+                expect(video.videoTexture.key).not.toBe('intro');
+                expect(scene.textures.get(video.videoTexture.key)).toBe(video.videoTexture);
+                expect(scene.textures.get('intro')).toBe(other);
+            });
+        });
+
+        describe('destroy', function ()
+        {
+            it('should remove its video texture from the Texture Manager', function ()
+            {
+                var video = addVideo();
+
+                showFirstFrame(video);
+
+                var key = video.videoTexture.key;
+
+                video.destroy();
+
+                expect(scene.textures.exists(key)).toBe(false);
+            });
+
+            it('should remove its snapshot texture from the Texture Manager', function ()
+            {
+                var video = addVideo();
+                var key = video.snapshot().key;
+
+                video.destroy();
+
+                expect(scene.textures.exists(key)).toBe(false);
+            });
+
+            it('should keep a video texture which was saved', function ()
+            {
+                var video = addVideo();
+
+                video.saveTexture('intro');
+                showFirstFrame(video);
+
+                var texture = video.videoTexture;
+
+                video.destroy();
+
+                expect(scene.textures.get('intro')).toBe(texture);
+            });
+
+            it('should keep a snapshot texture which was saved', function ()
+            {
+                var video = addVideo();
+                var snapshot = video.snapshot();
+
+                video.saveSnapshotTexture('still');
+                video.destroy();
+
+                expect(scene.textures.get('still')).toBe(snapshot);
+            });
+
+            it('should keep a snapshot texture which was saved before it was drawn', function ()
+            {
+                var video = addVideo();
+                var snapshot = video.saveSnapshotTexture('still');
+
+                video.snapshot();
+                video.destroy();
+
+                expect(scene.textures.get('still')).toBe(snapshot);
+            });
+
+            it('should not remove the missing texture when destroyed before the first frame', function ()
+            {
+                var video = addVideo();
+
+                //  As loading a video does, until the first frame is ready.
+                video.setTexture('__MISSING');
+
+                video.destroy();
+
+                expect(scene.textures.exists('__MISSING')).toBe(true);
+            });
+
+            it('should leave the texture saved by a Video of the last run of a Scene, and not throw, in the next', function ()
+            {
+                var first = addVideo();
+
+                first.saveTexture('intro');
+                showFirstFrame(first);
+
+                var saved = first.videoTexture;
+
+                first.destroy();
+
+                var second = addVideo();
+
+                second.saveTexture('intro');
+
+                expect(function ()
+                {
+                    showFirstFrame(second);
+                }).not.toThrow();
+
+                expect(scene.textures.get('intro')).toBe(saved);
+
+                var key = second.videoTexture.key;
+
+                second.destroy();
+
+                expect(scene.textures.exists(key)).toBe(false);
+                expect(scene.textures.get('intro')).toBe(saved);
             });
         });
 

@@ -219,6 +219,28 @@ var Video = new Class({
         this._key = UUID();
 
         /**
+         * Has the video texture been saved, with `saveTexture`? If not, it is removed
+         * from the Texture Manager when this Video is destroyed.
+         *
+         * @name Phaser.GameObjects.Video#_textureSaved
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._textureSaved = false;
+
+        /**
+         * Has the snapshot texture been saved, with `saveSnapshotTexture`? If not, it is
+         * removed from the Texture Manager when this Video is destroyed.
+         *
+         * @name Phaser.GameObjects.Video#_snapshotSaved
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._snapshotSaved = false;
+
+        /**
          * An internal flag holding the current state of the video lock, should document interaction be required
          * before playback can begin.
          *
@@ -900,7 +922,17 @@ var Video = new Class({
 
                 if (!texture)
                 {
-                    texture = this.scene.sys.textures.create(this._key, video, width, height);
+                    var textures = this.scene.sys.textures;
+
+                    //  The key given to `saveTexture` may have been taken since. If so,
+                    //  this logs an error, and the texture is made under a key of its own.
+                    if (!textures.checkKey(this._key))
+                    {
+                        this._key = UUID();
+                        this._textureSaved = false;
+                    }
+
+                    texture = textures.create(this._key, video, width, height);
 
                     texture.add('__BASE', 0, 0, 0, width, height);
 
@@ -1428,6 +1460,10 @@ var Video = new Class({
      * If another texture already has the key, the snapshot texture isn't renamed, and an
      * error is logged. Remove the other texture first.
      *
+     * A saved snapshot texture isn't removed from the Texture Manager when this Video is
+     * destroyed. Remove it with `this.textures.remove(key)` when done. A snapshot texture
+     * which wasn't saved is removed.
+     *
      * By default it will create a single base texture. You can add frames to the texture
      * by using the `Texture.add` method. After doing this, you can then allow Game Objects
      * to use a specific frame.
@@ -1441,13 +1477,25 @@ var Video = new Class({
      */
     saveSnapshotTexture: function (key)
     {
-        if (this.snapshotTexture)
+        var textures = this.scene.sys.textures;
+        var snap = this.snapshotTexture;
+
+        if (snap)
         {
-            this.scene.sys.textures.renameTexture(this.snapshotTexture.key, key);
+            if (key === snap.key || textures.renameTexture(snap.key, key))
+            {
+                this._snapshotSaved = true;
+            }
         }
         else
         {
-            this.snapshotTexture = this.scene.sys.textures.createCanvas(key, this.width, this.height);
+            snap = textures.createCanvas(key, this.width, this.height);
+
+            if (snap)
+            {
+                this.snapshotTexture = snap;
+                this._snapshotSaved = true;
+            }
         }
 
         return this.snapshotTexture;
@@ -2283,9 +2331,12 @@ var Video = new Class({
      *
      * Calling `saveTexture` again will not save another copy of the same texture, it will just rename the existing one.
      *
-     * If the texture exists, and another texture already has the key, this texture isn't
-     * renamed, an error is logged, and this method returns `false`. Remove the other texture
-     * first.
+     * If another texture already has the key, this texture doesn't take it, an error is
+     * logged, and this method returns `false`. Remove the other texture first.
+     *
+     * A saved texture isn't removed from the Texture Manager when this Video is destroyed,
+     * though it no longer updates. Remove it with `this.textures.remove(key)` when done.
+     * A texture which wasn't saved is removed.
      *
      * By default it will create a single base texture. You can add frames to the texture
      * by using the `Texture.add` method. After doing this, you can then allow Game Objects
@@ -2306,17 +2357,25 @@ var Video = new Class({
     {
         if (flipY === undefined) { flipY = true; }
 
+        var textures = this.scene.sys.textures;
+
         if (this.videoTexture)
         {
-            if (key !== this._key && !this.scene.sys.textures.renameTexture(this._key, key))
+            if (key !== this._key && !textures.renameTexture(this._key, key))
             {
                 return false;
             }
 
             this.videoTextureSource.setFlipY(flipY);
         }
+        else if (key !== this._key && !textures.checkKey(key))
+        {
+            //  The texture would be made with this key, which another texture has.
+            return false;
+        }
 
         this._key = key;
+        this._textureSaved = true;
         this.glFlipY = flipY;
 
         return (this.videoTexture) ? true : false;
@@ -2408,6 +2467,9 @@ var Video = new Class({
      *
      * This calls `Video.stop` and optionally `Video.removeVideoElement`.
      *
+     * It removes the video texture and the snapshot texture from the Texture Manager,
+     * unless they were saved with `saveTexture` or `saveSnapshotTexture`.
+     *
      * If any Sprites are using this Video as their texture it is up to you to manage those.
      *
      * @method Phaser.GameObjects.Video#preDestroy
@@ -2421,6 +2483,24 @@ var Video = new Class({
         this.removeLoadEventHandlers();
 
         this.removeVideoElement();
+
+        var textures = this.scene.sys.textures;
+
+        //  Textures which weren't saved go with this Video, as the texture of a
+        //  Render Texture does. Saved ones stay, for the Game Objects using their keys.
+        if (this.videoTexture && !this._textureSaved)
+        {
+            textures.remove(this.videoTexture);
+        }
+
+        if (this.snapshotTexture && !this._snapshotSaved)
+        {
+            textures.remove(this.snapshotTexture);
+        }
+
+        this.videoTexture = null;
+        this.videoTextureSource = null;
+        this.snapshotTexture = null;
 
         var game = this.scene.sys.game.events;
 
