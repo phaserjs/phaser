@@ -1535,7 +1535,7 @@ var WebGLRenderer = new Class({
      */
     hasExtension: function (extensionName)
     {
-        return this.supportedExtensions ? this.supportedExtensions.indexOf(extensionName) : false;
+        return this.supportedExtensions ? this.supportedExtensions.indexOf(extensionName) !== -1 : false;
     },
 
     /**
@@ -1546,7 +1546,7 @@ var WebGLRenderer = new Class({
      *
      * @param {string} extensionName - The name of the extension to load.
      *
-     * @return {object} WebGL extension if the extension is supported
+     * @return {object} WebGL extension if the extension is supported, otherwise `null`.
      */
     getExtension: function (extensionName)
     {
