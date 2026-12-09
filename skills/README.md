@@ -84,6 +84,12 @@ Start with [phaser4-core](phaser4-core/SKILL.md). It has the rules every piece o
 | [data-manager](data-manager/SKILL.md) | The Data Manager and the registry: storing state and listening for changes |
 | [events-system](events-system/SKILL.md) | Event emitters, custom events, event constants and removing listeners |
 
+### Shipping
+
+| Skill | Covers |
+| --- | --- |
+| [building-and-publishing](building-and-publishing/SKILL.md) | A production build that works once hosted, testing the build, and putting the game online, on phaser.io first |
+
 ## Checking them
 
 `tests/skills/Skills.test.js` checks every skill against `src/`: its frontmatter, its links, and that every factory, loader method and event name it uses exists. `tests/skills/SkillsSite.test.js` checks the files built for phaser.io. Run them with `npx vitest run tests/skills`.
