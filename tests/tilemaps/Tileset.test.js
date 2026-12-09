@@ -249,7 +249,7 @@ describe('Tileset', function ()
         });
     });
 
-    describe('updating a Tileset which has an animation data texture', function ()
+    describe('a Tileset which has an animation data texture', function ()
     {
         //  Like a WebGL Renderer, it lists the textures it made, and each texture holds its renderer until it is destroyed.
         function makeMockRenderer ()
@@ -380,6 +380,34 @@ describe('Tileset', function ()
             ts.setSpacing(0, 0);
 
             expect(renderer.glTextureWrappers).toEqual([ ts._animationDataTexture ]);
+        });
+
+        it('should delete the texture when destroyed, and make it again when it is next asked for', function ()
+        {
+            var renderer = makeMockRenderer();
+            var ts = makeAnimatedTileset(renderer);
+            var first = ts._animationDataTexture;
+
+            ts.destroy();
+
+            expect(renderer.glTextureWrappers.length).toBe(0);
+            expect(first.renderer).toBeNull();
+            expect(ts._animationDataTexture).toBeNull();
+
+            var map = ts.getAnimationDataIndexMap(renderer);
+
+            expect(map.get(0)).toBe(0);
+            expect(renderer.glTextureWrappers).toEqual([ ts._animationDataTexture ]);
+        });
+
+        it('should do nothing when destroyed with no texture', function ()
+        {
+            var ts = new Tileset('tiles', 1, 32, 32);
+
+            expect(function ()
+            {
+                ts.destroy();
+            }).not.toThrow();
         });
     });
 

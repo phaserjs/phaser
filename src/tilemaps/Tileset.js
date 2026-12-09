@@ -688,6 +688,29 @@ var Tileset = new Class({
         this.maxAnimationLength = maxLength;
 
         return this._animationDataTexture;
+    },
+
+    /**
+     * Deletes the animation data texture of this Tileset, if it has one.
+     *
+     * A TilemapGPULayer which draws this Tileset after this makes the texture again.
+     * This is called when the last TilemapGPULayer of a Tilemap which uses this
+     * Tileset is destroyed.
+     *
+     * @method Phaser.Tilemaps.Tileset#destroy
+     * @since 4.3.0
+     */
+    destroy: function ()
+    {
+        var texture = this._animationDataTexture;
+
+        if (texture)
+        {
+            texture.renderer.deleteTexture(texture);
+        }
+
+        this._animationDataTexture = null;
+        this._animationDataIndexMap = null;
     }
 
 });

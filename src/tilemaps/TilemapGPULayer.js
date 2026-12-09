@@ -307,6 +307,63 @@ var TilemapGPULayer = new Class({
 
         var u8 = new Uint8Array(u32.buffer);
         this.layerDataTexture = renderer.createUint8ArrayTexture(u8, layer.width, layer.height, false, true);
+    },
+
+    /**
+     * Destroys this TilemapGPULayer and removes its link to the associated LayerData.
+     *
+     * Its layer data texture is deleted. So is the animation data texture of its
+     * Tileset, unless another layer of the Tilemap uses the Tileset. The Tileset
+     * makes it again if a layer draws it after this.
+     *
+     * @method Phaser.Tilemaps.TilemapGPULayer#destroy
+     * @since 4.3.0
+     *
+     * @param {boolean} [removeFromTilemap=true] - Remove this layer from the parent Tilemap?
+     */
+    destroy: function (removeFromTilemap)
+    {
+        var tilemap = this.tilemap;
+        var tileset = this.tileset;
+
+        //  If there is no Tilemap, this layer has already been destroyed.
+        if (tilemap)
+        {
+            var layers = tilemap.layers;
+            var shared = false;
+
+            for (var i = 0; i < layers.length; i++)
+            {
+                var tilemapLayer = layers[i].tilemapLayer;
+
+                if (tilemapLayer && tilemapLayer !== this && tilemapLayer.tileset === tileset)
+                {
+                    shared = true;
+                }
+            }
+
+            if (!shared)
+            {
+                tileset.destroy();
+            }
+        }
+
+        TilemapLayerBase.prototype.destroy.call(this, removeFromTilemap);
+    },
+
+    /**
+     * Internal destroy handler, called as part of the destroy process.
+     * It deletes the layer data texture.
+     *
+     * @method Phaser.Tilemaps.TilemapGPULayer#preDestroy
+     * @protected
+     * @since 4.3.0
+     */
+    preDestroy: function ()
+    {
+        this.scene.renderer.deleteTexture(this.layerDataTexture);
+
+        this.layerDataTexture = null;
     }
 });
 
