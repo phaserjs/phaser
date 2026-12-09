@@ -46,20 +46,18 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
         var layer = Object.create(SpriteGPULayer.prototype);
         var dataBuffer = new ArrayBuffer(STRIDE * size);
 
-        layer.submitterNode = {
-            instanceBufferLayout: {
-                layout: { stride: STRIDE },
-                buffer: {
-                    viewF32: new Float32Array(dataBuffer),
-                    viewU32: new Uint32Array(dataBuffer),
-                    viewU8: new Uint8Array(dataBuffer)
-                }
-            }
-        };
-
-        //  Like a WebGL Renderer, it lists the textures it made.
+        //  Like a WebGL Renderer, it lists the textures, buffers and Vertex Array Objects it made.
         var renderer = {
             glTextureWrappers: [],
+            glBufferWrappers: [],
+            glVAOWrappers: [],
+            glWrapper: {
+                state: { vao: null },
+                updateVAO: function (state)
+                {
+                    renderer.glWrapper.state.vao = state.vao;
+                }
+            },
             createUint8ArrayTexture: function (u8, width, height)
             {
                 var texture = { data: u8, width: width, height: height, destroy: function () {} };
@@ -80,6 +78,53 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
                 texture.destroy();
 
                 return renderer;
+            },
+            deleteBuffer: function (buffer)
+            {
+                var index = renderer.glBufferWrappers.indexOf(buffer);
+
+                if (index !== -1)
+                {
+                    renderer.glBufferWrappers.splice(index, 1);
+                }
+
+                buffer.destroy();
+
+                return renderer;
+            }
+        };
+
+        var instanceBuffer = {
+            viewF32: new Float32Array(dataBuffer),
+            viewU32: new Uint32Array(dataBuffer),
+            viewU8: new Uint8Array(dataBuffer),
+            destroy: function () {}
+        };
+
+        var vertexBuffer = { destroy: function () {} };
+
+        var vao = { destroyed: false };
+
+        vao.destroy = function ()
+        {
+            vao.destroyed = true;
+        };
+
+        renderer.glBufferWrappers.push(instanceBuffer, vertexBuffer);
+        renderer.glVAOWrappers.push(vao);
+
+        layer.submitterNode = {
+            instanceBufferLayout: {
+                layout: { stride: STRIDE },
+                buffer: instanceBuffer
+            },
+            vertexBufferLayout: {
+                buffer: vertexBuffer
+            },
+            programManager: {
+                programs: {
+                    SpriteGPULayer: { program: {}, vao: vao, config: {} }
+                }
             }
         };
 
@@ -227,6 +272,31 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
             layer.preDestroy();
 
             expect(renderer.glTextureWrappers.length).toBe(0);
+        });
+
+        it('should delete the buffers of its Submitter Render Node', function ()
+        {
+            var layer = createLayer(4);
+            var renderer = layer.scene.renderer;
+
+            layer.preDestroy();
+
+            expect(renderer.glBufferWrappers.length).toBe(0);
+        });
+
+        it('should destroy the Vertex Array Objects of its Submitter Render Node, and take them off the list of the renderer', function ()
+        {
+            var layer = createLayer(4);
+            var renderer = layer.scene.renderer;
+            var vao = layer.submitterNode.programManager.programs.SpriteGPULayer.vao;
+
+            renderer.glWrapper.state.vao = vao;
+
+            layer.preDestroy();
+
+            expect(vao.destroyed).toBe(true);
+            expect(renderer.glVAOWrappers.length).toBe(0);
+            expect(renderer.glWrapper.state.vao).toBeNull();
         });
     });
 

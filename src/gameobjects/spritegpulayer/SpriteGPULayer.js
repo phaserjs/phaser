@@ -5,6 +5,7 @@
  * @skills       npx skills add phaserjs/skills
  */
 
+var ArrayRemove = require('../../utils/array/Remove');
 var Class = require('../../utils/Class');
 var MapStruct = require('../../structs/Map');
 var Components = require('../components');
@@ -1682,17 +1683,41 @@ var SpriteGPULayer = new Class({
     /**
      * Internal destroy handler, called as part of the destroy process.
      *
+     * It deletes the frame data texture, and the buffers and Vertex Array
+     * Objects of the Submitter Render Node, which belong to this layer alone.
+     *
      * @method Phaser.GameObjects.SpriteGPULayer#preDestroy
      * @protected
      * @since 4.0.0
      */
     preDestroy: function ()
     {
-        this.scene.renderer.deleteTexture(this.frameDataTexture);
+        var renderer = this.scene.renderer;
+        var submitterNode = this.submitterNode;
+        var programs = submitterNode.programManager.programs;
+
+        renderer.deleteTexture(this.frameDataTexture);
+
+        //  The Submitter Render Node belongs to this layer alone, so its buffers and
+        //  Vertex Array Objects go with it. Its shader programs are shared, so they stay.
+        //  First make sure none of the Vertex Array Objects is still bound.
+        renderer.glWrapper.updateVAO({ vao: null });
+
+        for (var key in programs)
+        {
+            var vao = programs[key].vao;
+
+            //  The renderer has no method to delete one, so take it off its list here,
+            //  or it would be created again when a lost WebGL context is restored.
+            ArrayRemove(renderer.glVAOWrappers, vao);
+
+            vao.destroy();
+        }
+
+        renderer.deleteBuffer(submitterNode.instanceBufferLayout.buffer);
+        renderer.deleteBuffer(submitterNode.vertexBufferLayout.buffer);
 
         this.frameDataTexture = null;
-
-        // TODO: Destroy the Submitter RenderNode.
     }
 });
 
