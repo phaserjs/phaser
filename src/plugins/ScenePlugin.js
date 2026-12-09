@@ -2,7 +2,7 @@
 * @author       Richard Davey <rich@phaser.io>
 * @copyright    2013-2026 Phaser Studio Inc.
 * @license      {@link https://github.com/photonstorm/phaser3-plugin-template/blob/master/LICENSE|MIT License}
-* @skills       npx skills add phaserjs/skills
+* @skills       npx skills add phaser.io
 */
 
 var BasePlugin = require('./BasePlugin');

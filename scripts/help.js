@@ -18,6 +18,7 @@ v.log('{green}  npm run {white}lint             {cyan}ESLint check Phaser source
 v.log('{green}  npm run {white}lintfix          {cyan}ESLint check and fix Phaser source');
 v.log('{green}  npm run {white}sloc             {cyan}Get source code & comments line count');
 v.log('{green}  npm run {white}bundleshaders    {cyan}Convert vert/frag shaders to js');
+v.log('{green}  npm run {white}skills-site      {cyan}Build the agent skills for phaser.io');
 v.log('');
 v.log('{yellow}{bold} TypeScript:{/bold}');
 v.log('');

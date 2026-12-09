@@ -2,7 +2,7 @@
  * @author       Vladislav Forsh <vlad@robowhale.com>
  * @copyright    2021 RoboWhale
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 /**

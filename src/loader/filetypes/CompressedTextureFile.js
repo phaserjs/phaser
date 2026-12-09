@@ -2,7 +2,7 @@
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2021 Photon Storm Ltd.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 var AtlasJSONFile = require('./AtlasJSONFile');

@@ -2,7 +2,7 @@
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 //  The 3D Game Objects: the World3D, and the classes it is made of.

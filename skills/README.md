@@ -6,11 +6,11 @@ Each skill's frontmatter has a `metadata.phaser-version`, which is the version o
 
 ## Using them
 
-- **Any agent:** `npx skills add phaserjs/skills` installs them for Claude Code, Cursor, Codex or any agent the [skills CLI](https://github.com/vercel-labs/skills) supports. Add `--skill tweens` to install one skill, or a version, as in `phaserjs/skills@v4.3.0`, to get the skills for that Phaser release.
+- **Any agent:** `npx skills add phaser.io` installs them for Claude Code, Cursor, Codex or any agent the [skills CLI](https://github.com/vercel-labs/skills) supports. Add `--skill tweens` to install one skill. To get the skills of one Phaser release, add its version to the address, as in `npx skills add https://phaser.io/skills/v4.3.0`.
 - **Claude Code plugin:** `claude plugin marketplace add phaserjs/skills`, then `claude plugin install phaser@phaserjs`.
 - **npm:** the skills ship in the Phaser package, so after `npm install phaser` they're in `node_modules/phaser/skills/`. Copy the folders you want into your project's `.claude/skills/` folder, or point your agent at that folder.
 
-The [phaserjs/skills](https://github.com/phaserjs/skills) repo is a copy of this folder, updated at each Phaser release.
+phaser.io serves them from the files `npm run skills-site` builds from this folder, and the [phaserjs/skills](https://github.com/phaserjs/skills) repo is a copy of it. Both are updated at each Phaser release.
 
 Start with [phaser4-core](phaser4-core/SKILL.md). It has the rules every piece of Phaser 4 code needs, and says which skill to load for each task.
 
@@ -86,4 +86,4 @@ Start with [phaser4-core](phaser4-core/SKILL.md). It has the rules every piece o
 
 ## Checking them
 
-`tests/skills/Skills.test.js` checks every skill against `src/`: its frontmatter, its links, and that every factory, loader method and event name it uses exists. Run it with `npx vitest run tests/skills`.
+`tests/skills/Skills.test.js` checks every skill against `src/`: its frontmatter, its links, and that every factory, loader method and event name it uses exists. `tests/skills/SkillsSite.test.js` checks the files built for phaser.io. Run them with `npx vitest run tests/skills`.

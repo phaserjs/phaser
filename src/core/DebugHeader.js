@@ -2,20 +2,20 @@
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 var CONST = require('../const');
 
 //  The command which installs the Phaser agent skills, shown at the end of the banner
-var SKILLS_COMMAND = 'npx skills add phaserjs/skills';
+var SKILLS_COMMAND = 'npx skills add phaser.io';
 
 /**
  * Called automatically by Phaser.Game during initialization to output a styled banner to the browser
  * console. The banner displays the Phaser version number, the active renderer (WebGL, Canvas, or
  * Headless), the audio system in use (Web Audio, HTML5 Audio, or No Audio), and optionally the
  * game title, version, and URL as configured. Unless `banner.hidePhaser` is set, it ends with
- * `npx skills add phaserjs/skills`, the command which installs the Phaser agent skills for AI
+ * `npx skills add phaser.io`, the command which installs the Phaser agent skills for AI
  * coding agents. In browsers that support CSS console styling the
  * banner is rendered with the colors defined in the Game Config; in IE it falls back to a plain
  * text log. The banner is skipped entirely when `config.hideBanner` is `true`.

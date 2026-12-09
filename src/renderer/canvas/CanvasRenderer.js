@@ -3,7 +3,7 @@
  * @author       Felipe Alfonso <@bitnenfer>
  * @copyright    2013-2026 Phaser Studio Inc.
  * @license      {@link https://opensource.org/licenses/MIT|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 var CameraEvents = require('../../cameras/2d/events');

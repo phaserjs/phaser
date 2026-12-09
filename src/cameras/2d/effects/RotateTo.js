@@ -2,7 +2,7 @@
  * @author       Jason Nicholls <nicholls.jason@gmail.com>
  * @copyright    2018 Photon Storm Ltd.
  * @license      {@link https://github.com/photonstorm/phaser/blob/master/license.txt|MIT License}
- * @skills       npx skills add phaserjs/skills
+ * @skills       npx skills add phaser.io
  */
 
 var Clamp = require('../../../math/Clamp');
