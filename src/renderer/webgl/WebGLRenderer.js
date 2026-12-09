@@ -12,6 +12,7 @@ var Class = require('../../utils/Class');
 var CONST = require('../../const');
 var EventEmitter = require('eventemitter3');
 var Events = require('../events');
+var GameEvents = require('../../core/events');
 var IsSizePowerOfTwo = require('../../math/pow2/IsSizePowerOfTwo');
 var Matrix4 = require('../../math/Matrix4');
 var NOOP = require('../../utils/NOOP');
@@ -994,6 +995,7 @@ var WebGLRenderer = new Class({
      *
      * @method Phaser.Renderer.WebGL.WebGLRenderer#dispatchContextLost
      * @fires Phaser.Renderer.Events#LOSE_WEBGL
+     * @fires Phaser.Core.Events#CONTEXT_LOST
      * @since 3.85.0
      *
      * @param {WebGLContextEvent } event - The WebGL context lost Event.
@@ -1008,6 +1010,8 @@ var WebGLRenderer = new Class({
         }
 
         this.emit(Events.LOSE_WEBGL, this);
+
+        this.game.events.emit(GameEvents.CONTEXT_LOST, this);
 
         event.preventDefault();
     },
