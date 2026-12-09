@@ -102,6 +102,8 @@ var Displacement = new Class({
      */
     setTexture: function (texture)
     {
+        if (texture === undefined) { texture = '__WHITE'; }
+
         var phaserTexture = this.camera.scene.sys.textures.getFrame(texture);
 
         if (phaserTexture)

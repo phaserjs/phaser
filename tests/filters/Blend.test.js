@@ -231,7 +231,7 @@ describe('Blend', function ()
             expect(blend.glTexture).toBe(secondGlTexture);
         });
 
-        it('should pass undefined to getFrame when called with no argument', function ()
+        it('should request __WHITE from getFrame when called with no argument', function ()
         {
             var mockFrame = createMockFrame();
             var requestedKey = 'sentinel';
@@ -252,7 +252,36 @@ describe('Blend', function ()
             requestedKey = 'sentinel';
             blend.setTexture();
 
-            expect(requestedKey).toBeUndefined();
+            expect(requestedKey).toBe('__WHITE');
+        });
+
+        it('should go back to the __WHITE texture when called with no argument', function ()
+        {
+            var whiteGlTexture = { id: 'white' };
+            var otherGlTexture = { id: 'other' };
+            var frames = {
+                '__WHITE': createMockFrame(whiteGlTexture),
+                'other': createMockFrame(otherGlTexture)
+            };
+            var camera = {
+                scene: {
+                    sys: {
+                        textures: {
+                            getFrame: function (key)
+                            {
+                                return frames[key];
+                            }
+                        }
+                    }
+                }
+            };
+            var blend = new Blend(camera, 'other');
+
+            expect(blend.glTexture).toBe(otherGlTexture);
+
+            blend.setTexture();
+
+            expect(blend.glTexture).toBe(whiteGlTexture);
         });
     });
 });

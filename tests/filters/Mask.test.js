@@ -257,7 +257,28 @@ describe('Phaser.Filters.Mask', function ()
 
             mask.setTexture();
 
-            expect(mockTextureManager.getFrame).toHaveBeenCalledWith(undefined);
+            expect(mockTextureManager.getFrame).toHaveBeenCalledWith('__WHITE');
+        });
+
+        it('should go back to the __WHITE texture when called with no argument', function ()
+        {
+            var whiteGlTexture = { id: 'white' };
+            var otherGlTexture = { id: 'other' };
+
+            mockTextureManager.getFrame.mockImplementation(function (key)
+            {
+                if (key === '__WHITE') { return { glTexture: whiteGlTexture }; }
+                if (key === 'other') { return { glTexture: otherGlTexture }; }
+                return undefined;
+            });
+
+            var mask = new Mask(mockCamera, 'other');
+
+            expect(mask.glTexture).toBe(otherGlTexture);
+
+            mask.setTexture();
+
+            expect(mask.glTexture).toBe(whiteGlTexture);
         });
     });
 

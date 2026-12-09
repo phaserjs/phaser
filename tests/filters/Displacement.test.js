@@ -166,6 +166,25 @@ describe('Displacement', function ()
             displacement.setTexture('second');
             expect(displacement.glTexture).toBe(secondGLTexture);
         });
+
+        it('should go back to the __WHITE texture when called with no argument', function ()
+        {
+            var whiteGLTexture = { id: 'white' };
+            var otherGLTexture = { id: 'other' };
+
+            camera.scene.sys.textures.getFrame = function (key)
+            {
+                if (key === '__WHITE') { return { glTexture: whiteGLTexture }; }
+                if (key === 'other') { return { glTexture: otherGLTexture }; }
+                return undefined;
+            };
+
+            var displacement = new Displacement(camera, 'other');
+            expect(displacement.glTexture).toBe(otherGLTexture);
+
+            displacement.setTexture();
+            expect(displacement.glTexture).toBe(whiteGLTexture);
+        });
     });
 
     describe('getPadding', function ()
