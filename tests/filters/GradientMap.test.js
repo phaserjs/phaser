@@ -332,4 +332,86 @@ describe('GradientMap', function ()
             expect(filter.colorFactor[1]).toBeCloseTo(0.7);
         });
     });
+
+    describe('destroy', function ()
+    {
+        //  Each data texture a ColorRamp makes, with a spy on its destroy method.
+        var dataTextures;
+
+        beforeEach(function ()
+        {
+            dataTextures = [];
+
+            mockCamera.scene.textures.addGLTexture = function ()
+            {
+                var texture = { destroy: vi.fn() };
+
+                dataTextures.push(texture);
+
+                return texture;
+            };
+        });
+
+        it('should destroy the ColorRamp it made, and its data texture', function ()
+        {
+            var filter = new GradientMap(mockCamera);
+            var ramp = filter.ramp;
+            var destroy = vi.spyOn(ramp, 'destroy');
+
+            expect(dataTextures.length).toBe(1);
+
+            filter.destroy();
+
+            expect(destroy).toHaveBeenCalledTimes(1);
+            expect(dataTextures[0].destroy).toHaveBeenCalledTimes(1);
+            expect(filter.ramp).toBeNull();
+        });
+
+        it('should destroy the ColorRamp it made from a ramp config', function ()
+        {
+            var filter = new GradientMap(mockCamera, { ramp: { colorStart: 0xff0000, colorEnd: 0x0000ff } });
+
+            filter.destroy();
+
+            expect(dataTextures[0].destroy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not destroy a ColorRamp it was given', function ()
+        {
+            var ramp = new ColorRamp(mockCamera.scene, { colorStart: 0x000000, colorEnd: 0xffffff }, true);
+            var destroy = vi.spyOn(ramp, 'destroy');
+            var filter = new GradientMap(mockCamera, { ramp: ramp });
+
+            filter.destroy();
+
+            expect(destroy).not.toHaveBeenCalled();
+            expect(dataTextures[0].destroy).not.toHaveBeenCalled();
+            expect(filter.ramp).toBeNull();
+        });
+
+        it('should destroy the ColorRamp it made, though another ramp was set after', function ()
+        {
+            var filter = new GradientMap(mockCamera);
+            var made = filter.ramp;
+            var ramp = new ColorRamp(mockCamera.scene, { colorStart: 0x000000, colorEnd: 0xffffff }, true);
+            var destroyMade = vi.spyOn(made, 'destroy');
+            var destroyGiven = vi.spyOn(ramp, 'destroy');
+
+            filter.ramp = ramp;
+            filter.destroy();
+
+            expect(destroyMade).toHaveBeenCalledTimes(1);
+            expect(destroyGiven).not.toHaveBeenCalled();
+        });
+
+        it('should finish as a Controller does', function ()
+        {
+            var filter = new GradientMap(mockCamera);
+
+            filter.destroy();
+
+            expect(filter.active).toBe(false);
+            expect(filter.camera).toBeNull();
+        });
+    });
 });

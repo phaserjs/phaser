@@ -54,10 +54,25 @@ var GradientMap = new Class({
         {
             ramp = { colorStart: 0x000000, colorEnd: 0xffffff };
         }
+
+        /**
+         * The ColorRamp this filter made from the `ramp` of its config,
+         * which it destroys when it is destroyed. It is `null` if the config
+         * gave a ColorRamp, which is left for you to destroy.
+         *
+         * @name Phaser.Filters.GradientMap#_ownRamp
+         * @type {?Phaser.Display.ColorRamp}
+         * @private
+         * @since 4.3.0
+         */
+        this._ownRamp = null;
+
         if (!(ramp instanceof ColorRamp))
         {
             // Ramp is a config. Construct it.
             ramp = new ColorRamp(scene, ramp, true);
+
+            this._ownRamp = ramp;
         }
 
         /**
@@ -149,6 +164,29 @@ var GradientMap = new Class({
          * @default 1
          */
         this.alpha = config.alpha === undefined ? 1 : config.alpha;
+    },
+
+    /**
+     * Destroys this filter, releasing all references and resources.
+     *
+     * If this filter made its ColorRamp, from the `ramp` of its config or from
+     * the default ramp, that ColorRamp is destroyed too, with its data texture.
+     * A ColorRamp given in the config isn't destroyed.
+     *
+     * @method Phaser.Filters.GradientMap#destroy
+     * @since 4.3.0
+     */
+    destroy: function ()
+    {
+        if (this._ownRamp)
+        {
+            this._ownRamp.destroy();
+        }
+
+        this._ownRamp = null;
+        this.ramp = null;
+
+        Controller.prototype.destroy.call(this);
     }
 });
 
