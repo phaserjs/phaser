@@ -45,6 +45,61 @@ describe('Phaser.Textures.DynamicTexture', function ()
         });
     });
 
+    describe('startCapture', function ()
+    {
+        it('should use the parent Container\'s world transform when no transform is given', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('capture', 64, 64);
+            var container = scene.add.container(200, 100);
+            var sprite = scene.add.sprite(10, 20, '__DEFAULT');
+
+            container.add(sprite);
+
+            var result = texture.startCapture(sprite, {});
+
+            expect(result.transform).toBeDefined();
+            expect(result.transform.tx).toBe(200);
+            expect(result.transform.ty).toBe(100);
+        });
+
+        it('should use the parent Container\'s world transform when the transform is \'world\'', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('capture', 64, 64);
+            var container = scene.add.container(200, 100);
+            var sprite = scene.add.sprite(10, 20, '__DEFAULT');
+
+            container.add(sprite);
+
+            var result = texture.startCapture(sprite, { transform: 'world' });
+
+            expect(result.transform.tx).toBe(200);
+            expect(result.transform.ty).toBe(100);
+        });
+
+        it('should not use the parent Container\'s transform when the transform is \'local\'', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('capture', 64, 64);
+            var container = scene.add.container(200, 100);
+            var sprite = scene.add.sprite(10, 20, '__DEFAULT');
+
+            container.add(sprite);
+
+            var result = texture.startCapture(sprite, { transform: 'local' });
+
+            expect(result.transform).toBeUndefined();
+        });
+
+        it('should not set a transform for a Game Object which isn\'t in a Container', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('capture', 64, 64);
+            var sprite = scene.add.sprite(10, 20, '__DEFAULT');
+
+            var result = texture.startCapture(sprite, {});
+
+            expect(result.transform).toBeUndefined();
+        });
+    });
+
     describe('snapshot', function ()
     {
         var toDataURL;

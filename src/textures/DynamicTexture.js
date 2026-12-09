@@ -901,7 +901,7 @@ var DynamicTexture = new Class({
         {
             parentTransform = config.transform;
         }
-        else if (config.transform === 'world' && entry.parentContainer)
+        else if ((config.transform === undefined || config.transform === 'world') && entry.parentContainer)
         {
             parentTransform = entry.parentContainer.getWorldTransformMatrix();
         }
