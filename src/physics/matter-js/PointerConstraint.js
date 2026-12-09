@@ -374,7 +374,7 @@ var PointerConstraint = new Class({
         this.body = null;
         this.part = null;
 
-        this.world.off(Events.BEFORE_UPDATE, this.update);
+        this.world.off(Events.BEFORE_UPDATE, this.update, this);
 
         this.scene.sys.input.off(InputEvents.POINTER_DOWN, this.onDown, this);
         this.scene.sys.input.off(InputEvents.POINTER_UP, this.onUp, this);
