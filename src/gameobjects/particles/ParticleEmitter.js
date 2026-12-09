@@ -1028,6 +1028,14 @@ var ParticleEmitter = new Class({
 
         var ops = this.ops;
 
+        //  A 'speed', 'scale' or 'color' in an earlier config took over the speedX, scaleX and tint ops,
+        //  so give them back, for this config to set them
+        ops.speedX.propertyKey = 'speedX';
+        ops.speedY.active = true;
+        ops.scaleX.propertyKey = 'scaleX';
+        ops.scaleY.active = true;
+        ops.color.active = false;
+
         for (i = 0; i < configOpMap.length; i++)
         {
             key = configOpMap[i];
@@ -1667,6 +1675,7 @@ var ParticleEmitter = new Class({
         }
         else
         {
+            this.ops.speedY.active = true;
             this.ops.speedY.onChange(y);
         }
 
@@ -1696,6 +1705,12 @@ var ParticleEmitter = new Class({
 
         this.ops.scaleX.onChange(x);
         this.ops.scaleY.onChange(y);
+
+        //  A 'scale' in the config makes the vertical scale follow the horizontal one
+        if (x !== y)
+        {
+            this.ops.scaleY.active = true;
+        }
 
         return this;
     },

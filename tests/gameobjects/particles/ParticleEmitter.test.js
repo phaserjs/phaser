@@ -268,6 +268,56 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             expect(emitter.deathZones.length).toBe(1);
             expect(emitter.processors.length).toBe(1);
         });
+
+        it('should read speedX and speedY after an earlier config gave speed', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { speed: 200, emitting: false });
+
+            emitter.setConfig({ speedX: 100, speedY: -50, emitting: false });
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.velocityX).toBe(100);
+            expect(particle.velocityY).toBe(-50);
+        });
+
+        it('should read scaleX and scaleY after an earlier config gave scale', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { scale: 0.5, emitting: false });
+
+            emitter.setConfig({ scaleX: 3, scaleY: 2, emitting: false });
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.scaleX).toBe(3);
+            expect(particle.scaleY).toBe(2);
+        });
+
+        it('should read tint after an earlier config gave color', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { color: [ 0xff0000, 0x00ff00 ], emitting: false });
+
+            emitter.setConfig({ tint: 0x0000ff, emitting: false });
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.tint).toBe(0x0000ff);
+        });
+
+        it('should read speed, scale and color after an earlier config gave speedX, scaleX and tint', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { speedX: 100, speedY: 50, scaleX: 3, tint: 0x0000ff, emitting: false });
+
+            emitter.setConfig({ speed: 200, angle: 0, radial: true, scale: 2, color: [ 0xff0000, 0x00ff00 ], emitting: false });
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.velocityX).toBeCloseTo(200);
+            expect(particle.velocityY).toBeCloseTo(0);
+            expect(particle.scaleX).toBe(2);
+            expect(particle.scaleY).toBe(2);
+            expect(particle.tint).toBe(0xff0000);
+        });
     });
 
     describe('reserve', function ()
@@ -303,6 +353,33 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
             emitter.setParticleSpeed(200);
 
             expect(emitter.radial).toBe(true);
+        });
+
+        it('should set the vertical speed after a config gave speed', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { speed: 50, angle: 90, emitting: false });
+
+            emitter.setParticleSpeed(100, 200);
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.velocityX).toBeCloseTo(0);
+            expect(particle.velocityY).toBeCloseTo(200);
+        });
+    });
+
+    describe('setParticleScale', function ()
+    {
+        it('should set the vertical scale after a config gave scale', function ()
+        {
+            var emitter = new ParticleEmitter(createMockScene(), 0, 0, '__DEFAULT', { scale: 0.5, emitting: false });
+
+            emitter.setParticleScale(1, 2);
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.scaleX).toBe(1);
+            expect(particle.scaleY).toBe(2);
         });
     });
 });
