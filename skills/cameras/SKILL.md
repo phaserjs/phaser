@@ -93,7 +93,7 @@ cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start
 - Without `force`, starting an effect while the same effect is running does nothing.
 - `callback` runs every frame of the effect, with `(camera, progress)`. `pan` adds the scroll x and y, `zoomTo` the zoom, and `rotateTo` the angle. `context` defaults to the Scene.
 - After `fadeOut` finishes, the camera stays filled with the color until `fadeIn()` or `resetFX()`.
-- Events, in `Phaser.Cameras.Scene2D.Events`: `FADE_IN_START`, `FADE_IN_COMPLETE`, `FADE_OUT_START`, `FADE_OUT_COMPLETE`, `FLASH_START`, `FLASH_COMPLETE`, `SHAKE_START`, `SHAKE_COMPLETE`, `PAN_START`, `PAN_COMPLETE`, `ZOOM_START`, `ZOOM_COMPLETE`, `ROTATE_START`, `ROTATE_COMPLETE`, `FOLLOW_UPDATE`, `POST_RENDER`, `DESTROY`. `PRE_RENDER` is only emitted by the Canvas renderer.
+- Events, in `Phaser.Cameras.Scene2D.Events`: `FADE_IN_START`, `FADE_IN_COMPLETE`, `FADE_OUT_START`, `FADE_OUT_COMPLETE`, `FLASH_START`, `FLASH_COMPLETE`, `SHAKE_START`, `SHAKE_COMPLETE`, `PAN_START`, `PAN_COMPLETE`, `ZOOM_START`, `ZOOM_COMPLETE`, `ROTATE_START`, `ROTATE_COMPLETE`, `FOLLOW_UPDATE`, `PRE_RENDER`, `POST_RENDER`, `DESTROY`. Before 4.3, WebGL didn't emit `PRE_RENDER`.
 
 ## HUD and minimap cameras
 

@@ -451,7 +451,7 @@ var CanvasRenderer = new Class({
         var cw = camera.width;
         var ch = camera.height;
 
-        var ctx = (camera.renderToTexture) ? camera.context : scene.sys.context;
+        var ctx = scene.sys.context;
 
         //  Save context pre-clip
         ctx.save();
@@ -485,11 +485,6 @@ var CanvasRenderer = new Class({
         ctx.globalCompositeOperation = 'source-over';
 
         this.drawCount += childCount;
-
-        if (camera.renderToTexture)
-        {
-            camera.emit(CameraEvents.PRE_RENDER, camera);
-        }
 
         camera.matrix.copyToContext(ctx);
 
@@ -526,16 +521,6 @@ var CanvasRenderer = new Class({
 
         //  Restore pre-clip context
         ctx.restore();
-
-        if (camera.renderToTexture)
-        {
-            camera.emit(CameraEvents.POST_RENDER, camera);
-
-            if (camera.renderToGame)
-            {
-                scene.sys.context.drawImage(camera.canvas, cx, cy);
-            }
-        }
 
         camera.emit(CameraEvents.POST_RENDER, camera);
     },

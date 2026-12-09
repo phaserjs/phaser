@@ -58,11 +58,13 @@ var DynamicTextureHandler = new Class({
      * regions, drawing arbitrary game objects, toggling erase mode, invoking
      * custom callbacks, and capturing game objects to sub-regions. Drawing
      * contexts are cloned and released as blend modes change across commands.
+     * A PRE_RENDER camera event is emitted before the commands are executed.
      * After all commands have been executed, the command buffer is cleared
      * unless a PRESERVE command was encountered, and a POST_RENDER camera
      * event is emitted.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.DynamicTextureHandler#run
+     * @fires Phaser.Cameras.Scene2D.Events#PRE_RENDER
      * @fires Phaser.Cameras.Scene2D.Events#POST_RENDER
      * @since 4.0.0
      * @param {Phaser.Textures.DynamicTexture} dynamicTexture - The DynamicTexture to render.
@@ -75,6 +77,8 @@ var DynamicTextureHandler = new Class({
         var textureManager = dynamicTexture.manager;
 
         this.onRunBegin(drawingContext);
+
+        camera.emit(CameraEvents.PRE_RENDER, camera);
 
         // Ensure the framebuffer texture is not bound,
         // to avoid WebGL feedback.

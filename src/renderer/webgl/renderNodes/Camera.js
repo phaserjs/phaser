@@ -110,6 +110,7 @@ var Camera = new Class({
      * applied as appropriate.
      *
      * @method Phaser.Renderer.WebGL.RenderNodes.Camera#run
+     * @fires Phaser.Cameras.Scene2D.Events#PRE_RENDER
      * @fires Phaser.Cameras.Scene2D.Events#POST_RENDER
      * @since 4.0.0
      * @param {Phaser.Renderer.WebGL.DrawingContext} drawingContext - The context currently in use.
@@ -129,6 +130,8 @@ var Camera = new Class({
     )
     {
         this.onRunBegin(drawingContext);
+
+        camera.emit(CameraEvents.PRE_RENDER, camera);
 
         var currentContext;
         var drawingContextPool = drawingContext.renderer.drawingContextPool;

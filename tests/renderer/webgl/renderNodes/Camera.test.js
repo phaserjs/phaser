@@ -218,6 +218,26 @@ describe('Camera', function ()
             expect(emitArgs[1]).toBe(mockCamera);
         });
 
+        it('should emit PRE_RENDER on the camera before it renders, and POST_RENDER after', function ()
+        {
+            var order = [];
+
+            mockCamera.emit = vi.fn(function (event)
+            {
+                order.push(event);
+            });
+
+            mockListCompositor.run = vi.fn(function ()
+            {
+                order.push('children');
+            });
+
+            node.run(mockDrawingContext, [], mockCamera);
+
+            expect(order).toEqual([ 'prerender', 'children', 'postrender' ]);
+            expect(mockCamera.emit.mock.calls[0][1]).toBe(mockCamera);
+        });
+
         it('should call listCompositorNode.run with children and renderStep', function ()
         {
             var children = [{ id: 1 }, { id: 2 }];
