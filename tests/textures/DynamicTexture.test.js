@@ -90,4 +90,35 @@ describe('Phaser.Textures.DynamicTexture', function ()
             expect(encoded).toEqual([ [ 1500, 200 ] ]);
         });
     });
+
+    describe('snapshotPixel', function ()
+    {
+        it('should send the callback a Color, at once', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('pixel', 64, 64);
+            var results = [];
+
+            texture.fill(0xff0000).render();
+
+            texture.snapshotPixel(1, 1, function (result)
+            {
+                results.push(result);
+            });
+
+            expect(results.length).toBe(1);
+            expect(results[0]).toBeInstanceOf(helper.Phaser.Display.Color);
+        });
+
+        it('should not encode an image', function ()
+        {
+            var texture = scene.textures.addDynamicTexture('pixel', 64, 64);
+            var toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL');
+
+            texture.snapshotPixel(1, 1, function () {});
+
+            expect(toDataURL).not.toHaveBeenCalled();
+
+            toDataURL.mockRestore();
+        });
+    });
 });

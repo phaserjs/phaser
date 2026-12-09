@@ -1198,7 +1198,8 @@ var DynamicTexture = new Class({
         }
         else
         {
-            this.renderer.snapshotCanvas(this.canvas, callback, false, x, y, width, height, type, encoderOptions);
+            //  snapshotPixel uses the type 'pixel', which snapshotFramebuffer reads, but snapshotCanvas needs getPixel
+            this.renderer.snapshotCanvas(this.canvas, callback, (type === 'pixel'), x, y, width, height, type, encoderOptions);
         }
 
         return this;
