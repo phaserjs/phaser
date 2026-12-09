@@ -1289,6 +1289,9 @@ var BaseCamera = new Class({
         if (this.scene && this._customViewport)
         {
             this.sceneManager.customViewports--;
+
+            //  So updateSystem counts it again, for the new Scene
+            this._customViewport = false;
         }
 
         this.scene = scene;

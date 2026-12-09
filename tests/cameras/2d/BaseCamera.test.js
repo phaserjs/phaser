@@ -1295,6 +1295,73 @@ describe('BaseCamera', function ()
         });
     });
 
+    describe('setScene', function ()
+    {
+        function createScene (sceneManager)
+        {
+            return {
+                sys: {
+                    game: { scene: sceneManager },
+                    scale: { width: 800, height: 600 },
+                    cameras: {}
+                }
+            };
+        }
+
+        it('should count a custom viewport once in the Scene Manager', function ()
+        {
+            var sceneManager = { customViewports: 0 };
+            var scene = createScene(sceneManager);
+            var camera = new BaseCamera(0, 0, 400, 300);
+
+            camera.setScene(scene);
+
+            expect(sceneManager.customViewports).toBe(1);
+        });
+
+        it('should still count a custom viewport once when called again', function ()
+        {
+            var sceneManager = { customViewports: 0 };
+            var scene = createScene(sceneManager);
+            var camera = new BaseCamera(0, 0, 400, 300);
+
+            camera.setScene(scene);
+            camera.setScene(scene);
+            camera.setScene(scene);
+
+            expect(sceneManager.customViewports).toBe(1);
+
+            camera.destroy();
+
+            expect(sceneManager.customViewports).toBe(0);
+        });
+
+        it('should not count a camera which fills the game', function ()
+        {
+            var sceneManager = { customViewports: 0 };
+            var scene = createScene(sceneManager);
+            var camera = new BaseCamera(0, 0, 800, 600);
+
+            camera.setScene(scene);
+            camera.setScene(scene);
+
+            expect(sceneManager.customViewports).toBe(0);
+        });
+
+        it('should move the count of a custom viewport to the Scene Manager of the new Scene', function ()
+        {
+            var managerA = { customViewports: 0 };
+            var managerB = { customViewports: 0 };
+            var camera = new BaseCamera(0, 0, 400, 300);
+
+            camera.setScene(createScene(managerA));
+            camera.setScene(createScene(managerB));
+
+            expect(managerA.customViewports).toBe(0);
+            expect(managerB.customViewports).toBe(1);
+        });
+    });
+
     describe('destroy', function ()
     {
         it('should set scene-related references to null', function ()
