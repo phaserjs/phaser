@@ -101,6 +101,9 @@ var Sleep = {
     /**
      * Enables or disables the Sleep Start event for this body.
      *
+     * It removes every `sleepStart` listener from the Matter body first, so calling it
+     * more than once doesn't make the World emit the event more than once.
+     *
      * @method Phaser.Physics.Matter.Components.Sleep#setSleepStartEvent
      * @fires Phaser.Physics.Matter.Events#SLEEP_START
      * @since 3.0.0
@@ -111,6 +114,9 @@ var Sleep = {
      */
     setSleepStartEvent: function (value)
     {
+        //  Remove the listener of an earlier call, so the event is only emitted once
+        MatterEvents.off(this.body, 'sleepStart');
+
         if (value)
         {
             var world = this.world;
@@ -120,16 +126,15 @@ var Sleep = {
                 world.emit(Events.SLEEP_START, event, this);
             });
         }
-        else
-        {
-            MatterEvents.off(this.body, 'sleepStart');
-        }
 
         return this;
     },
 
     /**
      * Enables or disables the Sleep End event for this body.
+     *
+     * It removes every `sleepEnd` listener from the Matter body first, so calling it
+     * more than once doesn't make the World emit the event more than once.
      *
      * @method Phaser.Physics.Matter.Components.Sleep#setSleepEndEvent
      * @fires Phaser.Physics.Matter.Events#SLEEP_END
@@ -141,6 +146,9 @@ var Sleep = {
      */
     setSleepEndEvent: function (value)
     {
+        //  Remove the listener of an earlier call, so the event is only emitted once
+        MatterEvents.off(this.body, 'sleepEnd');
+
         if (value)
         {
             var world = this.world;
@@ -149,10 +157,6 @@ var Sleep = {
             {
                 world.emit(Events.SLEEP_END, event, this);
             });
-        }
-        else
-        {
-            MatterEvents.off(this.body, 'sleepEnd');
         }
 
         return this;
