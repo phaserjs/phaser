@@ -8,7 +8,7 @@
 var BuildGameObject = require('../BuildGameObject');
 var Layer = require('./Layer');
 var GameObjectCreator = require('../GameObjectCreator');
-var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
+var GetFastValue = require('../../utils/object/GetFastValue');
 
 /**
  * Creates a new Layer Game Object and returns it.
@@ -33,7 +33,7 @@ GameObjectCreator.register('layer', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var children = GetAdvancedValue(config, 'children', null);
+    var children = GetFastValue(config, 'children', null);
 
     var layer = new Layer(this.scene, children);
 
