@@ -1239,6 +1239,8 @@ var AnimationState = new Class({
      */
     setProgress: function (value)
     {
+        if (value === undefined) { value = 0; }
+
         if (!this.forward)
         {
             value = 1 - value;

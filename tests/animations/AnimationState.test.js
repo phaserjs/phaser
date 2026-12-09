@@ -2483,6 +2483,36 @@ describe('AnimationState', function ()
                 expect(sprite.anims.nextAnim).toBe(config);
             });
         });
+
+        describe('setProgress', function ()
+        {
+            it('should go to the first frame when given no value', function ()
+            {
+                sprite.play('walk');
+                sprite.anims.nextFrame();
+                sprite.anims.nextFrame();
+
+                sprite.anims.setProgress();
+
+                expect(sprite.anims.currentFrame.textureFrame).toBe('a');
+            });
+
+            it('should go to the first frame of playback in reverse, the last frame, when given no value', function ()
+            {
+                sprite.playReverse('walk');
+                sprite.anims.nextFrame();
+                sprite.anims.nextFrame();
+
+                sprite.anims.setProgress();
+
+                expect(sprite.anims.currentFrame.textureFrame).toBe('d');
+
+                sprite.anims.nextFrame();
+                sprite.anims.setProgress(0);
+
+                expect(sprite.anims.currentFrame.textureFrame).toBe('d');
+            });
+        });
     });
 
 });
