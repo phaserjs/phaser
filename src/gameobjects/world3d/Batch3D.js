@@ -43,6 +43,7 @@ var Batch3D = new Class({
          * The World3D this batch belongs to.
          *
          * @name Phaser.GameObjects.Batch3D#world
+         * @private
          * @type {Phaser.GameObjects.World3D}
          * @since 4.3.0
          */
@@ -52,6 +53,7 @@ var Batch3D = new Class({
          * The key of this batch in its world.
          *
          * @name Phaser.GameObjects.Batch3D#key
+         * @private
          * @type {string}
          * @since 4.3.0
          */
@@ -61,6 +63,7 @@ var Batch3D = new Class({
          * The geometry every mesh in this batch draws.
          *
          * @name Phaser.GameObjects.Batch3D#geometry
+         * @private
          * @type {Phaser.GameObjects.Geometry3D}
          * @since 4.3.0
          */
@@ -70,6 +73,7 @@ var Batch3D = new Class({
          * The texture image every mesh in this batch shows a part of.
          *
          * @name Phaser.GameObjects.Batch3D#source
+         * @private
          * @type {Phaser.Textures.TextureSource}
          * @since 4.3.0
          */
@@ -80,6 +84,7 @@ var Batch3D = new Class({
          * billboard, or 2 for a billboard which faces the camera fully.
          *
          * @name Phaser.GameObjects.Batch3D#type
+         * @private
          * @type {number}
          * @since 4.3.0
          */
@@ -89,6 +94,7 @@ var Batch3D = new Class({
          * Is this batch drawn in the transparent pass?
          *
          * @name Phaser.GameObjects.Batch3D#transparent
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -98,6 +104,7 @@ var Batch3D = new Class({
          * Are both sides of the meshes in this batch drawn?
          *
          * @name Phaser.GameObjects.Batch3D#doubleSided
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -107,6 +114,7 @@ var Batch3D = new Class({
          * Do the meshes in this batch cast shadows?
          *
          * @name Phaser.GameObjects.Batch3D#castShadow
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -116,6 +124,7 @@ var Batch3D = new Class({
          * The blend mode of the meshes in this batch.
          *
          * @name Phaser.GameObjects.Batch3D#blendMode
+         * @private
          * @type {Phaser.BlendModes}
          * @since 4.3.0
          */
@@ -125,6 +134,7 @@ var Batch3D = new Class({
          * Do the meshes in this batch glow?
          *
          * @name Phaser.GameObjects.Batch3D#glow
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -134,6 +144,7 @@ var Batch3D = new Class({
          * Are the meshes in this batch decals, which are drawn on top of the surfaces they lie on?
          *
          * @name Phaser.GameObjects.Batch3D#decal
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -143,6 +154,7 @@ var Batch3D = new Class({
          * The normal map of the texture of this batch, if it has one.
          *
          * @name Phaser.GameObjects.Batch3D#normalSource
+         * @private
          * @type {?Phaser.Textures.TextureSource}
          * @since 4.3.0
          */
@@ -153,6 +165,7 @@ var Batch3D = new Class({
          * isn't drawn when that cell is out of sight.
          *
          * @name Phaser.GameObjects.Batch3D#cull
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -162,6 +175,7 @@ var Batch3D = new Class({
          * The middle of the cell of this batch, as `x, y, z` values.
          *
          * @name Phaser.GameObjects.Batch3D#center
+         * @private
          * @type {number[]}
          * @since 4.3.0
          */
@@ -171,6 +185,7 @@ var Batch3D = new Class({
          * How far a mesh of this batch reaches from the middle of its cell, at the most.
          *
          * @name Phaser.GameObjects.Batch3D#radius
+         * @private
          * @type {number}
          * @since 4.3.0
          */
@@ -180,6 +195,7 @@ var Batch3D = new Class({
          * Was this batch out of sight of the camera when the world was last drawn?
          *
          * @name Phaser.GameObjects.Batch3D#culled
+         * @private
          * @type {boolean}
          * @since 4.3.0
          */
@@ -189,6 +205,7 @@ var Batch3D = new Class({
          * The meshes in this batch, in the order of their instances.
          *
          * @name Phaser.GameObjects.Batch3D#meshes
+         * @private
          * @type {Phaser.GameObjects.Mesh3D[]}
          * @since 4.3.0
          */
@@ -198,6 +215,7 @@ var Batch3D = new Class({
          * The number of instances the instance buffer has room for.
          *
          * @name Phaser.GameObjects.Batch3D#capacity
+         * @private
          * @type {number}
          * @since 4.3.0
          */
@@ -207,6 +225,7 @@ var Batch3D = new Class({
          * The instance buffer, and its layout.
          *
          * @name Phaser.GameObjects.Batch3D#layout
+         * @private
          * @type {Phaser.Renderer.WebGL.Wrappers.WebGLVertexBufferLayoutWrapper}
          * @since 4.3.0
          */
@@ -232,6 +251,7 @@ var Batch3D = new Class({
          * The first instance which has changed since the buffer was last sent to the GPU.
          *
          * @name Phaser.GameObjects.Batch3D#dirtyStart
+         * @private
          * @type {number}
          * @since 4.3.0
          */
@@ -241,6 +261,7 @@ var Batch3D = new Class({
          * The last instance which has changed since the buffer was last sent to the GPU.
          *
          * @name Phaser.GameObjects.Batch3D#dirtyEnd
+         * @private
          * @type {number}
          * @since 4.3.0
          */
@@ -250,6 +271,7 @@ var Batch3D = new Class({
          * The Vertex Array Objects of this batch, one for each shader program it has been drawn with.
          *
          * @name Phaser.GameObjects.Batch3D#vaos
+         * @private
          * @type {Object.<number, Phaser.Renderer.WebGL.Wrappers.WebGLVAOWrapper>}
          * @since 4.3.0
          */
@@ -262,6 +284,7 @@ var Batch3D = new Class({
      * Adds a mesh to this batch, as its last instance.
      *
      * @method Phaser.GameObjects.Batch3D#add
+     * @private
      * @since 4.3.0
      *
      * @param {Phaser.GameObjects.Mesh3D} mesh - The mesh to add.
@@ -296,6 +319,7 @@ var Batch3D = new Class({
      * Removes a mesh from this batch. The last instance takes its place.
      *
      * @method Phaser.GameObjects.Batch3D#remove
+     * @private
      * @since 4.3.0
      *
      * @param {Phaser.GameObjects.Mesh3D} mesh - The mesh to remove.
@@ -328,6 +352,7 @@ var Batch3D = new Class({
      * Writes a mesh to its instance in the buffer.
      *
      * @method Phaser.GameObjects.Batch3D#write
+     * @private
      * @since 4.3.0
      *
      * @param {Phaser.GameObjects.Mesh3D} mesh - The mesh to write.
@@ -345,6 +370,7 @@ var Batch3D = new Class({
      * Marks an instance as changed, so it is sent to the GPU before the batch is next drawn.
      *
      * @method Phaser.GameObjects.Batch3D#setDirty
+     * @private
      * @since 4.3.0
      *
      * @param {number} index - The index of the instance.
@@ -359,6 +385,7 @@ var Batch3D = new Class({
      * Sends the instances which have changed to the GPU.
      *
      * @method Phaser.GameObjects.Batch3D#upload
+     * @private
      * @since 4.3.0
      */
     upload: function ()
@@ -388,6 +415,7 @@ var Batch3D = new Class({
      * Gets the Vertex Array Object which draws this batch with a shader program.
      *
      * @method Phaser.GameObjects.Batch3D#getVAO
+     * @private
      * @since 4.3.0
      *
      * @param {Phaser.Renderer.WebGL.Wrappers.WebGLProgramWrapper} program - The shader program.
@@ -415,6 +443,7 @@ var Batch3D = new Class({
      * Destroys this batch, and its buffer.
      *
      * @method Phaser.GameObjects.Batch3D#destroy
+     * @private
      * @since 4.3.0
      */
     destroy: function ()

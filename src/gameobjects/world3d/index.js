@@ -5,13 +5,11 @@
  * @skills       npx skills add phaserjs/skills
  */
 
-/**
- * The 3D Game Objects: the World3D, and the classes it is made of.
- *
- * These are not required by the `gameobjects` index. An entry point of Phaser,
- * such as `phaser.js`, merges them into `Phaser.GameObjects`. To build Phaser
- * without them, use an entry point which leaves that out.
- */
+//  The 3D Game Objects: the World3D, and the classes it is made of.
+//
+//  These are not required by the `gameobjects` index. An entry point of Phaser,
+//  such as `phaser.js`, merges them into `Phaser.GameObjects`. To build Phaser
+//  without them, use an entry point which leaves that out.
 
 module.exports = {
 

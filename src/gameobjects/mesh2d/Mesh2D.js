@@ -363,8 +363,12 @@ var Mesh2D = new Class({
     /**
      * Sets the vertical texture flip state of this Game Object.
      *
+     * @method Phaser.GameObjects.Mesh2D#setFlipV
+     * @since 4.2.0
+     *
      * @param {boolean} [value=false] - Whether to flip the texture coordinates vertically.
-     * @returns {this} This Game Object instance.
+     *
+     * @return {this} This Game Object instance.
      */
     setFlipV: function (value)
     {

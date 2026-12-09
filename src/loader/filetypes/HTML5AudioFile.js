@@ -94,7 +94,7 @@ var HTML5AudioFile = new Class({
      * @method Phaser.Loader.FileTypes.HTML5AudioFile#onError
      * @since 3.0.0
      *
-     * @param {Event | string} event - The Event that resulted from this error.
+     * @param {(Event|string|XMLHttpRequest)} event - The Event that resulted from this error. An Audio element has no XMLHttpRequest, so it takes the place of the `xhr` argument of `File.onError`.
      */
     onError: function (event)
     {
