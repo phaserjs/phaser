@@ -14,7 +14,7 @@
  * @property {(number|object)} [alpha=1] - The alpha (opacity) of the Game Object.
  * @property {?(number|object)} [origin=null] - The origin of the Game Object.
  * @property {number} [scaleMode] - Not used. A Game Object has no scale mode of its own: to set how its texture is filtered, use `Texture.setFilter`.
- * @property {number} [blendMode=BlendModes.NORMAL] - The blend mode of the GameObject.
+ * @property {number} [blendMode] - The blend mode of the GameObject. If not given, it keeps its own: `BlendModes.NORMAL` for most Game Objects, and `BlendModes.SKIP_CHECK` for a Container or Layer, so their children use their own blend modes.
  * @property {boolean} [visible=true] - The visible state of the Game Object.
  * @property {boolean} [add=true] - Add the GameObject to the scene.
  */

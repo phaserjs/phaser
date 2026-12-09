@@ -5,16 +5,16 @@
  * @skills       npx skills add phaserjs/skills
  */
 
-var BlendModes = require('../renderer/BlendModes');
 var GetAdvancedValue = require('../utils/object/GetAdvancedValue');
 
 /**
  * Builds a Game Object using the provided configuration object, applying properties such as
  * position, depth, flip, scale, scroll factor, rotation, alpha, origin, blend mode, and
- * visibility. If the config's `add` property is `true` (the default), the Game Object is
- * added to the Scene's Display List. If the Game Object has a `preUpdate` method it is also
- * added to the Scene's Update List. This function is used internally by Game Object factories
- * and creators, and is not typically called directly.
+ * visibility. The blend mode is only set if the config has one, so a Container or Layer keeps
+ * its blend mode of `SKIP_CHECK`. If the config's `add` property is `true` (the default), the
+ * Game Object is added to the Scene's Display List. If the Game Object has a `preUpdate` method
+ * it is also added to the Scene's Update List. This function is used internally by Game Object
+ * factories and creators, and is not typically called directly.
  *
  * @function Phaser.GameObjects.BuildGameObject
  * @since 3.0.0
@@ -101,8 +101,14 @@ var BuildGameObject = function (scene, gameObject, config)
     }
 
     //  BlendMode
+    //  Only set if given, as a Container or Layer has a blend mode of SKIP_CHECK, so its children use their own
 
-    gameObject.blendMode = GetAdvancedValue(config, 'blendMode', BlendModes.NORMAL);
+    var blendMode = GetAdvancedValue(config, 'blendMode', null);
+
+    if (blendMode !== null)
+    {
+        gameObject.blendMode = blendMode;
+    }
 
     //  Visible
 
