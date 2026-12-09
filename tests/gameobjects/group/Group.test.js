@@ -1,4 +1,5 @@
 var Group = require('../../../src/gameobjects/group/Group');
+var helper = require('../../helper');
 
 function createMockScene ()
 {
@@ -1085,6 +1086,84 @@ describe('Group', function ()
             group.destroy();
 
             expect(function () { group.destroy(); }).not.toThrow();
+        });
+    });
+});
+
+describe('Group, with real Sprites', function ()
+{
+    var scene;
+
+    beforeEach(async function ()
+    {
+        scene = await helper.createGame();
+
+        var texture = scene.textures.get('__DEFAULT');
+
+        texture.add('a', 0, 0, 0, 8, 8);
+        texture.add('b', 0, 8, 0, 8, 8);
+        texture.add('c', 0, 16, 0, 8, 8);
+        texture.add('d', 0, 24, 0, 8, 8);
+
+        scene.anims.create({
+            key: 'walk',
+            frames: [
+                { key: '__DEFAULT', frame: 'a' },
+                { key: '__DEFAULT', frame: 'b' },
+                { key: '__DEFAULT', frame: 'c' },
+                { key: '__DEFAULT', frame: 'd' }
+            ],
+            frameRate: 10
+        });
+    });
+
+    afterEach(function ()
+    {
+        helper.destroyGame();
+    });
+
+    describe('playAnimation', function ()
+    {
+        it('should play the animation on every member from its first frame', function ()
+        {
+            var group = scene.add.group();
+            var a = group.create(0, 0, '__DEFAULT');
+            var b = group.create(0, 0, '__DEFAULT');
+
+            expect(group.playAnimation('walk')).toBe(group);
+
+            expect(a.anims.isPlaying).toBe(true);
+            expect(a.anims.currentFrame.textureFrame).toBe('a');
+            expect(b.anims.isPlaying).toBe(true);
+            expect(b.anims.currentFrame.textureFrame).toBe('a');
+        });
+
+        it('should play the animation on every member from the given frame index', function ()
+        {
+            var group = scene.add.group();
+            var a = group.create(0, 0, '__DEFAULT');
+            var b = group.create(0, 0, '__DEFAULT');
+
+            group.playAnimation('walk', 2);
+
+            expect(a.anims.isPlaying).toBe(true);
+            expect(a.anims.currentFrame.textureFrame).toBe('c');
+            expect(b.anims.isPlaying).toBe(true);
+            expect(b.anims.currentFrame.textureFrame).toBe('c');
+        });
+
+        it('should play the animation from the given frame index on a member already playing it', function ()
+        {
+            var group = scene.add.group();
+            var a = group.create(0, 0, '__DEFAULT');
+
+            group.playAnimation('walk');
+
+            a.anims.nextFrame();
+
+            group.playAnimation('walk', 3);
+
+            expect(a.anims.currentFrame.textureFrame).toBe('d');
         });
     });
 });

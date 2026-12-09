@@ -1106,13 +1106,18 @@ var Group = new Class({
      * @since 3.0.0
      *
      * @param {string} key - The string-based key of the animation to play.
-     * @param {string} [startFrame=0] - Optionally start the animation playing from this frame index.
+     * @param {(number|string)} [startFrame=0] - Optionally start the animation playing from this frame index.
      *
      * @return {this} This Group object.
      */
     playAnimation: function (key, startFrame)
     {
-        Actions.PlayAnimation(Array.from(this.children), key, startFrame);
+        if (startFrame !== undefined)
+        {
+            key = { key: key, startFrame: startFrame };
+        }
+
+        Actions.PlayAnimation(Array.from(this.children), key);
 
         return this;
     },
