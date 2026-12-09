@@ -675,10 +675,11 @@ var Tileset = new Class({
             u32[offset++] = frameIndex;
         }
 
-        // Create or update the animation data texture.
+        //  Create or update the animation data texture. The old one is deleted through the renderer,
+        //  which takes it off the list of textures it makes again after a lost WebGL context is restored.
         if (this._animationDataTexture)
         {
-            this._animationDataTexture.destroy();
+            renderer.deleteTexture(this._animationDataTexture);
         }
 
         var u8 = new Uint8Array(u32.buffer);

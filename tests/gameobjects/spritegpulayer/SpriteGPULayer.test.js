@@ -57,14 +57,33 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
             }
         };
 
-        layer.scene = {
-            renderer: {
-                createUint8ArrayTexture: function (u8, width, height)
+        //  Like a WebGL Renderer, it lists the textures it made.
+        var renderer = {
+            glTextureWrappers: [],
+            createUint8ArrayTexture: function (u8, width, height)
+            {
+                var texture = { data: u8, width: width, height: height, destroy: function () {} };
+
+                renderer.glTextureWrappers.push(texture);
+
+                return texture;
+            },
+            deleteTexture: function (texture)
+            {
+                var index = renderer.glTextureWrappers.indexOf(texture);
+
+                if (index !== -1)
                 {
-                    return { data: u8, width: width, height: height, destroy: function () {} };
+                    renderer.glTextureWrappers.splice(index, 1);
                 }
+
+                texture.destroy();
+
+                return renderer;
             }
         };
+
+        layer.scene = { renderer: renderer };
 
         layer.size = size;
         layer.memberCount = 0;
@@ -184,6 +203,30 @@ describe('Phaser.GameObjects.SpriteGPULayer', function ()
 
             expect(getFrameIndex(layer, 0)).toBe(5);
             expect(getFrameIndex(layer, 1)).toBe(7);
+        });
+
+        it('should take the old frame data texture off the list of the renderer', function ()
+        {
+            var layer = createLayer(4);
+            var renderer = layer.scene.renderer;
+
+            layer.setAnimations([ { name: 'first', duration: 400, frames: [ 0, 1 ] } ]);
+            layer.setAnimations([ { name: 'second', duration: 400, frames: [ 3, 2 ] } ]);
+
+            expect(renderer.glTextureWrappers).toEqual([ layer.frameDataTexture ]);
+        });
+    });
+
+    describe('preDestroy', function ()
+    {
+        it('should take the frame data texture off the list of the renderer', function ()
+        {
+            var layer = createLayer(4);
+            var renderer = layer.scene.renderer;
+
+            layer.preDestroy();
+
+            expect(renderer.glTextureWrappers.length).toBe(0);
         });
     });
 

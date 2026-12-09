@@ -663,12 +663,17 @@ var SpriteGPULayer = new Class({
             u16[offset + 5] = Math.round((pivotY - 0.5) * frame.cutHeight) + 32768;
         }
 
-        // Create or update a texture with the frame data.
+        var renderer = this.scene.renderer;
+
+        //  Create or update a texture with the frame data. The old one is deleted through
+        //  the renderer, which takes it off the list of textures it makes again after a
+        //  lost WebGL context is restored.
         if (this.frameDataTexture)
         {
-            this.frameDataTexture.destroy();
+            renderer.deleteTexture(this.frameDataTexture);
         }
-        this.frameDataTexture = this.scene.renderer.createUint8ArrayTexture(u8, width, height, false, false);
+
+        this.frameDataTexture = renderer.createUint8ArrayTexture(u8, width, height, false, false);
     },
 
     /**
@@ -1683,7 +1688,9 @@ var SpriteGPULayer = new Class({
      */
     preDestroy: function ()
     {
-        this.frameDataTexture.destroy();
+        this.scene.renderer.deleteTexture(this.frameDataTexture);
+
+        this.frameDataTexture = null;
 
         // TODO: Destroy the Submitter RenderNode.
     }

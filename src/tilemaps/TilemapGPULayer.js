@@ -298,11 +298,13 @@ var TilemapGPULayer = new Class({
 
         this._hasSwappedAxes = hasSwappedAxes;
 
-        // Create or update the tile data texture.
+        //  Create or update the tile data texture. The old one is deleted through the renderer,
+        //  which takes it off the list of textures it makes again after a lost WebGL context is restored.
         if (this.layerDataTexture)
         {
-            this.layerDataTexture.destroy();
+            renderer.deleteTexture(this.layerDataTexture);
         }
+
         var u8 = new Uint8Array(u32.buffer);
         this.layerDataTexture = renderer.createUint8ArrayTexture(u8, layer.width, layer.height, false, true);
     }

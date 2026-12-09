@@ -370,6 +370,17 @@ describe('Tileset', function ()
             expect(ts._animationDataTexture.renderer).toBe(renderer);
             expect(ts.total).toBe(4);
         });
+
+        it('should take the old texture off the list of the renderer', function ()
+        {
+            var renderer = makeMockRenderer();
+            var ts = makeAnimatedTileset(renderer);
+
+            ts.setTileSize(16, 16);
+            ts.setSpacing(0, 0);
+
+            expect(renderer.glTextureWrappers).toEqual([ ts._animationDataTexture ]);
+        });
     });
 
     describe('getTileProperties', function ()
@@ -809,6 +820,10 @@ describe('Tileset', function ()
                         _height: height,
                         destroy: function () {}
                     };
+                },
+                deleteTexture: function (texture)
+                {
+                    texture.destroy();
                 }
             };
         }
