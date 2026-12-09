@@ -91,22 +91,41 @@ describe('Phaser.GameObjects.RenderTexture', function ()
             expect(rt.texture.key).toBe('doodle');
         });
 
-        it('should not take a key which another texture has, and log an error', function ()
+        it('should take a key which another texture has, and destroy that texture', function ()
         {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+            var firstTexture = first.texture;
+
+            first.saveTexture('doodle');
+            second.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(second.texture);
+            expect(second.texture.key).toBe('doodle');
+            expect(firstTexture.manager).toBe(null);
+            expect(error).not.toHaveBeenCalled();
+        });
+
+        it('should not take a key which another texture has if overwrite is false, and log a warning', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
             var first = scene.add.renderTexture(0, 0, 64, 64);
             var second = scene.add.renderTexture(0, 0, 64, 64);
             var secondKey = second.texture.key;
 
             first.saveTexture('doodle');
-            second.saveTexture('doodle');
+            second.saveTexture('doodle', false);
 
             expect(scene.textures.get('doodle')).toBe(first.texture);
             expect(second.texture.key).toBe(secondKey);
             expect(scene.textures.get(secondKey)).toBe(second.texture);
-            expect(error).toHaveBeenCalledWith('Texture key already in use: doodle');
+            expect(warn).toHaveBeenCalledWith('Texture key already in use: doodle');
+            expect(error).not.toHaveBeenCalled();
+
+            warn.mockRestore();
         });
 
-        it('should keep the texture saved by a Render Texture which has been destroyed', function ()
+        it('should replace the texture saved by a Render Texture which has been destroyed', function ()
         {
             var first = scene.add.renderTexture(0, 0, 64, 64);
 
@@ -120,39 +139,81 @@ describe('Phaser.GameObjects.RenderTexture', function ()
 
             second.saveTexture('doodle');
 
+            expect(scene.textures.get('doodle')).toBe(second.texture);
+            expect(saved.manager).toBe(null);
+        });
+
+        it('should keep the texture saved by a Render Texture which has been destroyed if overwrite is false', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+
+            first.saveTexture('doodle');
+
+            var saved = first.texture;
+
+            first.destroy();
+
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+
+            second.saveTexture('doodle', false);
+
             expect(scene.textures.get('doodle')).toBe(saved);
             expect(saved.manager).toBe(scene.textures);
+
+            warn.mockRestore();
         });
 
         it('should destroy its texture with it, if it was not saved', function ()
         {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
             var first = scene.add.renderTexture(0, 0, 64, 64);
             var second = scene.add.renderTexture(0, 0, 64, 64);
             var secondKey = second.texture.key;
 
             first.saveTexture('doodle');
-            second.saveTexture('doodle');
+            second.saveTexture('doodle', false);
             second.destroy();
 
             expect(scene.textures.exists(secondKey)).toBe(false);
             expect(scene.textures.get('doodle')).toBe(first.texture);
+
+            warn.mockRestore();
         });
 
-        it('should not take a key which another texture has, when its texture was removed from the Texture Manager', function ()
+        it('should take a key which another texture has, when its texture was removed from the Texture Manager', function ()
         {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+            var firstTexture = first.texture;
+
+            first.saveTexture('doodle');
+            scene.textures.removeKey(second.texture.key);
+            second.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(second.texture);
+            expect(firstTexture.manager).toBe(null);
+        });
+
+        it('should not take a key which another texture has, when its texture was removed from the Texture Manager, if overwrite is false', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
             var first = scene.add.renderTexture(0, 0, 64, 64);
             var second = scene.add.renderTexture(0, 0, 64, 64);
             var secondKey = second.texture.key;
 
             first.saveTexture('doodle');
             scene.textures.removeKey(secondKey);
-            second.saveTexture('doodle');
+            second.saveTexture('doodle', false);
 
             expect(second.texture.key).toBe(secondKey);
 
             second.destroy();
 
             expect(scene.textures.get('doodle')).toBe(first.texture);
+            expect(warn).toHaveBeenCalledWith('Texture key already in use: doodle');
+
+            warn.mockRestore();
         });
 
         it('should save under the key once the texture which had it is removed', function ()

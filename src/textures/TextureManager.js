@@ -1650,35 +1650,86 @@ var TextureManager = new Class({
      * Game Objects are linked to Textures by a reference to the Texture object, so
      * all existing references will be retained.
      *
-     * If another Texture already has the new key, the Texture isn't renamed, and an
-     * error is logged, as the methods which add a Texture do. To give the key to this
-     * Texture, remove the other one first, with `remove`.
+     * If another Texture already has the new key, and `overwrite` is `true`, which it is by
+     * default, that Texture is removed from the Texture Manager and destroyed, so the key can
+     * be given to this one. Any Game Object still using the destroyed Texture can no longer
+     * render it. If `overwrite` is `false`, the Texture isn't renamed, and a warning is logged.
      *
      * @method Phaser.Textures.TextureManager#renameTexture
      * @since 3.12.0
      *
      * @param {string} currentKey - The current string-based key of the Texture you wish to rename.
      * @param {string} newKey - The new unique string-based key to use for the Texture.
+     * @param {boolean} [overwrite=true] - If another Texture has the new key, destroy it and take the key? If `false`, the Texture isn't renamed. Added in 4.3.0.
      *
      * @return {boolean} `true` if the Texture key was successfully renamed, otherwise `false`.
      */
-    renameTexture: function (currentKey, newKey)
+    renameTexture: function (currentKey, newKey, overwrite)
     {
+        if (overwrite === undefined) { overwrite = true; }
+
         //  Not `get`, which returns the `__MISSING` texture for a key it doesn't have.
         var texture = (this.exists(currentKey)) ? this.list[currentKey] : null;
 
-        if (texture && currentKey !== newKey && this.checkKey(newKey))
+        if (!texture || currentKey === newKey || !this.freeKey(newKey, overwrite))
         {
-            texture.key = newKey;
+            return false;
+        }
 
-            this.list[newKey] = texture;
+        texture.key = newKey;
 
-            delete this.list[currentKey];
+        this.list[newKey] = texture;
 
+        delete this.list[currentKey];
+
+        return true;
+    },
+
+    /**
+     * Makes the given key free for a Texture to be saved under, such as by `renameTexture`,
+     * or the `saveTexture` method of a Render Texture or Video.
+     *
+     * If no Texture has the key, it's free. If a Texture has it, and `overwrite` is `true`,
+     * that Texture is removed from the Texture Manager and destroyed, so the key is free.
+     * If `overwrite` is `false`, a warning is logged, and the key isn't free. A key which
+     * isn't a string, or is empty, is never free.
+     *
+     * @method Phaser.Textures.TextureManager#freeKey
+     * @since 4.3.0
+     *
+     * @param {string} key - The key to free.
+     * @param {boolean} [overwrite=true] - Destroy the Texture which has the key, if there is one?
+     *
+     * @return {boolean} `true` if no Texture has the key now, otherwise `false`.
+     */
+    freeKey: function (key, overwrite)
+    {
+        if (overwrite === undefined) { overwrite = true; }
+
+        if (!key || typeof key !== 'string')
+        {
+            return false;
+        }
+
+        if (!this.exists(key))
+        {
             return true;
         }
 
-        return false;
+        if (!overwrite)
+        {
+            if (!this.silentWarnings)
+            {
+                console.warn('Texture key already in use: ' + key);
+            }
+
+            return false;
+        }
+
+        //  Destroy the Texture which has the key, so it isn't left out of the list, holding its memory
+        this.remove(key);
+
+        return !this.exists(key);
     },
 
     /**

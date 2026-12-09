@@ -253,10 +253,11 @@ var RenderTexture = new Class({
      * rendering it, and it stays in the Texture Manager, until you remove it from there,
      * with `this.textures.remove(key)`.
      *
-     * If another texture already has the key, this texture isn't saved, and an error is
-     * logged, as the Texture Manager doesn't give one key to two textures. That includes a
-     * texture saved by a Render Texture which has since been destroyed, such as in a Scene
-     * which saves a texture each time it runs. Remove the other texture first.
+     * If another texture already has the key, such as the texture saved the last time a
+     * Scene ran, by a Render Texture which has since been destroyed, it's removed from the
+     * Texture Manager and destroyed, and this texture takes the key. Any Game Object still
+     * using the other texture can no longer render it. To keep the other texture instead,
+     * pass `false` as `overwrite`: this texture then isn't saved, and a warning is logged.
      *
      * Note that the texture is assigned a random key on creation.
      * This key will be replaced with the new key.
@@ -267,23 +268,26 @@ var RenderTexture = new Class({
      * @since 3.12.0
      *
      * @param {string} key - The unique key to store the texture as within the global Texture Manager.
+     * @param {boolean} [overwrite=true] - If another texture has the key, destroy it and take the key? If `false`, this texture isn't saved. Added in 4.3.0.
      *
      * @return {Phaser.Textures.DynamicTexture} The Texture that was saved.
      */
-    saveTexture: function (key)
+    saveTexture: function (key, overwrite)
     {
+        if (overwrite === undefined) { overwrite = true; }
+
         var texture = this.texture;
         var oldKey = texture.key;
         var textureManager = texture.manager;
 
         if (textureManager.exists(oldKey) && textureManager.get(oldKey) === texture)
         {
-            if (key === oldKey || textureManager.renameTexture(oldKey, key))
+            if (key === oldKey || textureManager.renameTexture(oldKey, key, overwrite))
             {
                 this._saved = true;
             }
         }
-        else if (textureManager.checkKey(key))
+        else if (textureManager.freeKey(key, overwrite))
         {
             //  The key of a texture is only changed once it is known to be free, as
             //  destroying a texture removes its key from the Texture Manager.

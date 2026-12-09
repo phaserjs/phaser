@@ -48,7 +48,7 @@ function createMockVideo (options)
         scene: {
             sys: {
                 textures: {
-                    checkKey: function () { return true; },
+                    freeKey: function () { return true; },
                     create: options.create || vi.fn()
                 }
             }
@@ -351,8 +351,22 @@ describe('Video', function ()
                 expect(scene.textures.get('intro')).toBe(video.videoTexture);
             });
 
-            it('should not take a key which another texture has, and log an error', function ()
+            it('should take a key which another texture has, and destroy that texture', function ()
             {
+                var video = addVideo();
+
+                showFirstFrame(video);
+
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(video.saveTexture('intro')).toBe(true);
+                expect(scene.textures.get('intro')).toBe(video.videoTexture);
+                expect(other.manager).toBe(null);
+            });
+
+            it('should not take a key which another texture has if overwrite is false, and log a warning', function ()
+            {
+                var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
                 var video = addVideo();
 
                 showFirstFrame(video);
@@ -360,20 +374,61 @@ describe('Video', function ()
                 var key = video.videoTexture.key;
                 var other = scene.textures.createCanvas('intro', 4, 4);
 
-                expect(video.saveTexture('intro')).toBe(false);
+                expect(video.saveTexture('intro', true, false)).toBe(false);
                 expect(video.videoTexture.key).toBe(key);
                 expect(scene.textures.get(key)).toBe(video.videoTexture);
                 expect(scene.textures.get('intro')).toBe(other);
-                expect(error).toHaveBeenCalledWith('Texture key already in use: intro');
+                expect(warn).toHaveBeenCalledWith('Texture key already in use: intro');
+                expect(error).not.toHaveBeenCalled();
+
+                warn.mockRestore();
             });
 
-            it('should not take a key which another texture has before the first frame, which then does not throw', function ()
+            it('should take a key which another texture has before the first frame, on the first frame', function ()
             {
                 var video = addVideo();
                 var other = scene.textures.createCanvas('intro', 4, 4);
 
                 expect(video.saveTexture('intro')).toBe(false);
-                expect(error).toHaveBeenCalledWith('Texture key already in use: intro');
+
+                //  The other texture keeps the key until this Video has a texture to take it
+                expect(scene.textures.get('intro')).toBe(other);
+
+                expect(function ()
+                {
+                    showFirstFrame(video);
+                }).not.toThrow();
+
+                expect(video.videoTexture.key).toBe('intro');
+                expect(scene.textures.get('intro')).toBe(video.videoTexture);
+                expect(other.manager).toBe(null);
+            });
+
+            it('should take a key which is taken between saveTexture and the first frame', function ()
+            {
+                var video = addVideo();
+
+                expect(video.saveTexture('intro')).toBe(false);
+
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(function ()
+                {
+                    showFirstFrame(video);
+                }).not.toThrow();
+
+                expect(scene.textures.get('intro')).toBe(video.videoTexture);
+                expect(other.manager).toBe(null);
+            });
+
+            it('should not take a key which another texture has before the first frame if overwrite is false, which then does not throw', function ()
+            {
+                var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+                var video = addVideo();
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(video.saveTexture('intro', true, false)).toBe(false);
+                expect(warn).toHaveBeenCalledWith('Texture key already in use: intro');
 
                 expect(function ()
                 {
@@ -383,13 +438,16 @@ describe('Video', function ()
                 expect(video.videoTexture.key).not.toBe('intro');
                 expect(scene.textures.get(video.videoTexture.key)).toBe(video.videoTexture);
                 expect(scene.textures.get('intro')).toBe(other);
+
+                warn.mockRestore();
             });
 
-            it('should not throw when the key is taken before the first frame', function ()
+            it('should not take a key which is taken between saveTexture and the first frame if overwrite is false', function ()
             {
+                var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
                 var video = addVideo();
 
-                expect(video.saveTexture('intro')).toBe(false);
+                expect(video.saveTexture('intro', true, false)).toBe(false);
 
                 var other = scene.textures.createCanvas('intro', 4, 4);
 
@@ -401,6 +459,9 @@ describe('Video', function ()
                 expect(video.videoTexture.key).not.toBe('intro');
                 expect(scene.textures.get(video.videoTexture.key)).toBe(video.videoTexture);
                 expect(scene.textures.get('intro')).toBe(other);
+                expect(warn).toHaveBeenCalledWith('Texture key already in use: intro');
+
+                warn.mockRestore();
             });
         });
 
@@ -477,7 +538,7 @@ describe('Video', function ()
                 expect(scene.textures.exists('__MISSING')).toBe(true);
             });
 
-            it('should leave the texture saved by a Video of the last run of a Scene, and not throw, in the next', function ()
+            it('should replace the texture saved by a Video of the last run of a Scene, and not throw, in the next', function ()
             {
                 var first = addVideo();
 
@@ -497,31 +558,61 @@ describe('Video', function ()
                     showFirstFrame(second);
                 }).not.toThrow();
 
-                expect(scene.textures.get('intro')).toBe(saved);
+                var texture = second.videoTexture;
 
-                var key = second.videoTexture.key;
+                expect(scene.textures.get('intro')).toBe(texture);
+                expect(saved.manager).toBe(null);
 
                 second.destroy();
 
-                expect(scene.textures.exists(key)).toBe(false);
-                expect(scene.textures.get('intro')).toBe(saved);
+                expect(scene.textures.get('intro')).toBe(texture);
             });
         });
 
         describe('saveSnapshotTexture', function ()
         {
-            it('should not take a key which another texture has', function ()
+            it('should take a key which another texture has, and destroy that texture', function ()
             {
+                var video = addVideo();
+                var snapshot = video.snapshot();
+                var other = scene.textures.createCanvas('still', 4, 4);
+
+                video.saveSnapshotTexture('still');
+
+                expect(snapshot.key).toBe('still');
+                expect(scene.textures.get('still')).toBe(snapshot);
+                expect(other.manager).toBe(null);
+            });
+
+            it('should take a key which another texture has before a snapshot is taken', function ()
+            {
+                var video = addVideo();
+                var other = scene.textures.createCanvas('still', 4, 4);
+
+                var snapshot = video.saveSnapshotTexture('still');
+
+                expect(snapshot).not.toBe(other);
+                expect(scene.textures.get('still')).toBe(snapshot);
+                expect(other.manager).toBe(null);
+            });
+
+            it('should not take a key which another texture has if overwrite is false, and log a warning', function ()
+            {
+                var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
                 var video = addVideo();
                 var snapshot = video.snapshot();
                 var key = snapshot.key;
                 var other = scene.textures.createCanvas('still', 4, 4);
 
-                video.saveSnapshotTexture('still');
+                video.saveSnapshotTexture('still', false);
 
                 expect(snapshot.key).toBe(key);
                 expect(scene.textures.get(key)).toBe(snapshot);
                 expect(scene.textures.get('still')).toBe(other);
+                expect(warn).toHaveBeenCalledWith('Texture key already in use: still');
+                expect(error).not.toHaveBeenCalled();
+
+                warn.mockRestore();
             });
         });
     });

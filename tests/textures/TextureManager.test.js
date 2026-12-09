@@ -321,34 +321,56 @@ describe('Phaser.Textures.TextureManager', function ()
             expect(tm.list['__MISSING']).toBe(missing);
         });
 
-        it('should return false, and keep both textures under their keys, when the new key is in use', function ()
+        it('should destroy the texture which has the new key, and take the key, when the new key is in use', function ()
         {
             var one = createMockTexture('one');
             var two = createMockTexture('two');
+            one.destroy = vi.fn(function () { delete tm.list['one']; });
+            tm.list['one'] = one;
+            tm.list['two'] = two;
+
+            var result = tm.renameTexture('two', 'one');
+
+            expect(result).toBe(true);
+            expect(one.destroy).toHaveBeenCalled();
+            expect(tm.list['one']).toBe(two);
+            expect(tm.exists('two')).toBe(false);
+            expect(two.key).toBe('one');
+        });
+
+        it('should return false, and keep both textures under their keys, when the new key is in use and overwrite is false', function ()
+        {
+            var one = createMockTexture('one');
+            var two = createMockTexture('two');
+            one.destroy = vi.fn();
             tm.list['one'] = one;
             tm.list['two'] = two;
             tm.silentWarnings = true;
 
-            var result = tm.renameTexture('two', 'one');
+            var result = tm.renameTexture('two', 'one', false);
 
             expect(result).toBe(false);
+            expect(one.destroy).not.toHaveBeenCalled();
             expect(tm.list['one']).toBe(one);
             expect(tm.list['two']).toBe(two);
             expect(one.key).toBe('one');
             expect(two.key).toBe('two');
         });
 
-        it('should log an error when the new key is in use', function ()
+        it('should log a warning, not an error, when the new key is in use and overwrite is false', function ()
         {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
             var error = vi.spyOn(console, 'error').mockImplementation(function () {});
 
             tm.list['one'] = createMockTexture('one');
             tm.list['two'] = createMockTexture('two');
 
-            tm.renameTexture('two', 'one');
+            tm.renameTexture('two', 'one', false);
 
-            expect(error).toHaveBeenCalledWith('Texture key already in use: one');
+            expect(warn).toHaveBeenCalledWith('Texture key already in use: one');
+            expect(error).not.toHaveBeenCalled();
 
+            warn.mockRestore();
             error.mockRestore();
         });
 
@@ -359,6 +381,62 @@ describe('Phaser.Textures.TextureManager', function ()
 
             var result = tm.renameTexture('same', 'same');
             expect(result).toBe(false);
+        });
+    });
+
+    describe('freeKey', function ()
+    {
+        it('should return true for a key no texture has', function ()
+        {
+            expect(tm.freeKey('free')).toBe(true);
+        });
+
+        it('should destroy the texture which has the key, and return true', function ()
+        {
+            var tex = createMockTexture('taken');
+            tex.destroy = vi.fn();
+            tm.list['taken'] = tex;
+
+            //  The mock destroy doesn't remove the key, as Texture.destroy does
+            tex.destroy.mockImplementation(function () { delete tm.list['taken']; });
+
+            expect(tm.freeKey('taken')).toBe(true);
+            expect(tex.destroy).toHaveBeenCalled();
+            expect(tm.exists('taken')).toBe(false);
+        });
+
+        it('should keep the texture which has the key, log a warning and return false, if overwrite is false', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            var tex = createMockTexture('taken');
+            tex.destroy = vi.fn();
+            tm.list['taken'] = tex;
+
+            expect(tm.freeKey('taken', false)).toBe(false);
+            expect(tex.destroy).not.toHaveBeenCalled();
+            expect(tm.list['taken']).toBe(tex);
+            expect(warn).toHaveBeenCalledWith('Texture key already in use: taken');
+
+            warn.mockRestore();
+        });
+
+        it('should not log a warning if silentWarnings is set', function ()
+        {
+            var warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+            tm.list['taken'] = createMockTexture('taken');
+            tm.silentWarnings = true;
+
+            expect(tm.freeKey('taken', false)).toBe(false);
+            expect(warn).not.toHaveBeenCalled();
+
+            warn.mockRestore();
+        });
+
+        it('should return false for a key which is empty or not a string', function ()
+        {
+            expect(tm.freeKey('')).toBe(false);
+            expect(tm.freeKey(null)).toBe(false);
+            expect(tm.freeKey(42)).toBe(false);
         });
     });
 

@@ -241,6 +241,18 @@ var Video = new Class({
         this._snapshotSaved = false;
 
         /**
+         * The `overwrite` argument of the last call to `saveTexture`. If the video texture
+         * is made after that call, and another texture has its key by then, this says if
+         * that texture is destroyed so this one can take the key.
+         *
+         * @name Phaser.GameObjects.Video#_overwrite
+         * @type {boolean}
+         * @private
+         * @since 4.3.0
+         */
+        this._overwrite = true;
+
+        /**
          * An internal flag holding the current state of the video lock, should document interaction be required
          * before playback can begin.
          *
@@ -924,9 +936,9 @@ var Video = new Class({
                 {
                     var textures = this.scene.sys.textures;
 
-                    //  The key given to `saveTexture` may have been taken since. If so,
-                    //  this logs an error, and the texture is made under a key of its own.
-                    if (!textures.checkKey(this._key))
+                    //  Another texture may have the key given to `saveTexture`. It's destroyed if
+                    //  `saveTexture` was told to overwrite, otherwise this texture gets a key of its own.
+                    if (!textures.freeKey(this._key, this._overwrite))
                     {
                         this._key = UUID();
                         this._textureSaved = false;
@@ -1457,8 +1469,10 @@ var Video = new Class({
      * Calling `saveSnapshotTexture` again will not save another copy of the same texture,
      * it will just rename the existing one.
      *
-     * If another texture already has the key, the snapshot texture isn't renamed, and an
-     * error is logged. Remove the other texture first.
+     * If another texture already has the key, it's removed from the Texture Manager and
+     * destroyed, and the snapshot texture takes the key. Any Game Object still using the
+     * other texture can no longer render it. To keep the other texture instead, pass `false`
+     * as `overwrite`: the snapshot texture then isn't saved, and a warning is logged.
      *
      * A saved snapshot texture isn't removed from the Texture Manager when this Video is
      * destroyed. Remove it with `this.textures.remove(key)` when done. A snapshot texture
@@ -1472,22 +1486,25 @@ var Video = new Class({
      * @since 3.20.0
      *
      * @param {string} key - The unique key to store the texture as within the global Texture Manager.
+     * @param {boolean} [overwrite=true] - If another texture has the key, destroy it and take the key? If `false`, the snapshot texture isn't saved. Added in 4.3.0.
      *
      * @return {Phaser.Textures.CanvasTexture} The Texture that was saved.
      */
-    saveSnapshotTexture: function (key)
+    saveSnapshotTexture: function (key, overwrite)
     {
+        if (overwrite === undefined) { overwrite = true; }
+
         var textures = this.scene.sys.textures;
         var snap = this.snapshotTexture;
 
         if (snap)
         {
-            if (key === snap.key || textures.renameTexture(snap.key, key))
+            if (key === snap.key || textures.renameTexture(snap.key, key, overwrite))
             {
                 this._snapshotSaved = true;
             }
         }
-        else
+        else if (textures.freeKey(key, overwrite))
         {
             snap = textures.createCanvas(key, this.width, this.height);
 
@@ -2331,8 +2348,13 @@ var Video = new Class({
      *
      * Calling `saveTexture` again will not save another copy of the same texture, it will just rename the existing one.
      *
-     * If another texture already has the key, this texture doesn't take it, an error is
-     * logged, and this method returns `false`. Remove the other texture first.
+     * If another texture already has the key, such as the texture saved the last time a
+     * Scene ran, by a Video which has since been destroyed, it's removed from the Texture
+     * Manager and destroyed, and this texture takes the key. If this Video has no texture
+     * yet, that happens when it makes one, on its first frame. Any Game Object still using
+     * the other texture can no longer render it. To keep the other texture instead, pass
+     * `false` as `overwrite`: this texture then doesn't take the key, a warning is logged,
+     * and this method returns `false`.
      *
      * A saved texture isn't removed from the Texture Manager when this Video is destroyed,
      * though it no longer updates. Remove it with `this.textures.remove(key)` when done.
@@ -2350,32 +2372,35 @@ var Video = new Class({
      *
      * @param {string} key - The unique key to store the texture as within the global Texture Manager.
      * @param {boolean} [flipY=true] - Should the WebGL Texture set `UNPACK_MULTIPLY_FLIP_Y` during upload?
+     * @param {boolean} [overwrite=true] - If another texture has the key, destroy it and take the key? If `false`, this texture doesn't take the key. Added in 4.3.0.
      *
      * @return {boolean} Returns `true` if the texture is available immediately, otherwise returns `false` and you should listen for the `VIDEO_TEXTURE` event.
      */
-    saveTexture: function (key, flipY)
+    saveTexture: function (key, flipY, overwrite)
     {
         if (flipY === undefined) { flipY = true; }
+        if (overwrite === undefined) { overwrite = true; }
 
         var textures = this.scene.sys.textures;
 
         if (this.videoTexture)
         {
-            if (key !== this._key && !textures.renameTexture(this._key, key))
+            if (key !== this._key && !textures.renameTexture(this._key, key, overwrite))
             {
                 return false;
             }
 
             this.videoTextureSource.setFlipY(flipY);
         }
-        else if (key !== this._key && !textures.checkKey(key))
+        else if (key !== this._key && !overwrite && !textures.freeKey(key, false))
         {
-            //  The texture would be made with this key, which another texture has.
+            //  The texture would be made with this key, which another texture has
             return false;
         }
 
         this._key = key;
         this._textureSaved = true;
+        this._overwrite = overwrite;
         this.glFlipY = flipY;
 
         return (this.videoTexture) ? true : false;
