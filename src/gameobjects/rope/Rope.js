@@ -385,7 +385,12 @@ var Rope = new Class({
      */
     play: function (key, ignoreIfPlaying, startFrame)
     {
-        this.anims.play(key, ignoreIfPlaying, startFrame);
+        if (startFrame !== undefined)
+        {
+            key = { key: key, startFrame: startFrame };
+        }
+
+        this.anims.play(key, ignoreIfPlaying);
 
         return this;
     },
