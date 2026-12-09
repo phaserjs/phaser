@@ -30,6 +30,7 @@ var ScriptFile = require('./ScriptFile');
  * @param {(string|Phaser.Types.Loader.FileTypes.MultiScriptFileConfig)} key - The key to use for this file, or a file configuration object.
  * @param {string[]} [url] - An array of absolute or relative URLs to load the script files from. They are processed in the order given in the array.
  * @param {Phaser.Types.Loader.XHRSettingsObject} [xhrSettings] - An XHR Settings configuration object for the script files. Used in replacement of the Loaders default XHR Settings.
+ * @param {string} [extension='js'] - The default file extension to use if no url is provided. Since 4.3.0.
  */
 var MultiScriptFile = new Class({
 
@@ -37,9 +38,10 @@ var MultiScriptFile = new Class({
 
     initialize:
 
-    function MultiScriptFile (loader, key, url, xhrSettings)
+    function MultiScriptFile (loader, key, url, xhrSettings, extension)
     {
-        var extension = 'js';
+        if (extension === undefined) { extension = 'js'; }
+
         var files = [];
 
         if (IsPlainObject(key))
@@ -181,12 +183,12 @@ var MultiScriptFile = new Class({
  *
  * @param {(string|Phaser.Types.Loader.FileTypes.MultiScriptFileConfig|Phaser.Types.Loader.FileTypes.MultiScriptFileConfig[])} key - The key to use for this file, or a file configuration object, or array of them.
  * @param {string[]} [url] - An array of absolute or relative URLs to load the script files from. They are processed in the order given in the array.
- * @param {string} [extension='js'] - The default file extension to use if no url is provided.
+ * @param {(string|Phaser.Types.Loader.XHRSettingsObject)} [extension='js'] - The default file extension to use if no url is provided. If this is an XHR Settings object, it is used as the `xhrSettings`, as the third argument was before 4.3.0.
  * @param {Phaser.Types.Loader.XHRSettingsObject} [xhrSettings] - Extra XHR Settings specifically for these files.
  *
  * @return {this} The Loader instance.
  */
-FileTypesManager.register('scripts', function (key, url, xhrSettings)
+FileTypesManager.register('scripts', function (key, url, extension, xhrSettings)
 {
     var multifile;
 
@@ -205,7 +207,14 @@ FileTypesManager.register('scripts', function (key, url, xhrSettings)
     }
     else
     {
-        multifile = new MultiScriptFile(this, key, url, xhrSettings);
+        //  The XHR Settings were the third argument before the extension was read, so they still can be
+        if (IsPlainObject(extension))
+        {
+            xhrSettings = extension;
+            extension = undefined;
+        }
+
+        multifile = new MultiScriptFile(this, key, url, xhrSettings, extension);
 
         this.addFile(multifile.files);
     }
