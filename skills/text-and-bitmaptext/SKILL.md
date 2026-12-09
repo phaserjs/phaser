@@ -79,7 +79,7 @@ Defaults: `fontFamily: 'Courier'`, `fontSize: '16px'`, `color: '#fff'`, `strokeT
 Setters, all chainable: `setText`, `appendText(text, addCR = true)`, `setFontFamily`, `setFontSize`, `setFontStyle`, `setColor` / `setFill`, `setStroke(color, thickness)`, `setShadow(x, y, color, blur, stroke, fill)`, `setBackgroundColor`, `setAlign`, `setWordWrapWidth(width, useAdvancedWrap)`, `setWordWrapCallback(fn, scope)`, `setFixedSize(w, h)`, `setPadding(...)`, `setMaxLines`, `setLineSpacing`, `setLetterSpacing`, `setResolution`, `setRTL`. `getWrappedText()` returns the wrapped lines.
 
 - **`font` shorthand.** `font: '[style] size family'`, as in CSS: the parts before the size are the style and everything after it is the family, so `'bold 24px Times New Roman'` and `'24px "Press Start 2P", monospace'` both work. A string without a size, such as `setFont('Arial')`, sets only the family.
-- **`setStyle(style)` merges** into the current style. It ignores `padding`, `lineSpacing` and `letterSpacing`; use their setters.
+- **`setStyle(style)` merges** into the current style. Before 4.3 it ignored `padding`, `lineSpacing` and `letterSpacing`; use their setters there.
 - **Changing several things:** each setter redraws. Pass them together to `setStyle({ ... })` for one redraw. Don't assign font properties on `text.style` directly: `updateText()` alone doesn't rebuild the font string or metrics.
 - **`letterSpacing` is slow.** Any non-zero value draws one character at a time.
 - **Resolution.** `resolution: 0` is treated as 1. Raise it (for example `window.devicePixelRatio` or 2) only when the text is scaled up or the Camera zooms in; it costs texture memory.

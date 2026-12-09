@@ -704,6 +704,9 @@ var Text = new Class({
     /**
      * Set the text style.
      *
+     * The `padding`, `lineSpacing` and `letterSpacing` of the style are set on this Text,
+     * as `setPadding`, `setLineSpacing` and `setLetterSpacing` do.
+     *
      * @example
      * text.setStyle({
      *     fontSize: '64px',
@@ -722,6 +725,26 @@ var Text = new Class({
      */
     setStyle: function (style)
     {
+        if (style)
+        {
+            //  These are kept on this Text, rather than on its TextStyle
+
+            if (style.lineSpacing !== undefined)
+            {
+                this.lineSpacing = style.lineSpacing;
+            }
+
+            if (style.letterSpacing !== undefined)
+            {
+                this.letterSpacing = style.letterSpacing;
+            }
+
+            if (style.padding !== undefined)
+            {
+                this.setPadding(style.padding);
+            }
+        }
+
         return this.style.setStyle(style);
     },
 
