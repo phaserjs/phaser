@@ -216,10 +216,13 @@ var Config = new Class({
 
         //  Input
 
+        //  `input: false` turns off every input device
+        var inputEnabled = (GetValue(config, 'input', true) !== false);
+
         /**
          * @const {boolean} Phaser.Core.Config#inputKeyboard - Enable the Keyboard Plugin. This can be disabled in games that don't need keyboard input.
          */
-        this.inputKeyboard = GetValue(config, 'input.keyboard', true);
+        this.inputKeyboard = inputEnabled && GetValue(config, 'input.keyboard', true);
 
         /**
          * @const {*} Phaser.Core.Config#inputKeyboardEventTarget - The DOM Target to listen for keyboard events on. Defaults to `window` if not specified.
@@ -234,7 +237,7 @@ var Config = new Class({
         /**
          * @const {(boolean|object)} Phaser.Core.Config#inputMouse - Enable the Mouse Plugin. This can be disabled in games that don't need mouse input.
          */
-        this.inputMouse = GetValue(config, 'input.mouse', true);
+        this.inputMouse = inputEnabled && GetValue(config, 'input.mouse', true);
 
         /**
          * @const {?*} Phaser.Core.Config#inputMouseEventTarget - The DOM Target to listen for mouse events on. Defaults to the game canvas if not specified.
@@ -264,7 +267,7 @@ var Config = new Class({
         /**
          * @const {boolean} Phaser.Core.Config#inputTouch - Enable the Touch Plugin. This can be disabled in games that don't need touch input.
          */
-        this.inputTouch = GetValue(config, 'input.touch', Device.input.touch);
+        this.inputTouch = inputEnabled && GetValue(config, 'input.touch', Device.input.touch);
 
         /**
          * @const {?*} Phaser.Core.Config#inputTouchEventTarget - The DOM Target to listen for touch events on. Defaults to the game canvas if not specified.
@@ -294,7 +297,7 @@ var Config = new Class({
         /**
          * @const {boolean} Phaser.Core.Config#inputGamepad - Enable the Gamepad Plugin. This can be disabled in games that don't need gamepad input.
          */
-        this.inputGamepad = GetValue(config, 'input.gamepad', false);
+        this.inputGamepad = inputEnabled && GetValue(config, 'input.gamepad', false);
 
         /**
          * @const {*} Phaser.Core.Config#inputGamepadEventTarget - The DOM Target to listen for gamepad events on. Defaults to `window` if not specified.

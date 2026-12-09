@@ -210,7 +210,7 @@ create ()
 
 ## Other config
 
-- Input: `input: false` doesn't turn input off; it is ignored. Use `input: { keyboard: false, mouse: false, touch: false }`. Gamepads need `input: { gamepad: true }`. Right-click games need `disableContextMenu: true`.
+- Input: `input: false` turns off the keyboard, mouse, touch and gamepads. It was ignored before 4.3. To turn off only some, use `input: { keyboard: false, mouse: false, touch: false }`. Gamepads need `input: { gamepad: true }`. Right-click games need `disableContextMenu: true`.
 - DOM Elements: `this.add.dom()` needs `dom: { createContainer: true }` and a `parent`. The container is always above the canvas. `dom.behindCanvas` was removed in 4.3, as it never did anything.
 - Loader: `loader.baseURL`, `path`, `prefix`, `crossOrigin`, `maxParallelDownloads` (32, or 6 on Android), `maxRetries` (5) and others set the defaults for every Scene's Loader. `loader.prefix` was read by the Loader but not set by the config until 4.3. A Scene's own `loader` config overrides them.
 - Physics: `physics: { default: 'arcade', arcade: { gravity: { y: 300 } } }`. With no `default`, `this.physics` exists only in Scenes whose own config sets `physics`.
@@ -222,6 +222,5 @@ create ()
 - `fps.target` doesn't cap the frame rate. `fps.limit` or `setFPSLimit` does.
 - `scale.zoom` with `FIT` does nothing. Pixel-art scaling is in [scale-and-responsive](../scale-and-responsive/SKILL.md).
 - `transparent: true` overrides `backgroundColor`.
-- `input: false` is ignored. Turn off each device.
 - Listen for `Phaser.Renderer.Events.LOSE_WEBGL`, not `Phaser.Core.Events.CONTEXT_LOST`, which is never emitted.
 - Listeners on `this.game.events` survive Scene restarts. Remove them on `SHUTDOWN`.

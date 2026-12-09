@@ -268,7 +268,7 @@ update ()
 
 ## Input config
 
-In the game config's `input`: `keyboard` (`true`), `mouse` (`true`), `touch` (`true` where the device has it), `gamepad` (`false`), `activePointers` (1), `smoothFactor` (0) and `windowEvents` (`true`, needed for the `*_OUTSIDE` events). `mouse.preventDefaultDown`, `Up`, `Move` and `Wheel` are all `true`. `touch.capture` is `true`. `input: false` does nothing; turn off each device instead. See `src/core/typedefs/InputConfig.js`.
+In the game config's `input`: `keyboard` (`true`), `mouse` (`true`), `touch` (`true` where the device has it), `gamepad` (`false`), `activePointers` (1), `smoothFactor` (0) and `windowEvents` (`true`, needed for the `*_OUTSIDE` events). `mouse.preventDefaultDown`, `Up`, `Move` and `Wheel` are all `true`. `touch.capture` is `true`. `input: false` turns off every device (it was ignored before 4.3). See `src/core/typedefs/InputConfig.js`.
 
 ## Gotchas
 

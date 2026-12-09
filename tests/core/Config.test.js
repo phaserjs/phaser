@@ -47,4 +47,43 @@ describe('Phaser.Core.Config', function ()
             expect(config.defaultPlugins).toEqual(DefaultPlugins.DefaultScene);
         });
     });
+
+    describe('input', function ()
+    {
+        it('should turn on the keyboard and mouse when no input config is given', function ()
+        {
+            var config = new Config({});
+
+            expect(config.inputKeyboard).toBe(true);
+            expect(config.inputMouse).toBe(true);
+            expect(config.inputGamepad).toBe(false);
+        });
+
+        it('should turn off every input device when input is false', function ()
+        {
+            var config = new Config({ input: false });
+
+            expect(config.inputKeyboard).toBe(false);
+            expect(config.inputMouse).toBe(false);
+            expect(config.inputTouch).toBe(false);
+            expect(config.inputGamepad).toBe(false);
+        });
+
+        it('should turn off only the devices set to false in an input config', function ()
+        {
+            var config = new Config({ input: { keyboard: false, gamepad: true } });
+
+            expect(config.inputKeyboard).toBe(false);
+            expect(config.inputMouse).toBe(true);
+            expect(config.inputGamepad).toBe(true);
+        });
+
+        it('should turn on the keyboard and mouse when input is true', function ()
+        {
+            var config = new Config({ input: true });
+
+            expect(config.inputKeyboard).toBe(true);
+            expect(config.inputMouse).toBe(true);
+        });
+    });
 });
