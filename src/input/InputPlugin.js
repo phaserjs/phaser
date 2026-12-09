@@ -2311,7 +2311,11 @@ var InputPlugin = new Class({
 
     /**
      * This method will force the given Game Object into the given input state.
-     * 
+     *
+     * The Game Object event is sent the Pointer, the local position of the Pointer and the event data,
+     * as `GAMEOBJECT_POINTER_DOWN` is. `GAMEOBJECT_POINTER_OUT` is sent the Pointer and the event data,
+     * as it is when the Pointer moves out of the Game Object.
+     *
      * @method Phaser.Input.InputPlugin#forceState
      * @since 3.85.0
      * 
@@ -2330,7 +2334,15 @@ var InputPlugin = new Class({
 
         if (gameObject.input && gameObject.input.enabled)
         {
-            gameObject.emit(gameObjectEvent, pointer, gameObject.input.localX, gameObject.input.localY, _eventContainer);
+            if (gameObjectEvent === Events.GAMEOBJECT_POINTER_OUT)
+            {
+                //  The pointerout event isn't sent the local position
+                gameObject.emit(gameObjectEvent, pointer, _eventContainer);
+            }
+            else
+            {
+                gameObject.emit(gameObjectEvent, pointer, gameObject.input.localX, gameObject.input.localY, _eventContainer);
+            }
 
             if (setCursor)
             {

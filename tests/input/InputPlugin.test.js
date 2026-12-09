@@ -795,6 +795,100 @@ describe('InputPlugin', function ()
     });
 
     // -------------------------------------------------------------------------
+    // forceOutState / forceOverState
+    // -------------------------------------------------------------------------
+
+    describe('forceOutState', function ()
+    {
+        function makeGameObject ()
+        {
+            var gameObject = new EventEmitter3();
+
+            gameObject.input = { enabled: true, localX: 12, localY: 34 };
+
+            return gameObject;
+        }
+
+        it('should send the pointerout listener the Pointer and the event, as a real pointerout does', function ()
+        {
+            var pointer = { id: 0 };
+            var gameObject = makeGameObject();
+            var args;
+
+            gameObject.on('pointerout', function ()
+            {
+                args = Array.prototype.slice.call(arguments);
+            });
+
+            plugin.forceOutState(pointer, gameObject);
+
+            expect(args.length).toBe(2);
+            expect(args[0]).toBe(pointer);
+            expect(typeof args[1].stopPropagation).toBe('function');
+        });
+
+        it('should not emit gameobjectout if the pointerout listener stops propagation', function ()
+        {
+            var gameObject = makeGameObject();
+            var emitted = false;
+
+            gameObject.on('pointerout', function (pointer, event)
+            {
+                event.stopPropagation();
+            });
+
+            plugin.on('gameobjectout', function () { emitted = true; });
+
+            plugin.forceOutState({ id: 0 }, gameObject);
+
+            expect(emitted).toBe(false);
+        });
+
+        it('should emit gameobjectout with the Pointer, the Game Object and the event', function ()
+        {
+            var pointer = { id: 0 };
+            var gameObject = makeGameObject();
+            var args;
+
+            plugin.on('gameobjectout', function ()
+            {
+                args = Array.prototype.slice.call(arguments);
+            });
+
+            plugin.forceOutState(pointer, gameObject);
+
+            expect(args[0]).toBe(pointer);
+            expect(args[1]).toBe(gameObject);
+            expect(typeof args[2].stopPropagation).toBe('function');
+        });
+    });
+
+    describe('forceOverState', function ()
+    {
+        it('should send the pointerover listener the Pointer, its local position and the event', function ()
+        {
+            var pointer = { id: 0 };
+            var gameObject = new EventEmitter3();
+            var args;
+
+            gameObject.input = { enabled: true, localX: 12, localY: 34 };
+
+            gameObject.on('pointerover', function ()
+            {
+                args = Array.prototype.slice.call(arguments);
+            });
+
+            plugin.forceOverState(pointer, gameObject);
+
+            expect(args.length).toBe(4);
+            expect(args[0]).toBe(pointer);
+            expect(args[1]).toBe(12);
+            expect(args[2]).toBe(34);
+            expect(typeof args[3].stopPropagation).toBe('function');
+        });
+    });
+
+    // -------------------------------------------------------------------------
     // removeDebug
     // -------------------------------------------------------------------------
 
