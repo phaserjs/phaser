@@ -33,7 +33,7 @@ GameObjectCreator.register('rope', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var key = GetAdvancedValue(config, 'key', null);
+    var key = GetAdvancedValue(config, 'key', undefined);
     var frame = GetAdvancedValue(config, 'frame', null);
     var horizontal = GetAdvancedValue(config, 'horizontal', true);
     var points = GetValue(config, 'points', undefined);

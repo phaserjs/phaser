@@ -37,7 +37,7 @@ GameObjectCreator.register('particles', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var key = GetAdvancedValue(config, 'key', null);
+    var key = GetAdvancedValue(config, 'key', undefined);
     var emitterConfig = GetFastValue(config, 'config', null);
 
     var emitter = new ParticleEmitter(this.scene, 0, 0, key);

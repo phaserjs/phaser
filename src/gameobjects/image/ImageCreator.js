@@ -27,7 +27,7 @@ GameObjectCreator.register('image', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var key = GetAdvancedValue(config, 'key', null);
+    var key = GetAdvancedValue(config, 'key', undefined);
     var frame = GetAdvancedValue(config, 'frame', null);
 
     var image = new Image(this.scene, 0, 0, key, frame);

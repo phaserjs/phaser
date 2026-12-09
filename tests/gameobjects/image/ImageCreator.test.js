@@ -159,4 +159,11 @@ describe('ImageCreator', function ()
         expect(config.add).toBe(true);
         expect(result.type).toBe('Image');
     });
+
+    it('should use the __DEFAULT texture when no key is given, as the Factory does', function ()
+    {
+        var image = scene.make.image({}, false);
+
+        expect(image.texture.key).toBe('__DEFAULT');
+    });
 });

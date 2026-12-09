@@ -66,4 +66,11 @@ describe('Mesh2DCreator', function ()
 
         expect(mesh.flipV).toBe(true);
     });
+
+    it('should use the __DEFAULT texture when no key is given, as the Factory does', function ()
+    {
+        var mesh = scene.make.mesh2d({}, false);
+
+        expect(mesh.texture.key).toBe('__DEFAULT');
+    });
 });

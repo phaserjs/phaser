@@ -28,7 +28,7 @@ GameObjectCreator.register('nineslice', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var key = GetAdvancedValue(config, 'key', null);
+    var key = GetAdvancedValue(config, 'key', undefined);
     var frame = GetAdvancedValue(config, 'frame', null);
     var width = GetValue(config, 'width', 256);
     var height = GetValue(config, 'height', 256);

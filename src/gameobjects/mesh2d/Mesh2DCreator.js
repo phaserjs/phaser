@@ -28,7 +28,7 @@ GameObjectCreator.register('mesh2d', function (config, addToScene)
 {
     if (config === undefined) { config = {}; }
 
-    var key = GetAdvancedValue(config, 'key', null);
+    var key = GetAdvancedValue(config, 'key', undefined);
     var vertices = GetFastValue(config, 'vertices', []);
     var indices = GetFastValue(config, 'indices', []);
     var flipV = GetAdvancedValue(config, 'flipV', false);

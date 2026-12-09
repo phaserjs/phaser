@@ -231,4 +231,11 @@ describe('SpriteCreator', function ()
             expect(sprite.anims.repeat).toBe(-1);
         });
     });
+
+    it('should use the __DEFAULT texture when no key is given, as the Factory does', function ()
+    {
+        var sprite = scene.make.sprite({}, false);
+
+        expect(sprite.texture.key).toBe('__DEFAULT');
+    });
 });
