@@ -426,7 +426,7 @@ var GameObject = new Class({
     {
         if (!this.data)
         {
-            this.data = new DataManager(this);
+            this.setDataEnabled();
         }
 
         this.data.set(key, value);
@@ -456,7 +456,7 @@ var GameObject = new Class({
     {
         if (!this.data)
         {
-            this.data = new DataManager(this);
+            this.setDataEnabled();
         }
 
         this.data.inc(key, amount);
@@ -485,7 +485,7 @@ var GameObject = new Class({
     {
         if (!this.data)
         {
-            this.data = new DataManager(this);
+            this.setDataEnabled();
         }
 
         this.data.toggle(key);
@@ -527,7 +527,7 @@ var GameObject = new Class({
     {
         if (!this.data)
         {
-            this.data = new DataManager(this);
+            this.setDataEnabled();
         }
 
         return this.data.get(key);

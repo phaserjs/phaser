@@ -8,6 +8,7 @@
 var BlendModes = require('../../renderer/BlendModes');
 var Class = require('../../utils/Class');
 var Components = require('../components');
+var DataManager = require('../../data/DataManager');
 var GameObject = require('../GameObject');
 var GameObjectEvents = require('../events');
 var List = require('../../structs/List');
@@ -163,6 +164,28 @@ var Layer = new Class({
 
         //  Tell the Scene to re-sort the children
         scene.sys.queueDepthSort();
+    },
+
+    /**
+     * Adds a Data Manager component to this Layer.
+     *
+     * Its events, such as `setdata` and `changedata`, are emitted from this Layer, as they are
+     * from any Game Object. They aren't emitted from `Layer.events`, which is the Scene's emitter.
+     *
+     * @method Phaser.GameObjects.Layer#setDataEnabled
+     * @since 3.50.0
+     * @see Phaser.Data.DataManager
+     *
+     * @return {this} This Layer.
+     */
+    setDataEnabled: function ()
+    {
+        if (!this.data)
+        {
+            this.data = new DataManager(this, this);
+        }
+
+        return this;
     },
 
     /**

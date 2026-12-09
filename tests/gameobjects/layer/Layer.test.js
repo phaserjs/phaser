@@ -198,4 +198,64 @@ describe('Layer', function ()
             expect(kept.displayList).toBe(null);
         });
     });
+
+    describe('data', function ()
+    {
+        it('should emit its data events from the Layer, not from the Scene', function ()
+        {
+            var layer = scene.add.layer();
+            var onLayer = 0;
+            var onScene = 0;
+
+            layer.on('setdata', function () { onLayer++; });
+            scene.sys.events.on('setdata', function () { onScene++; });
+
+            layer.setData('level', 3);
+
+            expect(onLayer).toBe(1);
+            expect(onScene).toBe(0);
+            expect(layer.data.events).toBe(layer);
+        });
+
+        it('should emit its data events from the Layer, however the data was enabled', function ()
+        {
+            var layers = [ scene.add.layer(), scene.add.layer(), scene.add.layer(), scene.add.layer(), scene.add.layer() ];
+
+            layers[0].setDataEnabled();
+            layers[1].setData('level', 3);
+            layers[2].incData('level');
+            layers[3].toggleData('level');
+            layers[4].getData('level');
+
+            for (var i = 0; i < layers.length; i++)
+            {
+                expect(layers[i].data.events).toBe(layers[i]);
+            }
+        });
+
+        it('should leave the data listeners of the Scene when it is destroyed', function ()
+        {
+            var layer = scene.add.layer();
+            var events = scene.sys.events;
+            var fired = 0;
+
+            events.on('setdata', function () { fired++; });
+            events.on('changedata', function () {});
+            events.on('removedata', function () {});
+
+            layer.setData('level', 3);
+
+            layer.destroy();
+
+            expect(events.listenerCount('setdata')).toBe(1);
+            expect(events.listenerCount('changedata')).toBe(1);
+            expect(events.listenerCount('removedata')).toBe(1);
+
+            fired = 0;
+
+            scene.data.set('lives', 3);
+
+            expect(fired).toBe(1);
+        });
+    });
 });
