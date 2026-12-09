@@ -1,3 +1,5 @@
+var Circle = require('../../src/geom/circle/Circle');
+var CircleContains = require('../../src/geom/circle/Contains');
 var EventEmitter3 = require('eventemitter3');
 var InputPlugin = require('../../src/input/InputPlugin');
 
@@ -711,6 +713,84 @@ describe('InputPlugin', function ()
 
             expect(gameObject.input).not.toBeNull();
             expect(plugin._pendingInsertion).toContain(gameObject);
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // setHitArea
+    // -------------------------------------------------------------------------
+
+    describe('setHitArea', function ()
+    {
+        it('should set a new hit area on a Game Object which already has input', function ()
+        {
+            var gameObject = { input: null, type: 'Sprite' };
+
+            plugin.setHitAreaRectangle(gameObject, 0, 0, 100, 50);
+
+            var input = gameObject.input;
+            var circle = new Circle(50, 50, 30);
+
+            plugin.setHitArea(gameObject, circle, CircleContains);
+
+            expect(gameObject.input).toBe(input);
+            expect(input.hitArea).toBe(circle);
+            expect(input.hitAreaCallback).toBe(CircleContains);
+            expect(input.customHitArea).toBe(true);
+        });
+
+        it('should set a new hit area with the hit area helpers', function ()
+        {
+            var gameObject = { input: null, type: 'Sprite' };
+
+            plugin.setHitAreaRectangle(gameObject, 0, 0, 100, 50);
+            plugin.setHitAreaCircle(gameObject, 50, 50, 30);
+
+            expect(gameObject.input.hitArea instanceof Circle).toBe(true);
+            expect(gameObject.input.hitArea.radius).toBe(30);
+            expect(gameObject.input.hitAreaCallback).toBe(CircleContains);
+        });
+
+        it('should keep the drop zone and cursor of a Game Object which already has input', function ()
+        {
+            var gameObject = { input: null, type: 'Sprite', width: 32, height: 32 };
+
+            plugin.setHitArea(gameObject, { dropZone: true, cursor: 'pointer' });
+
+            expect(gameObject.input.dropZone).toBe(true);
+            expect(gameObject.input.cursor).toBe('pointer');
+
+            plugin.setHitAreaCircle(gameObject, 16, 16, 16);
+
+            expect(gameObject.input.hitArea instanceof Circle).toBe(true);
+            expect(gameObject.input.dropZone).toBe(true);
+            expect(gameObject.input.cursor).toBe('pointer');
+        });
+
+        it('should set the drop zone and cursor of a Game Object which already has input, if given', function ()
+        {
+            var gameObject = { input: null, type: 'Sprite' };
+
+            plugin.setHitAreaRectangle(gameObject, 0, 0, 100, 50);
+
+            var circle = new Circle(50, 50, 30);
+
+            plugin.setHitArea(gameObject, { hitArea: circle, hitAreaCallback: CircleContains, dropZone: true, useHandCursor: true });
+
+            expect(gameObject.input.hitArea).toBe(circle);
+            expect(gameObject.input.dropZone).toBe(true);
+            expect(gameObject.input.cursor).toBe('pointer');
+        });
+
+        it('should give a new Interactive Object no drop zone or cursor by default', function ()
+        {
+            var gameObject = { input: null, type: 'Sprite' };
+
+            plugin.setHitArea(gameObject, new Circle(50, 50, 30), CircleContains);
+
+            expect(gameObject.input.dropZone).toBe(false);
+            expect(gameObject.input.cursor).toBe(false);
+            expect(gameObject.input.customHitArea).toBe(true);
         });
     });
 

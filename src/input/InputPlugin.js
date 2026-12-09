@@ -2485,6 +2485,9 @@ var InputPlugin = new Class({
      * 
      * A hit area callback can be supplied to the `hitArea` parameter without using the `hitAreaCallback` parameter.
      *
+     * If a Game Object already has an Interactive Object, its hit area and callback are replaced with the
+     * new ones. Its drop zone and cursor are kept, unless an input configuration object gives new ones.
+     *
      * @method Phaser.Input.InputPlugin#setHitArea
      * @since 3.0.0
      *
@@ -2507,8 +2510,8 @@ var InputPlugin = new Class({
         }
 
         var draggable = false;
-        var dropZone = false;
-        var cursor = false;
+        var dropZone;
+        var cursor;
         var useHandCursor = false;
         var pixelPerfect = false;
         var customHitArea = true;
@@ -2531,8 +2534,8 @@ var InputPlugin = new Class({
             }
 
             draggable = GetFastValue(config, 'draggable', false);
-            dropZone = GetFastValue(config, 'dropZone', false);
-            cursor = GetFastValue(config, 'cursor', false);
+            dropZone = GetFastValue(config, 'dropZone', undefined);
+            cursor = GetFastValue(config, 'cursor', undefined);
             useHandCursor = GetFastValue(config, 'useHandCursor', false);
 
             //  Still no hitArea or callback?
@@ -2558,11 +2561,35 @@ var InputPlugin = new Class({
                 continue;
             }
 
-            var io = (!gameObject.input) ? CreateInteractiveObject(gameObject, hitArea, hitAreaCallback) : gameObject.input;
+            var io = gameObject.input;
+
+            if (!io)
+            {
+                io = CreateInteractiveObject(gameObject, hitArea, hitAreaCallback);
+            }
+            else if (customHitArea)
+            {
+                //  It already has an Interactive Object, so give it the new hit area
+                io.hitArea = hitArea;
+                io.hitAreaCallback = hitAreaCallback;
+            }
 
             io.customHitArea = customHitArea;
-            io.dropZone = dropZone;
-            io.cursor = (useHandCursor) ? 'pointer' : cursor;
+
+            //  Only change the drop zone and cursor if they were given
+            if (dropZone !== undefined)
+            {
+                io.dropZone = dropZone;
+            }
+
+            if (useHandCursor)
+            {
+                io.cursor = 'pointer';
+            }
+            else if (cursor !== undefined)
+            {
+                io.cursor = cursor;
+            }
 
             gameObject.input = io;
 
