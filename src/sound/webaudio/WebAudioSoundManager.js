@@ -87,6 +87,19 @@ var WebAudioSoundManager = new Class({
          */
         this.destination = this.masterMuteNode;
 
+        /**
+         * The listener which `unlock` adds to the document body, for the first touch, click or key
+         * press, to resume the Audio Context. It's removed once the Audio Context has resumed, or
+         * when this Sound Manager is destroyed.
+         *
+         * @name Phaser.Sound.WebAudioSoundManager#_unlockHandler
+         * @type {?function}
+         * @private
+         * @default null
+         * @since 4.3.0
+         */
+        this._unlockHandler = null;
+
         this.locked = this.context.state === 'suspended';
 
         BaseSoundManager.call(this, game);
@@ -345,50 +358,72 @@ var WebAudioSoundManager = new Class({
      *
      * Read more about how this issue is handled here in [this article](https://medium.com/@pgoloskokovic/unlocking-web-audio-the-smarter-way-8858218c0e09).
      *
+     * It's called automatically when the game boots, if the Audio Context is suspended. Calling it
+     * again, before the Audio Context has resumed, does nothing.
+     *
      * @method Phaser.Sound.WebAudioSoundManager#unlock
      * @since 3.0.0
      */
     unlock: function ()
     {
-        var _this = this;
-
         var body = document.body;
+
+        //  Already listening
+        if (this._unlockHandler || !body)
+        {
+            return;
+        }
+
+        var _this = this;
 
         var unlockHandler = function unlockHandler ()
         {
-            if (_this.context && body)
+            if (_this.context)
             {
-                var bodyRemove = body.removeEventListener.bind(body);
-
                 _this.context.resume().then(function ()
                 {
-                    bodyRemove('touchstart', unlockHandler);
-                    bodyRemove('touchend', unlockHandler);
-                    bodyRemove('mousedown', unlockHandler);
-                    bodyRemove('mouseup', unlockHandler);
-                    bodyRemove('keydown', unlockHandler);
+                    _this.removeUnlockHandler();
 
                     _this.unlocked = true;
 
                 }, function ()
                 {
-                    bodyRemove('touchstart', unlockHandler);
-                    bodyRemove('touchend', unlockHandler);
-                    bodyRemove('mousedown', unlockHandler);
-                    bodyRemove('mouseup', unlockHandler);
-                    bodyRemove('keydown', unlockHandler);
+                    _this.removeUnlockHandler();
                 });
             }
         };
 
-        if (body)
+        body.addEventListener('touchstart', unlockHandler, false);
+        body.addEventListener('touchend', unlockHandler, false);
+        body.addEventListener('mousedown', unlockHandler, false);
+        body.addEventListener('mouseup', unlockHandler, false);
+        body.addEventListener('keydown', unlockHandler, false);
+
+        this._unlockHandler = unlockHandler;
+    },
+
+    /**
+     * Removes the listeners which `unlock` added to the document body, if there are any.
+     *
+     * @method Phaser.Sound.WebAudioSoundManager#removeUnlockHandler
+     * @private
+     * @since 4.3.0
+     */
+    removeUnlockHandler: function ()
+    {
+        var unlockHandler = this._unlockHandler;
+        var body = document.body;
+
+        if (unlockHandler && body)
         {
-            body.addEventListener('touchstart', unlockHandler, false);
-            body.addEventListener('touchend', unlockHandler, false);
-            body.addEventListener('mousedown', unlockHandler, false);
-            body.addEventListener('mouseup', unlockHandler, false);
-            body.addEventListener('keydown', unlockHandler, false);
+            body.removeEventListener('touchstart', unlockHandler, false);
+            body.removeEventListener('touchend', unlockHandler, false);
+            body.removeEventListener('mousedown', unlockHandler, false);
+            body.removeEventListener('mouseup', unlockHandler, false);
+            body.removeEventListener('keydown', unlockHandler, false);
         }
+
+        this._unlockHandler = null;
     },
 
     /**
@@ -516,6 +551,9 @@ var WebAudioSoundManager = new Class({
         }
 
         this.game.events.off(GameEvents.VISIBLE, this.onGameVisible, this);
+        this.game.events.off(GameEvents.BOOT, this.unlock, this);
+
+        this.removeUnlockHandler();
 
         BaseSoundManager.prototype.destroy.call(this);
     },
