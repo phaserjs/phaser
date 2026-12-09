@@ -1478,12 +1478,14 @@ var Body = new Class({
      * Sizes and positions this Body, as a rectangle.
      * Modifies the Body `offset` if `center` is true (the default).
      * Resets the width and height to match current frame, if no width and height provided and a frame is found.
+     * If the Game Object has no frame, such as a Zone or a Shape, they are reset to match its `width` and `height`.
+     * If neither is found, the Body keeps its current width and height.
      *
      * @method Phaser.Physics.Arcade.Body#setSize
      * @since 3.0.0
      *
-     * @param {number} [width] - The width of the Body in pixels. Cannot be zero. If not given, and the parent Game Object has a frame, it will use the frame width.
-     * @param {number} [height] - The height of the Body in pixels. Cannot be zero. If not given, and the parent Game Object has a frame, it will use the frame height.
+     * @param {number} [width] - The width of the Body in pixels. Cannot be zero. If not given, it will use the frame width of the parent Game Object, or its `width` if it has no frame.
+     * @param {number} [height] - The height of the Body in pixels. Cannot be zero. If not given, it will use the frame height of the parent Game Object, or its `height` if it has no frame.
      * @param {boolean} [center=true] - Modify the Body's `offset`, placing the Body's center on its Game Object's center. Only works if the Game Object has the `getCenter` method.
      *
      * @return {Phaser.Physics.Arcade.Body} This Body object.
@@ -1496,15 +1498,26 @@ var Body = new Class({
 
         if (gameObject)
         {
-            if (!width && gameObject.frame)
+            if (!width)
             {
-                width = gameObject.frame.realWidth;
+                width = (gameObject.frame) ? gameObject.frame.realWidth : gameObject.width;
             }
 
-            if (!height && gameObject.frame)
+            if (!height)
             {
-                height = gameObject.frame.realHeight;
+                height = (gameObject.frame) ? gameObject.frame.realHeight : gameObject.height;
             }
+        }
+
+        //  Keep the current size if none was given or found, rather than make it NaN
+        if (!width)
+        {
+            width = this.sourceWidth;
+        }
+
+        if (!height)
+        {
+            height = this.sourceHeight;
         }
 
         this.sourceWidth = width;

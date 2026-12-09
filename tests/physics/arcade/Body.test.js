@@ -219,6 +219,85 @@ describe('Body', function ()
 
             expect(result).toBe(body);
         });
+
+        it('should use the size of a Game Object with no frame when no size is given', function ()
+        {
+            var gameObject = createMockGameObject({ width: 100, height: 50, displayWidth: 100, displayHeight: 50 });
+            var body = new Body(world, gameObject);
+
+            body.setSize(10, 10);
+            body.setSize();
+
+            expect(body.sourceWidth).toBe(100);
+            expect(body.sourceHeight).toBe(50);
+            expect(body.width).toBe(100);
+            expect(body.height).toBe(50);
+            expect(body.halfWidth).toBe(50);
+            expect(body.halfHeight).toBe(25);
+        });
+
+        it('should center a Game Object with no frame when no size is given', function ()
+        {
+            var gameObject = createMockGameObject({ width: 100, height: 50, displayWidth: 100, displayHeight: 50, getCenter: function () {} });
+            var body = new Body(world, gameObject);
+
+            body.setSize();
+
+            expect(body.offset.x).toBe(0);
+            expect(body.offset.y).toBe(0);
+        });
+
+        it('should keep its size when no size is given and the Game Object has no frame and no size', function ()
+        {
+            var gameObject = createMockGameObject({ width: 0, height: 0, getCenter: function () {} });
+            var body = new Body(world, gameObject);
+
+            body.setSize(40, 30);
+            body.setSize();
+
+            expect(body.sourceWidth).toBe(40);
+            expect(body.sourceHeight).toBe(30);
+            expect(body.width).toBe(40);
+            expect(body.height).toBe(30);
+            expect(body.center.x).toBe(20);
+            expect(body.center.y).toBe(15);
+            expect(body.offset.x).toBe(-20);
+            expect(body.offset.y).toBe(-15);
+        });
+
+        it('should keep its size when no size is given and it has no Game Object', function ()
+        {
+            var body = new Body(world);
+
+            body.setSize(40, 30);
+            body.setSize();
+
+            expect(body.width).toBe(40);
+            expect(body.height).toBe(30);
+            expect(body.halfWidth).toBe(20);
+            expect(body.halfHeight).toBe(15);
+        });
+    });
+
+    describe('setGameObject', function ()
+    {
+        it('should size the Body to a Game Object with no frame', function ()
+        {
+            world.disable = function () {};
+
+            var body = new Body(world);
+            var gameObject = createMockGameObject({ width: 120, height: 40, displayWidth: 120, displayHeight: 40, hasTransformComponent: true });
+
+            body.setGameObject(gameObject);
+
+            expect(gameObject.body).toBe(body);
+            expect(body.width).toBe(120);
+            expect(body.height).toBe(40);
+            expect(body.halfWidth).toBe(60);
+            expect(body.halfHeight).toBe(20);
+            expect(body.center.x).toBe(60);
+            expect(body.center.y).toBe(20);
+        });
     });
 
     describe('setCircle', function ()

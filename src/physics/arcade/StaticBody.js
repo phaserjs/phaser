@@ -515,7 +515,8 @@ var StaticBody = new Class({
      * 
      * First it removes its reference from the old Game Object, then sets the new one.
      * 
-     * This body will be resized to match the frame dimensions of the given Game Object, if it has a texture frame.
+     * This body will be resized to match the frame dimensions of the given Game Object, if it has a texture frame,
+     * or its `width` and `height` if it doesn't, such as a Zone or a Shape.
      * You can optionally update the position and dimensions of this Body to reflect that of the new Game Object.
      *
      * @method Phaser.Physics.Arcade.StaticBody#setGameObject
@@ -649,12 +650,14 @@ var StaticBody = new Class({
      * Sets the size of the Static Body.
      * When `center` is true, also repositions it.
      * Resets the width and height to match current frame, if no width and height provided and a frame is found.
+     * If the Game Object has no frame, such as a Zone or a Shape, they are reset to match its `width` and `height`.
+     * If neither is found, the Static Body keeps its current width and height.
      *
      * @method Phaser.Physics.Arcade.StaticBody#setSize
      * @since 3.0.0
      *
-     * @param {number} [width] - The width of the Static Body in pixels. Cannot be zero. If not given, and the parent Game Object has a frame, it will use the frame width.
-     * @param {number} [height] - The height of the Static Body in pixels. Cannot be zero. If not given, and the parent Game Object has a frame, it will use the frame height.
+     * @param {number} [width] - The width of the Static Body in pixels. Cannot be zero. If not given, it will use the frame width of the parent Game Object, or its `width` if it has no frame.
+     * @param {number} [height] - The height of the Static Body in pixels. Cannot be zero. If not given, it will use the frame height of the parent Game Object, or its `height` if it has no frame.
      * @param {boolean} [center=true] - Place the Static Body's center on its Game Object's center. Only works if the Game Object has the `getCenter` method.
      *
      * @return {Phaser.Physics.Arcade.StaticBody} This Static Body object.
@@ -665,17 +668,28 @@ var StaticBody = new Class({
 
         var gameObject = this.gameObject;
 
-        if (gameObject && gameObject.frame)
+        if (gameObject)
         {
             if (!width)
             {
-                width = gameObject.frame.realWidth;
+                width = (gameObject.frame) ? gameObject.frame.realWidth : gameObject.width;
             }
 
             if (!height)
             {
-                height = gameObject.frame.realHeight;
+                height = (gameObject.frame) ? gameObject.frame.realHeight : gameObject.height;
             }
+        }
+
+        //  Keep the current size if none was given or found, rather than make it NaN
+        if (!width)
+        {
+            width = this.width;
+        }
+
+        if (!height)
+        {
+            height = this.height;
         }
 
         this.world.staticTree.remove(this);

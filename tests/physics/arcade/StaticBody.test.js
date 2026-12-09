@@ -231,6 +231,86 @@ describe('StaticBody', function ()
 
             expect(result).toBe(body);
         });
+
+        it('should use the size of a Game Object with no frame when no size is given', function ()
+        {
+            var world = createMockWorld();
+            var gameObject = createMockGameObject(0, 0, 100, 50);
+
+            gameObject.width = 100;
+            gameObject.height = 50;
+
+            var body = new StaticBody(world, gameObject);
+
+            body.setSize(10, 10, false);
+            body.setSize(undefined, undefined, false);
+
+            expect(body.width).toBe(100);
+            expect(body.height).toBe(50);
+            expect(body.halfWidth).toBe(50);
+            expect(body.halfHeight).toBe(25);
+        });
+
+        it('should keep its size when no size is given and the Game Object has no frame and no size', function ()
+        {
+            var world = createMockWorld();
+            var gameObject = createMockGameObject(0, 0, 0, 0);
+
+            gameObject.getCenter = function () {};
+
+            var body = new StaticBody(world, gameObject);
+
+            body.setSize(40, 30);
+            body.setSize();
+
+            expect(body.width).toBe(40);
+            expect(body.height).toBe(30);
+            expect(body.halfWidth).toBe(20);
+            expect(body.halfHeight).toBe(15);
+            expect(body.offset.x).toBe(-20);
+            expect(body.offset.y).toBe(-15);
+        });
+
+        it('should keep its size when no size is given and it has no Game Object', function ()
+        {
+            var world = createMockWorld();
+            var body = new StaticBody(world);
+
+            body.setSize(40, 30);
+            body.setSize();
+
+            expect(body.width).toBe(40);
+            expect(body.height).toBe(30);
+            expect(body.halfWidth).toBe(20);
+            expect(body.halfHeight).toBe(15);
+        });
+    });
+
+    describe('setGameObject with no frame', function ()
+    {
+        it('should size the Static Body to a Game Object with no frame, and leave its offset at 0', function ()
+        {
+            var world = createMockWorld();
+
+            world.add = function () {};
+
+            var body = new StaticBody(world);
+            var gameObject = createMockGameObject(10, 20, 120, 40);
+
+            gameObject.width = 120;
+            gameObject.height = 40;
+            gameObject.getCenter = function () {};
+
+            body.setGameObject(gameObject, false);
+
+            expect(gameObject.body).toBe(body);
+            expect(body.width).toBe(120);
+            expect(body.height).toBe(40);
+            expect(body.halfWidth).toBe(60);
+            expect(body.halfHeight).toBe(20);
+            expect(body.offset.x).toBe(0);
+            expect(body.offset.y).toBe(0);
+        });
     });
 
     describe('setOffset', function ()
