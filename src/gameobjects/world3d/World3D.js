@@ -941,6 +941,10 @@ var World3D = new Class({
      * A geometry is a list of triangles. The front of a triangle is the side
      * from which its vertices run counter-clockwise.
      *
+     * If this world already has a geometry under the key, it logs a warning,
+     * and returns that geometry, without making a new one. Use another key for
+     * another shape.
+     *
      * @method Phaser.GameObjects.World3D#createGeometry
      * @since 4.3.0
      *
@@ -951,10 +955,19 @@ var World3D = new Class({
      * @param {(number[]|Float32Array)} [normals] - The normals of the vertices, as `x, y, z` values. If not given, they are worked out from the triangles.
      * @param {number[]} [colors] - The color of each vertex, as a `0xRRGGBB` value, which tints the texture. If not given, they are all white.
      *
-     * @return {Phaser.GameObjects.Geometry3D} The new geometry.
+     * @return {Phaser.GameObjects.Geometry3D} The new geometry, or the geometry which already has the key.
      */
     createGeometry: function (key, vertices, uvs, indices, normals, colors)
     {
+        var existing = this.geometries[key];
+
+        if (existing)
+        {
+            console.warn('Geometry key already in use: ' + key);
+
+            return existing;
+        }
+
         var geometry = new Geometry3D(vertices, uvs, indices, normals, colors);
 
         this.geometries[key] = geometry;
@@ -979,6 +992,10 @@ var World3D = new Class({
      *
      * The geometry is the size you draw it. See `Geometry3D.Lathe` for more.
      *
+     * If this world already has a geometry under the key, it logs a warning,
+     * and returns that geometry, without making a new one. Use another key for
+     * another shape.
+     *
      * @method Phaser.GameObjects.World3D#createLathe
      * @since 4.3.0
      *
@@ -987,10 +1004,19 @@ var World3D = new Class({
      * @param {number} [segments=16] - The number of faces around the axis.
      * @param {boolean} [smooth=true] - Is the surface shaded smoothly? If `false`, every face is flat.
      *
-     * @return {Phaser.GameObjects.Geometry3D} The new geometry.
+     * @return {Phaser.GameObjects.Geometry3D} The new geometry, or the geometry which already has the key.
      */
     createLathe: function (key, points, segments, smooth)
     {
+        var existing = this.geometries[key];
+
+        if (existing)
+        {
+            console.warn('Geometry key already in use: ' + key);
+
+            return existing;
+        }
+
         var geometry = Geometry3D.Lathe(points, segments, smooth);
 
         this.geometries[key] = geometry;
@@ -1015,6 +1041,10 @@ var World3D = new Class({
      * axis, half to each side of where the mesh is: a shape 6 deep, in a mesh
      * at a z of 0, runs from -3 to 3. See `Geometry3D.Extrude` for more.
      *
+     * If this world already has a geometry under the key, it logs a warning,
+     * and returns that geometry, without making a new one. Use another key for
+     * another shape.
+     *
      * @method Phaser.GameObjects.World3D#createExtrude
      * @since 4.3.0
      *
@@ -1024,10 +1054,19 @@ var World3D = new Class({
      * @param {Array.<(Phaser.Types.Math.Vector2Like[]|number[])>} [holes] - The outline of each hole in the shape, as the points are given.
      * @param {boolean} [smooth=true] - Are the sides shaded smoothly, where the outline turns gently? If `false`, every side is flat.
      *
-     * @return {Phaser.GameObjects.Geometry3D} The new geometry.
+     * @return {Phaser.GameObjects.Geometry3D} The new geometry, or the geometry which already has the key.
      */
     createExtrude: function (key, points, depth, holes, smooth)
     {
+        var existing = this.geometries[key];
+
+        if (existing)
+        {
+            console.warn('Geometry key already in use: ' + key);
+
+            return existing;
+        }
+
         var geometry = Geometry3D.Extrude(points, depth, holes, smooth);
 
         this.geometries[key] = geometry;
@@ -1041,16 +1080,29 @@ var World3D = new Class({
      *
      * For a built-in shape there is no need: add `flat` to its key, as in `sphere8flat`.
      *
+     * If this world already has a geometry under the key, it logs a warning,
+     * and returns that geometry, without making a new one. Use another key for
+     * another shape.
+     *
      * @method Phaser.GameObjects.World3D#createFlatGeometry
      * @since 4.3.0
      *
      * @param {string} key - The key to keep the new geometry under.
      * @param {(string|Phaser.GameObjects.Geometry3D)} geometry - The geometry to copy, or the key of it.
      *
-     * @return {Phaser.GameObjects.Geometry3D} The new geometry.
+     * @return {Phaser.GameObjects.Geometry3D} The new geometry, or the geometry which already has the key.
      */
     createFlatGeometry: function (key, geometry)
     {
+        var existing = this.geometries[key];
+
+        if (existing)
+        {
+            console.warn('Geometry key already in use: ' + key);
+
+            return existing;
+        }
+
         if (typeof geometry === 'string')
         {
             geometry = this.getGeometry(geometry);

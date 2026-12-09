@@ -801,6 +801,81 @@ describe('Phaser.GameObjects.World3D', function ()
         });
     });
 
+    describe('creating a geometry with a key in use', function ()
+    {
+        var warn;
+
+        beforeEach(function ()
+        {
+            warn = vi.spyOn(console, 'warn').mockImplementation(function () {});
+        });
+
+        afterEach(function ()
+        {
+            warn.mockRestore();
+        });
+
+        function expectKept (key, first, second)
+        {
+            expect(second).toBe(first);
+            expect(world.getGeometry(key)).toBe(first);
+            expect(warn).toHaveBeenCalledWith('Geometry key already in use: ' + key);
+        }
+
+        it('should keep the geometry which has the key, and warn, in createGeometry', function ()
+        {
+            var first = world.createGeometry('shape', [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ]);
+            var second = world.createGeometry('shape', [ 0, 0, 0, 2, 0, 0, 0, 2, 0 ]);
+
+            expectKept('shape', first, second);
+        });
+
+        it('should keep the geometry which has the key, and warn, in createLathe', function ()
+        {
+            var first = world.createLathe('shape', [ 0, 0, 1, 0, 1, 2 ], 8);
+            var second = world.createLathe('shape', [ 0, 0, 2, 0, 2, 4 ], 8);
+
+            expectKept('shape', first, second);
+        });
+
+        it('should keep the geometry which has the key, and warn, in createExtrude', function ()
+        {
+            var first = world.createExtrude('shape', [ 0, 0, 4, 0, 4, 2 ], 3);
+            var second = world.createExtrude('shape', [ 0, 0, 2, 0, 2, 1 ], 3);
+
+            expectKept('shape', first, second);
+        });
+
+        it('should keep the geometry which has the key, and warn, in createFlatGeometry', function ()
+        {
+            var first = world.createFlatGeometry('shape', 'sphere8');
+            var second = world.createFlatGeometry('shape', 'sphere6');
+
+            expectKept('shape', first, second);
+        });
+
+        it('should keep a built-in shape which has been made, and warn', function ()
+        {
+            var box = world.getGeometry('box');
+            var second = world.createLathe('box', [ 0, 0, 1, 0, 1, 2 ], 8);
+
+            expectKept('box', box, second);
+        });
+
+        it('should destroy every geometry it made when the world is destroyed', function ()
+        {
+            var first = world.createLathe('shape', [ 0, 0, 1, 0, 1, 2 ], 8);
+
+            world.createLathe('shape', [ 0, 0, 2, 0, 2, 4 ], 8);
+
+            var destroy = vi.spyOn(first, 'destroy');
+
+            world.destroy();
+
+            expect(destroy).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('getGeometry with flat shapes', function ()
     {
         it('should make the flat form of a shape from its key', function ()

@@ -132,7 +132,7 @@ world.addMesh(0, 0, 0, 'vase').setTint(0xc08060);
 world.addMesh(5, 0, 0, 'ramp');
 ```
 
-- Both make a geometry the size you draw it, kept under the key. Make it once, and use it for many meshes.
+- Both make a geometry the size you draw it, kept under the key. Make it once, and use it for many meshes. A key in use, made by you or by a built-in shape, is kept: the call warns and returns the geometry which has it.
 - A lathe stands on its position, if its outline starts at a height of 0.
 - **The depth of an extrude is half to each side of its position**, not all to one side. An extrude 6 deep, placed at z = 0, runs from -3 to 3.
 - A wheel, a column, a tower, a dome, a bottle and a chess piece are lathes. A star, an arrow, a gear, an arch, a ramp, stairs (their side view) and an I-beam are extrudes.
