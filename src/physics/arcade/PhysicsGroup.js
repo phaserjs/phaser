@@ -88,11 +88,14 @@ var PhysicsGroup = new Class({
         }
         else
         {
-            // config is not defined and children is not a plain object nor an array of plain objects
-            config = {
-                internalCreateCallback: this.createCallbackHandler,
-                internalRemoveCallback: this.removeCallbackHandler
-            };
+            //  children is a Game Object, an array of them, or not given, so keep any config given with them
+            if (!IsPlainObject(config))
+            {
+                config = {};
+            }
+
+            config.internalCreateCallback = this.createCallbackHandler;
+            config.internalRemoveCallback = this.removeCallbackHandler;
         }
 
         /**

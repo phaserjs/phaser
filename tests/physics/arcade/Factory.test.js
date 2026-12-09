@@ -117,6 +117,68 @@ describe('Phaser.Physics.Arcade.Factory', function ()
             expect(child.body).toBeDefined();
             expect(child.body.physicsType).toBe(helper.Phaser.Physics.Arcade.DYNAMIC_BODY);
         });
+
+        it('should use the config when an array of children is given too', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+            var b = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.group([ a, b ], {
+                name: 'enemies',
+                maxSize: 5,
+                bounceX: 0.5,
+                collideWorldBounds: true,
+                classType: helper.Phaser.Physics.Arcade.Image
+            });
+
+            expect(group.getLength()).toBe(2);
+            expect(group.name).toBe('enemies');
+            expect(group.maxSize).toBe(5);
+            expect(group.classType).toBe(helper.Phaser.Physics.Arcade.Image);
+            expect(group.defaults.setBounceX).toBe(0.5);
+            expect(group.defaults.setCollideWorldBounds).toBe(true);
+            expect(a.body.bounce.x).toBe(0.5);
+            expect(b.body.collideWorldBounds).toBe(true);
+        });
+
+        it('should use the config when a single child is given too', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.group(a, { bounceY: 1 });
+
+            expect(group.getLength()).toBe(1);
+            expect(group.defaults.setBounceY).toBe(1);
+            expect(a.body.bounce.y).toBe(1);
+        });
+
+        it('should use the config when the children are null', function ()
+        {
+            var group = physics.add.group(null, { collideWorldBounds: true, name: 'empty' });
+
+            expect(group.getLength()).toBe(0);
+            expect(group.name).toBe('empty');
+            expect(group.defaults.setCollideWorldBounds).toBe(true);
+        });
+
+        it('should still give the children dynamic bodies when a config is given', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            physics.add.group([ a ], { name: 'one' });
+
+            expect(a.body.physicsType).toBe(helper.Phaser.Physics.Arcade.DYNAMIC_BODY);
+        });
+
+        it('should still give the children dynamic bodies when no config is given', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.group([ a ]);
+
+            expect(a.body.physicsType).toBe(helper.Phaser.Physics.Arcade.DYNAMIC_BODY);
+            expect(group.classType).toBe(helper.Phaser.Physics.Arcade.Sprite);
+        });
     });
 
     describe('staticGroup', function ()
@@ -136,6 +198,30 @@ describe('Phaser.Physics.Arcade.Factory', function ()
             });
 
             expect(group.getLength()).toBe(2);
+        });
+
+        it('should use the config when an array of children is given too', function ()
+        {
+            var a = scene.add.sprite(0, 0, '__DEFAULT');
+
+            var group = physics.add.staticGroup([ a ], {
+                name: 'walls',
+                maxSize: 4,
+                classType: helper.Phaser.Physics.Arcade.Image
+            });
+
+            expect(group.getLength()).toBe(1);
+            expect(group.name).toBe('walls');
+            expect(group.maxSize).toBe(4);
+            expect(group.classType).toBe(helper.Phaser.Physics.Arcade.Image);
+            expect(a.body.physicsType).toBe(helper.Phaser.Physics.Arcade.STATIC_BODY);
+        });
+
+        it('should use the config when the children are null', function ()
+        {
+            var group = physics.add.staticGroup(null, { name: 'empty' });
+
+            expect(group.name).toBe('empty');
         });
     });
 
