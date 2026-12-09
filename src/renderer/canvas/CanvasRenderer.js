@@ -593,6 +593,10 @@ var CanvasRenderer = new Class({
     snapshotCanvas: function (canvas, callback, getPixel, x, y, width, height, type, encoderOptions)
     {
         if (getPixel === undefined) { getPixel = false; }
+        if (x === undefined) { x = 0; }
+        if (y === undefined) { y = 0; }
+        if (width === undefined) { width = canvas.width; }
+        if (height === undefined) { height = canvas.height; }
 
         this.snapshotArea(x, y, width, height, callback, type, encoderOptions);
 

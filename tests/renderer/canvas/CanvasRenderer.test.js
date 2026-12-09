@@ -729,6 +729,99 @@ describe('CanvasRenderer', function ()
         });
     });
 
+    describe('snapshotCanvas', function ()
+    {
+        //  A canvas to take a snapshot of, which records the calls made to it.
+        function createSnapshotCanvas (width, height)
+        {
+            var context = {
+                getImageData: vi.fn(function () { return { data: [ 10, 20, 30, 255 ] }; })
+            };
+
+            return {
+                width: width,
+                height: height,
+                context: context,
+                getContext: function () { return context; },
+                toDataURL: vi.fn(function () { return 'data:image/png;base64,'; })
+            };
+        }
+
+        it('should default x and y to 0, and the area to the size of the canvas', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(100, 50);
+
+            renderer.snapshotCanvas(canvas, vi.fn());
+
+            expect(renderer.snapshotState.x).toBe(0);
+            expect(renderer.snapshotState.y).toBe(0);
+            expect(renderer.snapshotState.width).toBe(100);
+            expect(renderer.snapshotState.height).toBe(50);
+            expect(renderer.snapshotState.getPixel).toBe(false);
+        });
+
+        it('should grab the whole canvas when no area is given', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(100, 50);
+
+            renderer.snapshotCanvas(canvas, vi.fn());
+
+            expect(canvas.toDataURL).toHaveBeenCalledTimes(1);
+        });
+
+        it('should default the height to that of the canvas when only the width is given', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(100, 50);
+
+            renderer.snapshotCanvas(canvas, vi.fn(), false, 10, 20, 30);
+
+            expect(renderer.snapshotState.x).toBe(10);
+            expect(renderer.snapshotState.y).toBe(20);
+            expect(renderer.snapshotState.width).toBe(30);
+            expect(renderer.snapshotState.height).toBe(50);
+        });
+
+        it('should read a pixel at the position given', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+            var canvas = createSnapshotCanvas(100, 50);
+            var callback = vi.fn();
+
+            renderer.snapshotCanvas(canvas, callback, true, 5, 6, 1, 1);
+
+            expect(canvas.context.getImageData).toHaveBeenCalledWith(5, 6, 1, 1);
+            expect(callback).toHaveBeenCalledTimes(1);
+            expect(callback.mock.calls[0][0].red).toBe(10);
+        });
+
+        it('should clear the callback once the snapshot is taken', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+
+            renderer.snapshotCanvas(createSnapshotCanvas(100, 50), vi.fn());
+
+            expect(renderer.snapshotState.callback).toBeNull();
+        });
+
+        it('should return this for chaining', function ()
+        {
+            var renderer = createRenderer();
+            renderer.gameCanvas = { width: 800, height: 600 };
+
+            var result = renderer.snapshotCanvas(createSnapshotCanvas(100, 50), vi.fn());
+
+            expect(result).toBe(renderer);
+        });
+    });
+
     describe('snapshot', function ()
     {
         it('should call snapshotArea with full canvas dimensions', function ()

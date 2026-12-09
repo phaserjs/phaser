@@ -369,6 +369,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `Video.changeSource` returned nothing, so a chained call such as `video.changeSource('intro').setLoop(true)` threw an error. It now returns the Video, as its docs say. Added unit tests.
 - `DynamicTexture.render` returned nothing when there was nothing to draw, such as when nothing was drawn since the last render, so a call chained on it threw an error. It now returns the Dynamic Texture, as its docs say. Added unit tests.
 - `RenderTexture.snapshot` and `RenderTexture.snapshotPixel` returned the Render Texture's Dynamic Texture, rather than the Render Texture, so a chained Game Object call such as `rt.snapshot(callback).setVisible(false)` threw an error. They now return the Render Texture, as their docs say, and as `snapshotArea` does. Added unit tests.
+- `CanvasRenderer.snapshotCanvas` didn't apply the defaults its docs give for `x`, `y`, `width` and `height`, so `renderer.snapshotCanvas(canvas, callback)` had a width and height of `NaN`, and grabbed an empty area, rather than the whole canvas. It now defaults `x` and `y` to 0, and `width` and `height` to the size of the canvas, as `WebGLRenderer.snapshotFramebuffer` does. Added unit tests.
 
 ### Documentation and TypeScript
 
