@@ -34,7 +34,15 @@ GameObjectCreator.register('bitmapText', function (config, addToScene)
     if (config === undefined) { config = {}; }
 
     var font = GetValue(config, 'font', '');
-    var text = GetAdvancedValue(config, 'text', '');
+    var text = GetValue(config, 'text', '');
+
+    //  An array of strings is the lines of the text, not a list to pick one from
+
+    if (!Array.isArray(text))
+    {
+        text = GetAdvancedValue(config, 'text', '');
+    }
+
     var size = GetAdvancedValue(config, 'size', false);
     var align = GetValue(config, 'align', 0);
 

@@ -9,6 +9,7 @@ var BitmapText = require('./DynamicBitmapText');
 var BuildGameObject = require('../../BuildGameObject');
 var GameObjectCreator = require('../../GameObjectCreator');
 var GetAdvancedValue = require('../../../utils/object/GetAdvancedValue');
+var GetValue = require('../../../utils/object/GetValue');
 
 /**
  * Creates a new Dynamic Bitmap Text Game Object and returns it.
@@ -28,7 +29,15 @@ GameObjectCreator.register('dynamicBitmapText', function (config, addToScene)
     if (config === undefined) { config = {}; }
 
     var font = GetAdvancedValue(config, 'font', '');
-    var text = GetAdvancedValue(config, 'text', '');
+    var text = GetValue(config, 'text', '');
+
+    //  An array of strings is the lines of the text, not a list to pick one from
+
+    if (!Array.isArray(text))
+    {
+        text = GetAdvancedValue(config, 'text', '');
+    }
+
     var size = GetAdvancedValue(config, 'size', false);
 
     var bitmapText = new BitmapText(this.scene, 0, 0, font, text, size);
