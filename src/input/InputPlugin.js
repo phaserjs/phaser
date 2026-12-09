@@ -2369,6 +2369,15 @@ var InputPlugin = new Class({
      */
     queueForInsertion: function (child)
     {
+        //  If it was queued for removal this frame, such as by `removeInteractive`, it's
+        //  being made interactive again, so it must not be removed on the next update
+        var index = this._pendingRemoval.indexOf(child);
+
+        if (index > -1)
+        {
+            this._pendingRemoval.splice(index, 1);
+        }
+
         if (this._pendingInsertion.indexOf(child) === -1 && this._list.indexOf(child) === -1)
         {
             this._pendingInsertion.push(child);
