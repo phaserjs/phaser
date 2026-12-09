@@ -36,6 +36,26 @@ describe('Ellipse', function ()
             expect(curve.yRadius).toBe(40);
         });
 
+        it('should default both radii to 0 when no xRadius is given', function ()
+        {
+            var curve = new EllipseCurve(100, 100);
+            expect(curve.xRadius).toBe(0);
+            expect(curve.yRadius).toBe(0);
+
+            var point = curve.getPoint(0.25);
+            expect(point.x).toBe(100);
+            expect(point.y).toBe(100);
+        });
+
+        it('should default the position and radii to 0 when no arguments are given', function ()
+        {
+            var curve = new EllipseCurve();
+            expect(curve.x).toBe(0);
+            expect(curve.y).toBe(0);
+            expect(curve.xRadius).toBe(0);
+            expect(curve.yRadius).toBe(0);
+        });
+
         it('should create an ellipse curve from a config object', function ()
         {
             var curve = new EllipseCurve({

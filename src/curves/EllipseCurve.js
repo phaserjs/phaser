@@ -67,6 +67,9 @@ var EllipseCurve = new Class({
         }
         else
         {
+            if (x === undefined) { x = 0; }
+            if (y === undefined) { y = 0; }
+            if (xRadius === undefined) { xRadius = 0; }
             if (yRadius === undefined) { yRadius = xRadius; }
             if (startAngle === undefined) { startAngle = 0; }
             if (endAngle === undefined) { endAngle = 360; }

@@ -526,6 +526,20 @@ describe('Path', function ()
             var result = path.ellipseTo(50, 30, 0, 360, false, 0);
             expect(result).toBe(path);
         });
+
+        it('should add an ellipse with radii of 0 when no arguments are given', function ()
+        {
+            var path = new Path(10, 20);
+            path.lineTo(40, 20);
+            path.ellipseTo();
+
+            var ellipse = path.curves[1];
+            expect(ellipse.xRadius).toBe(0);
+            expect(ellipse.yRadius).toBe(0);
+            expect(path.getEndPoint().x).toBe(40);
+            expect(path.getEndPoint().y).toBe(20);
+            expect(path.getLength()).toBe(30);
+        });
     });
 
     describe('circleTo', function ()

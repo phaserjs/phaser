@@ -417,6 +417,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `this.load.scripts` didn't take the `extension` argument its docs list, so a call made from the docs, such as `this.load.scripts('libs', urls, 'js', { timeout: 5000 })`, used `'js'` as the XHR Settings, and lost the real ones. It now takes `extension` as its third argument and `xhrSettings` as its fourth, as its docs say. XHR Settings given as the third argument, as they had to be before, are still used. The `MultiScriptFile` constructor has a new optional `extension` argument for it. Added unit tests.
 - `Cameras.Scene2D.BaseCamera.setViewport` with no `height` left the height of the Camera `undefined`, so its `centerY` and `displayHeight` were `NaN`, though its docs say the height defaults to the width. It now does, as it does in `setSize`. Added unit tests.
 - `Structs.Size.resize` with no `height` set the height and the aspect ratio to `NaN`, though its docs say the height defaults to the width. It now does, as it does in `setSize`. Added unit tests.
+- `new Phaser.Curves.Ellipse(x, y)`, with no `xRadius`, left both radii `undefined`, so every point on it was `NaN`, though its docs say `xRadius` defaults to 0, as it does in an `EllipseCurveConfig`. `Path.ellipseTo()` with no radius did the same, and made the length of the Path `NaN`. The radius now defaults to 0, as do `x` and `y`. Added unit tests.
 
 ### Documentation and TypeScript
 
