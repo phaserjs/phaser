@@ -90,7 +90,9 @@ var World = new Class({
         }
         else if (gravity === false)
         {
-            this.setGravity(0, 0, 0);
+            //  Engine.create copied the `false` over the gravity of the engine, so give it a gravity object again
+            this.engine.gravity = { x: 0, y: 0, scale: 0 };
+            this.localWorld.gravity = this.engine.gravity;
         }
 
         /**
