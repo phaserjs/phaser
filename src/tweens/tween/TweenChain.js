@@ -89,6 +89,8 @@ var TweenChain = new Class({
             this.setActiveState();
         }
 
+        this.dispatchEvent(Events.TWEEN_ACTIVE, 'onActive');
+
         return this;
     },
 

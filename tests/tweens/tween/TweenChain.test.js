@@ -180,6 +180,46 @@ describe('TweenChain', function ()
 
             expect(chain.state).toBe(TWEEN_CONST.START_DELAY);
         });
+
+        it('should emit the active event and call the onActive callback', function ()
+        {
+            var tween = createMockTween();
+            var chain = createChainWithTweens([ tween ]);
+            var calls = [];
+
+            chain.on('active', function (target)
+            {
+                calls.push('event');
+
+                expect(target).toBe(chain);
+            });
+
+            chain.setCallback('onActive', function (target, param)
+            {
+                calls.push('callback ' + param);
+
+                expect(target).toBe(chain);
+            }, [ 'param' ]);
+
+            chain.init();
+
+            expect(calls).toEqual([ 'event', 'callback param' ]);
+        });
+
+        it('should emit the active event when it has a start delay', function ()
+        {
+            var tween = createMockTween();
+            var chain = createChainWithTweens([ tween ]);
+            var fired = 0;
+
+            chain.startDelay = 500;
+
+            chain.on('active', function () { fired++; });
+
+            chain.init();
+
+            expect(fired).toBe(1);
+        });
     });
 
     describe('hasTarget', function ()
@@ -1026,6 +1066,23 @@ describe('TweenChain', function ()
 
             expect(chain.currentTween).toBe(tween);
             expect(chain.state).toBe(TWEEN_CONST.ACTIVE);
+        });
+
+        it('should emit the active event and call the onActive callback again', function ()
+        {
+            var tween = createMockTween();
+            var chain = createChainWithTweens([ tween ]);
+            var events = 0;
+            var callbacks = 0;
+
+            chain.on('active', function () { events++; });
+            chain.setCallback('onActive', function () { callbacks++; });
+
+            chain.init();
+            chain.restart();
+
+            expect(events).toBe(2);
+            expect(callbacks).toBe(2);
         });
 
         it('should warn and return early when chain is destroyed', function ()
