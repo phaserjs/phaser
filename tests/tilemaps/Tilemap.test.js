@@ -966,6 +966,76 @@ describe('Phaser.Tilemaps.Tilemap', function ()
             expect(sprites[0].x).toBe(32);
             expect(sprites[0].y).toBe(0);
         });
+
+        describe('with sortByY', function ()
+        {
+            var sortConfig = {
+                classType: FakeSprite,
+                scene: { add: { existing: function () {} } },
+                sortByY: true
+            };
+
+            function pointObject (name, y)
+            {
+                return { id: 1, name: name, x: 0, y: y, width: 0, height: 0, rotation: 0, visible: true };
+            }
+
+            function makeSortMap ()
+            {
+                return new Tilemap(scene, makeMapData({
+                    orientation: 0,
+                    tileWidth: 32,
+                    tileHeight: 32,
+                    width: 4,
+                    height: 4,
+                    objects: [ {
+                        name: 'objects',
+                        objects: [
+                            pointObject('a', 50),
+                            pointObject('b', 10),
+                            pointObject('c', 50),
+                            pointObject('d', 10),
+                            pointObject('e', 50),
+                            pointObject('f', 30),
+                            pointObject('g', 10)
+                        ]
+                    } ]
+                }));
+            }
+
+            function names (list)
+            {
+                return list.map(function (entry) { return entry.name; }).join(' ');
+            }
+
+            it('should sort by y, keeping the map order of objects with the same y', function ()
+            {
+                var map = makeSortMap();
+
+                var sprites = map.createFromObjects('objects', sortConfig, false);
+
+                expect(names(sprites)).toBe('b d g f a c e');
+            });
+
+            it('should not change the order of the objects in the object layer', function ()
+            {
+                var map = makeSortMap();
+
+                map.createFromObjects('objects', sortConfig, false);
+
+                expect(names(map.getObjectLayer('objects').objects)).toBe('a b c d e f g');
+            });
+
+            it('should give the same order when called again', function ()
+            {
+                var map = makeSortMap();
+
+                var first = map.createFromObjects('objects', sortConfig, false);
+                var second = map.createFromObjects('objects', sortConfig, false);
+
+                expect(names(second)).toBe(names(first));
+            });
+        });
     });
 
     describe('destroy', function ()

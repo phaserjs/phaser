@@ -203,7 +203,7 @@ this.player.setPosition(spawn.x, spawn.y);
 - `classType` defaults to `Phaser.GameObjects.Sprite`, which has no body. It is called as `new classType(scene)` and then positioned and textured, so a custom class's constructor must work with only the Scene.
 - `key` and `frame` set the texture. A tile object (one with a `gid`) given no `key` uses its tileset's texture with `gid - firstgid` as the frame. That frame exists only if the tileset image was also loaded as a spritesheet, so otherwise pass `key` and `frame`.
 - `container` adds the objects to a Container instead of the Scene. `ignoreTileset` skips the tileset texture and properties.
-- `sortByY` sorts by y. It was ignored before 4.3, and it sorts the map's object array in place.
+- `sortByY` sorts the objects by y, keeping the map's order for objects with the same y. It was ignored before 4.3. It leaves the map's object array as it is.
 - A custom property is set on the Game Object if it has a property of that name (`alpha`, `depth`), and stored with `setData` otherwise. Read it with `getData('hp')`.
 
 Raw objects: `map.getObjectLayer('Items').objects`, `map.findObject(layer, callback)` and `map.filterObjects(layer, callback)`. On a raw object, `properties` is Tiled's array of `{ name, type, value }`, not an object.

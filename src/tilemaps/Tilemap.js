@@ -16,6 +16,7 @@ var ORIENTATION = require('./const/ORIENTATION_CONST');
 var Rotate = require('../math/Rotate');
 var SpliceOne = require('../utils/array/SpliceOne');
 var Sprite = require('../gameobjects/sprite/Sprite');
+var StableSort = require('../utils/array/StableSort');
 var Tile = require('./Tile');
 var TilemapComponents = require('./components');
 var TilemapLayerBase = require('./TilemapLayerBase');
@@ -829,12 +830,13 @@ var Tilemap = new Class({
 
         var objects = objectLayer.objects;
 
-        //  Sort the objects by their y position, if any of the configs ask for it
+        //  Sort the objects by their y position, if any of the configs ask for it.
+        //  Sort a copy, so the object layer keeps the order of the map, and objects with the same y keep it too.
         for (var sortIndex = 0; sortIndex < config.length; sortIndex++)
         {
             if (config[sortIndex].sortByY)
             {
-                objects.sort(function (a, b) { return a.y > b.y ? 1 : -1; });
+                objects = StableSort(objects.slice(), function (a, b) { return a.y - b.y; });
 
                 break;
             }
