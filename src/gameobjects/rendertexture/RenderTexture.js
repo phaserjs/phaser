@@ -253,6 +253,11 @@ var RenderTexture = new Class({
      * rendering it, and it stays in the Texture Manager, until you remove it from there,
      * with `this.textures.remove(key)`.
      *
+     * If another texture already has the key, this texture isn't saved, and an error is
+     * logged, as the Texture Manager doesn't give one key to two textures. That includes a
+     * texture saved by a Render Texture which has since been destroyed, such as in a Scene
+     * which saves a texture each time it runs. Remove the other texture first.
+     *
      * Note that the texture is assigned a random key on creation.
      * This key will be replaced with the new key.
      * If the texture was previously removed from the texture manager,
@@ -270,17 +275,21 @@ var RenderTexture = new Class({
         var texture = this.texture;
         var oldKey = texture.key;
         var textureManager = texture.manager;
+
         if (textureManager.exists(oldKey) && textureManager.get(oldKey) === texture)
         {
-            textureManager.renameTexture(oldKey, key);
-
-            this._saved = true;
+            if (key === oldKey || textureManager.renameTexture(oldKey, key))
+            {
+                this._saved = true;
+            }
         }
-        else
+        else if (textureManager.checkKey(key))
         {
+            //  The key of a texture is only changed once it is known to be free, as
+            //  destroying a texture removes its key from the Texture Manager.
             texture.key = key;
 
-            if (texture.manager.addDynamicTexture(texture))
+            if (textureManager.addDynamicTexture(texture))
             {
                 this._saved = true;
             }

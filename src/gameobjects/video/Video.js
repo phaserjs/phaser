@@ -1425,6 +1425,9 @@ var Video = new Class({
      * Calling `saveSnapshotTexture` again will not save another copy of the same texture,
      * it will just rename the existing one.
      *
+     * If another texture already has the key, the snapshot texture isn't renamed, and an
+     * error is logged. Remove the other texture first.
+     *
      * By default it will create a single base texture. You can add frames to the texture
      * by using the `Texture.add` method. After doing this, you can then allow Game Objects
      * to use a specific frame.
@@ -2280,6 +2283,10 @@ var Video = new Class({
      *
      * Calling `saveTexture` again will not save another copy of the same texture, it will just rename the existing one.
      *
+     * If the texture exists, and another texture already has the key, this texture isn't
+     * renamed, an error is logged, and this method returns `false`. Remove the other texture
+     * first.
+     *
      * By default it will create a single base texture. You can add frames to the texture
      * by using the `Texture.add` method. After doing this, you can then allow Game Objects
      * to use a specific frame.
@@ -2301,7 +2308,11 @@ var Video = new Class({
 
         if (this.videoTexture)
         {
-            this.scene.sys.textures.renameTexture(this._key, key);
+            if (key !== this._key && !this.scene.sys.textures.renameTexture(this._key, key))
+            {
+                return false;
+            }
+
             this.videoTextureSource.setFlipY(flipY);
         }
 

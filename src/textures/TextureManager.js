@@ -1650,6 +1650,10 @@ var TextureManager = new Class({
      * Game Objects are linked to Textures by a reference to the Texture object, so
      * all existing references will be retained.
      *
+     * If another Texture already has the new key, the Texture isn't renamed, and an
+     * error is logged, as the methods which add a Texture do. To give the key to this
+     * Texture, remove the other one first, with `remove`.
+     *
      * @method Phaser.Textures.TextureManager#renameTexture
      * @since 3.12.0
      *
@@ -1663,7 +1667,7 @@ var TextureManager = new Class({
         //  Not `get`, which returns the `__MISSING` texture for a key it doesn't have.
         var texture = (this.exists(currentKey)) ? this.list[currentKey] : null;
 
-        if (texture && currentKey !== newKey)
+        if (texture && currentKey !== newKey && this.checkKey(newKey))
         {
             texture.key = newKey;
 

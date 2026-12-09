@@ -66,4 +66,107 @@ describe('Phaser.GameObjects.RenderTexture', function ()
             expect(rt.visible).toBe(false);
         });
     });
+
+    describe('saveTexture', function ()
+    {
+        var error;
+
+        beforeEach(function ()
+        {
+            error = vi.spyOn(console, 'error').mockImplementation(function () {});
+        });
+
+        afterEach(function ()
+        {
+            error.mockRestore();
+        });
+
+        it('should save the texture under the key', function ()
+        {
+            var rt = scene.add.renderTexture(0, 0, 64, 64);
+
+            rt.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(rt.texture);
+            expect(rt.texture.key).toBe('doodle');
+        });
+
+        it('should not take a key which another texture has, and log an error', function ()
+        {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+            var secondKey = second.texture.key;
+
+            first.saveTexture('doodle');
+            second.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(first.texture);
+            expect(second.texture.key).toBe(secondKey);
+            expect(scene.textures.get(secondKey)).toBe(second.texture);
+            expect(error).toHaveBeenCalledWith('Texture key already in use: doodle');
+        });
+
+        it('should keep the texture saved by a Render Texture which has been destroyed', function ()
+        {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+
+            first.saveTexture('doodle');
+
+            var saved = first.texture;
+
+            first.destroy();
+
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+
+            second.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(saved);
+            expect(saved.manager).toBe(scene.textures);
+        });
+
+        it('should destroy its texture with it, if it was not saved', function ()
+        {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+            var secondKey = second.texture.key;
+
+            first.saveTexture('doodle');
+            second.saveTexture('doodle');
+            second.destroy();
+
+            expect(scene.textures.exists(secondKey)).toBe(false);
+            expect(scene.textures.get('doodle')).toBe(first.texture);
+        });
+
+        it('should not take a key which another texture has, when its texture was removed from the Texture Manager', function ()
+        {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+            var secondKey = second.texture.key;
+
+            first.saveTexture('doodle');
+            scene.textures.removeKey(secondKey);
+            second.saveTexture('doodle');
+
+            expect(second.texture.key).toBe(secondKey);
+
+            second.destroy();
+
+            expect(scene.textures.get('doodle')).toBe(first.texture);
+        });
+
+        it('should save under the key once the texture which had it is removed', function ()
+        {
+            var first = scene.add.renderTexture(0, 0, 64, 64);
+            var second = scene.add.renderTexture(0, 0, 64, 64);
+
+            first.saveTexture('doodle');
+            first.destroy();
+            scene.textures.remove('doodle');
+            second.saveTexture('doodle');
+
+            expect(scene.textures.get('doodle')).toBe(second.texture);
+            expect(error).not.toHaveBeenCalled();
+        });
+    });
 });

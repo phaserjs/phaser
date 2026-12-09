@@ -1,8 +1,9 @@
+var helper = require('../../helper');
 var Video = require('../../../src/gameobjects/video/Video');
 var Events = require('../../../src/gameobjects/events');
 
-//  Calls the Video methods on a mock, rather than a real Video, so they can be
-//  tested without a Scene, a renderer or a browser.
+//  Most of these call the Video methods on a mock, rather than a real Video, so they
+//  can be tested without a Scene, a renderer or a browser.
 
 function createSecurityError ()
 {
@@ -295,6 +296,92 @@ describe('Video', function ()
             expect(mock.load).not.toHaveBeenCalled();
             expect(mock.play).not.toHaveBeenCalled();
             expect(result).toBe(mock);
+        });
+    });
+
+    describe('textures', function ()
+    {
+        var scene;
+        var error;
+
+        beforeEach(async function ()
+        {
+            scene = await helper.createGame();
+
+            error = vi.spyOn(console, 'error').mockImplementation(function () {});
+        });
+
+        afterEach(function ()
+        {
+            error.mockRestore();
+
+            helper.destroyGame();
+        });
+
+        //  A Video with a video element, as if it had loaded one, which jsdom can't do.
+        function addVideo ()
+        {
+            var video = scene.add.video(0, 0);
+            var element = document.createElement('video');
+
+            element.requestVideoFrameCallback = function () { return 1; };
+            element.cancelVideoFrameCallback = function () {};
+
+            video.video = element;
+
+            return video;
+        }
+
+        //  As the browser does when the first frame of the video is ready.
+        function showFirstFrame (video)
+        {
+            video.requestVideoFrame(0, { width: 32, height: 16, mediaTime: 0 });
+        }
+
+        describe('saveTexture', function ()
+        {
+            it('should save the video texture under the key', function ()
+            {
+                var video = addVideo();
+
+                showFirstFrame(video);
+
+                expect(video.saveTexture('intro')).toBe(true);
+                expect(scene.textures.get('intro')).toBe(video.videoTexture);
+            });
+
+            it('should not take a key which another texture has, and log an error', function ()
+            {
+                var video = addVideo();
+
+                showFirstFrame(video);
+
+                var key = video.videoTexture.key;
+                var other = scene.textures.createCanvas('intro', 4, 4);
+
+                expect(video.saveTexture('intro')).toBe(false);
+                expect(video.videoTexture.key).toBe(key);
+                expect(scene.textures.get(key)).toBe(video.videoTexture);
+                expect(scene.textures.get('intro')).toBe(other);
+                expect(error).toHaveBeenCalledWith('Texture key already in use: intro');
+            });
+        });
+
+        describe('saveSnapshotTexture', function ()
+        {
+            it('should not take a key which another texture has', function ()
+            {
+                var video = addVideo();
+                var snapshot = video.snapshot();
+                var key = snapshot.key;
+                var other = scene.textures.createCanvas('still', 4, 4);
+
+                video.saveSnapshotTexture('still');
+
+                expect(snapshot.key).toBe(key);
+                expect(scene.textures.get(key)).toBe(snapshot);
+                expect(scene.textures.get('still')).toBe(other);
+            });
         });
     });
 });

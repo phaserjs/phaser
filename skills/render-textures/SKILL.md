@@ -162,6 +162,7 @@ dt.render();
 - `rt.resize(width, height, forceEven = true)` / `dt.setSize(...)` recreate the framebuffer and erase the contents. `rt.setSize` only changes the Game Object's size, not the texture.
 - Sizes are rounded up to even numbers unless `forceEven` is `false`, the last argument of `addDynamicTexture`, `resize` and `dt.setSize`. The `this.add.renderTexture` factory doesn't take it, so call `rt.resize(w, h, false)` for an odd size.
 - Destroying a RenderTexture destroys its texture, unless `saveTexture` was called. A saved texture lives on: remove it with `this.textures.remove(key)` when done.
+- Since 4.3, `saveTexture` with a key another texture has logs an error and doesn't save. That includes the texture saved by the last run of a restarted Scene: call `this.textures.remove(key)` first, or check `this.textures.exists(key)`.
 - Mipmaps: framebuffers don't use them unless `render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR', mipmapRegeneration: true }` (4.1). They are regenerated after every `render()`, which costs time.
 - WebGL context loss wipes the contents. Redraw them when the renderer is restored:
 

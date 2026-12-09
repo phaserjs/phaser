@@ -321,6 +321,37 @@ describe('Phaser.Textures.TextureManager', function ()
             expect(tm.list['__MISSING']).toBe(missing);
         });
 
+        it('should return false, and keep both textures under their keys, when the new key is in use', function ()
+        {
+            var one = createMockTexture('one');
+            var two = createMockTexture('two');
+            tm.list['one'] = one;
+            tm.list['two'] = two;
+            tm.silentWarnings = true;
+
+            var result = tm.renameTexture('two', 'one');
+
+            expect(result).toBe(false);
+            expect(tm.list['one']).toBe(one);
+            expect(tm.list['two']).toBe(two);
+            expect(one.key).toBe('one');
+            expect(two.key).toBe('two');
+        });
+
+        it('should log an error when the new key is in use', function ()
+        {
+            var error = vi.spyOn(console, 'error').mockImplementation(function () {});
+
+            tm.list['one'] = createMockTexture('one');
+            tm.list['two'] = createMockTexture('two');
+
+            tm.renameTexture('two', 'one');
+
+            expect(error).toHaveBeenCalledWith('Texture key already in use: one');
+
+            error.mockRestore();
+        });
+
         it('should return false when current and new keys are the same', function ()
         {
             var tex = createMockTexture('same');
