@@ -367,6 +367,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `NoAudioSoundManager.setRate`, `setDetune`, `setMute` and `setVolume` returned nothing, where the Web Audio and HTML5 Audio Sound Managers return the manager. So a chained call such as `this.sound.setVolume(0.5).setRate(1.2)` threw an error in a game with `audio: { noAudio: true }`, or on a device with no audio. They now return the manager, as `NoAudioSound` does for its own setters. Added unit tests.
 - `Filters.CombineColorMatrix.setupAlphaTransfer` returned nothing, so a call chained on it threw an error, and a variable set from it held `undefined`. It now returns the filter, as its docs say. Added unit tests.
 - `Video.changeSource` returned nothing, so a chained call such as `video.changeSource('intro').setLoop(true)` threw an error. It now returns the Video, as its docs say. Added unit tests.
+- `DynamicTexture.render` returned nothing when there was nothing to draw, such as when nothing was drawn since the last render, so a call chained on it threw an error. It now returns the Dynamic Texture, as its docs say. Added unit tests.
 
 ### Documentation and TypeScript
 

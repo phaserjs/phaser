@@ -304,7 +304,7 @@ var DynamicTexture = new Class({
     {
         if (this.commandBuffer.length === 0)
         {
-            return;
+            return this;
         }
 
         this.camera.preRender();
