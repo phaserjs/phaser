@@ -460,7 +460,7 @@ var Container = new Class({
      */
     removeHandler: function (gameObject)
     {
-        gameObject.off(Events.DESTROY, this.remove, this);
+        gameObject.off(Events.DESTROY, this.onChildDestroyed, this);
 
         if (this.exclusive)
         {
