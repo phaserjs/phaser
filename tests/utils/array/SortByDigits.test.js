@@ -94,11 +94,39 @@ describe('Phaser.Utils.Array.SortByDigits', function ()
         expect(arr[2]).toBe('300');
     });
 
-    it('should treat strings with no digits as NaN and sort them to the front', function ()
+    it('should sort strings with no digits to the front', function ()
     {
-        var arr = ['abc', 'item1', 'item2'];
+        var arr = [ 'item2', 'abc', 'item1' ];
         SortByDigits(arr);
-        expect(arr[arr.length - 1]).toBe('item2');
+        expect(arr).toEqual([ 'abc', 'item1', 'item2' ]);
+    });
+
+    it('should still sort the strings with digits when some have none', function ()
+    {
+        var arr = [ 'walk10', 'idle', 'walk2', 'jump', 'walk1' ];
+        SortByDigits(arr);
+        expect(arr).toEqual([ 'idle', 'jump', 'walk1', 'walk2', 'walk10' ]);
+    });
+
+    it('should sort a string with no digits to the front, wherever it is', function ()
+    {
+        var arr = [ 'run3', 'run1', '__x', 'run2' ];
+        SortByDigits(arr);
+        expect(arr).toEqual([ '__x', 'run1', 'run2', 'run3' ]);
+    });
+
+    it('should keep the order of strings with no digits', function ()
+    {
+        var arr = [ 'a10', 'x', 'a2', 'y', 'a1', 'z', 'a3' ];
+        SortByDigits(arr);
+        expect(arr).toEqual([ 'x', 'y', 'z', 'a1', 'a2', 'a3', 'a10' ]);
+    });
+
+    it('should leave an array of strings with no digits in its order', function ()
+    {
+        var arr = [ 'c', 'a', 'b' ];
+        SortByDigits(arr);
+        expect(arr).toEqual([ 'c', 'a', 'b' ]);
     });
 
     it('should sort a large unsorted array correctly', function ()

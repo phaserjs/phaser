@@ -9,6 +9,8 @@
  * Takes the given array and runs a numeric sort on it, ignoring any non-digits that
  * may be in the entries.
  *
+ * Entries with no digits in them are placed at the start of the array, in the order they were in.
+ *
  * You should only run this on arrays containing strings.
  *
  * @function Phaser.Utils.Array.SortByDigits
@@ -24,7 +26,21 @@ var SortByDigits = function (array)
 
     array.sort(function (a, b)
     {
-        return (parseInt(a.replace(re, ''), 10) - parseInt(b.replace(re, ''), 10));
+        var numA = parseInt(a.replace(re, ''), 10);
+        var numB = parseInt(b.replace(re, ''), 10);
+
+        //  An entry with no digits is NaN, which would make the sort treat it as equal to every other entry
+        if (isNaN(numA))
+        {
+            return isNaN(numB) ? 0 : -1;
+        }
+
+        if (isNaN(numB))
+        {
+            return 1;
+        }
+
+        return numA - numB;
     });
 
     return array;
