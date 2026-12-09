@@ -618,6 +618,13 @@ var TileSprite = new Class({
      */
     preDestroy: function ()
     {
+        //  The display texture is made for this TileSprite alone, in Canvas.
+        //  Destroying it removes its key from the Texture Manager.
+        if (this.displayTexture)
+        {
+            this.displayTexture.destroy();
+        }
+
         if (this.canvas)
         {
             CanvasPool.remove(this.canvas);
