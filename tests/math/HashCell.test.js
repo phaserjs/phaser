@@ -288,6 +288,65 @@ describe('Phaser.Math.HashCell', function ()
             var b = HashCell(0.5, { noiseWrap: [ 16 ] });
             expect(a).not.toBe(b);
         });
+
+        it('should wrap at noiseCells when noiseWrap is true, as it does by default', function ()
+        {
+            var inputs = [ 0.31, 0.5, 0.72, [ 0.31, 0.72 ], [ 0.1, 0.2, 0.3 ] ];
+
+            for (var i = 0; i < inputs.length; i++)
+            {
+                expect(HashCell(inputs[i], { noiseWrap: true })).toBe(HashCell(inputs[i]));
+            }
+        });
+
+        it('should wrap at noiseCells when noiseWrap is not given', function ()
+        {
+            var a = HashCell([ 0.31, 0.72 ], { noiseCells: [ 8, 8 ] });
+            var b = HashCell([ 0.31, 0.72 ], { noiseCells: [ 8, 8 ], noiseWrap: [ 8, 8 ] });
+            expect(a).toBe(b);
+        });
+
+        it('should repeat after noiseCells when wrapping', function ()
+        {
+            var config = { noiseCells: [ 4 ] };
+            var a = HashCell(0.3, config);
+            var b = HashCell(1.3, config);
+            expect(a).toBeCloseTo(b, 10);
+        });
+
+        it('should not repeat after noiseCells when noiseWrap is false', function ()
+        {
+            var config = { noiseCells: [ 4 ], noiseWrap: false };
+            var a = HashCell(0.3, config);
+            var b = HashCell(1.3, config);
+            expect(isFinite(a)).toBe(true);
+            expect(isFinite(b)).toBe(true);
+            expect(a).not.toBeCloseTo(b, 3);
+        });
+    });
+
+    describe('noiseVariation config', function ()
+    {
+        it('should give the same result with a variation of 1 as by default', function ()
+        {
+            var a = HashCell([ 0.31, 0.72 ]);
+            var b = HashCell([ 0.31, 0.72 ], { noiseVariation: [ 1, 1 ] });
+            expect(a).toBe(b);
+        });
+
+        it('should place the cells on a perfect grid with a variation of 0', function ()
+        {
+            //  0.3 is 1.2 cells in, so the nearest cell center is 0.2 cells away
+            var result = HashCell(0.3, { noiseCells: [ 4 ], noiseVariation: [ 0 ] });
+            expect(result).toBeCloseTo(0.2, 10);
+        });
+
+        it('should produce different results with different variations', function ()
+        {
+            var a = HashCell([ 0.31, 0.72 ], { noiseVariation: [ 1, 1 ] });
+            var b = HashCell([ 0.31, 0.72 ], { noiseVariation: [ 0.5, 0.5 ] });
+            expect(a).not.toBe(b);
+        });
     });
 
     describe('2D vector behaviour', function ()

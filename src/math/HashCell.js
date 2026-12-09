@@ -66,6 +66,8 @@ var HashCell = function (vector, config)
 };
 
 var defaultSeed = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 ];
+var defaultCells = [ 32, 32, 32, 32 ];
+var defaultVariation = [ 1, 1, 1, 1 ];
 var point = Array(4);
 var frac = Array(4);
 var neighbor = Array(4);
@@ -167,11 +169,20 @@ var worley = function (vector, config, scale)
 var jitter = function (axes, point, neighbor, config, scale)
 {
     var i, j;
-    var wrap = config.noiseWrap ? config.noiseWrap : config.noiseCells || [ 32, 32, 32, 32 ];
+
+    //  An array sets the wrap, `false` turns it off, and `true` or no value wraps at `noiseCells`
+    var wrapped = (config.noiseWrap !== false);
+    var wrap = Array.isArray(config.noiseWrap) ? config.noiseWrap : config.noiseCells || defaultCells;
+    var variation = config.noiseVariation || defaultVariation;
     var seed = config.noiseSeed ? config.noiseSeed : defaultSeed;
     for (i = 0; i < axes; i++)
     {
-        cell[i] = (point[i] + neighbor[i]) % (wrap[i] * scale);
+        cell[i] = point[i] + neighbor[i];
+
+        if (wrapped)
+        {
+            cell[i] %= wrap[i] * scale;
+        }
     }
     for (i = 0; i < axes; i++)
     {
@@ -180,7 +191,7 @@ var jitter = function (axes, point, neighbor, config, scale)
         {
             vec[j] = cell[j] + seed[i * axes + j];
         }
-        jit[i] = Hash(vec, config.algorithm);
+        jit[i] = Hash(vec, config.algorithm) * variation[i];
     }
     return jit;
 };
