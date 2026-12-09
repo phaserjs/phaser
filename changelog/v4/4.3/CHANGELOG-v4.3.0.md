@@ -418,6 +418,7 @@ In a Chromium browser on an Apple M6, a whole frame of the 1000 stroked circles,
 - `Cameras.Scene2D.BaseCamera.setViewport` with no `height` left the height of the Camera `undefined`, so its `centerY` and `displayHeight` were `NaN`, though its docs say the height defaults to the width. It now does, as it does in `setSize`. Added unit tests.
 - `Structs.Size.resize` with no `height` set the height and the aspect ratio to `NaN`, though its docs say the height defaults to the width. It now does, as it does in `setSize`. Added unit tests.
 - `new Phaser.Curves.Ellipse(x, y)`, with no `xRadius`, left both radii `undefined`, so every point on it was `NaN`, though its docs say `xRadius` defaults to 0, as it does in an `EllipseCurveConfig`. `Path.ellipseTo()` with no radius did the same, and made the length of the Path `NaN`. The radius now defaults to 0, as do `x` and `y`. Added unit tests.
+- `Geom.Circle.setTo` and `Geom.Circle.setPosition` didn't apply the defaults of 0 their docs give, so `circle.setTo(20, 20)` left the radius `undefined` and the diameter `NaN`, and `circle.setPosition()` set the position to `undefined`. They now default to 0, as the Circle constructor and `Geom.Line.setTo` do. A `Light`, which is a Circle, has the same `setTo` and `setPosition`. Added unit tests.
 
 ### Documentation and TypeScript
 

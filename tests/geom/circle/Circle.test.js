@@ -249,6 +249,26 @@ describe('Circle', function ()
             expect(circle.radius).toBe(30);
         });
 
+        it('should set the radius to 0 when it is not given', function ()
+        {
+            var circle = new Circle(1, 2, 3);
+            circle.setTo(20, 30);
+            expect(circle.x).toBe(20);
+            expect(circle.y).toBe(30);
+            expect(circle.radius).toBe(0);
+            expect(circle.diameter).toBe(0);
+        });
+
+        it('should set x, y and radius to 0 when no arguments are given', function ()
+        {
+            var circle = new Circle(1, 2, 3);
+            circle.setTo();
+            expect(circle.x).toBe(0);
+            expect(circle.y).toBe(0);
+            expect(circle.radius).toBe(0);
+            expect(circle.diameter).toBe(0);
+        });
+
         it('should update the diameter when radius is set', function ()
         {
             var circle = new Circle();
@@ -313,6 +333,15 @@ describe('Circle', function ()
             circle.setPosition(10, 20);
             expect(circle.x).toBe(10);
             expect(circle.y).toBe(20);
+        });
+
+        it('should set x and y to 0 when no arguments are given', function ()
+        {
+            var circle = new Circle(10, 20, 5);
+            circle.setPosition();
+            expect(circle.x).toBe(0);
+            expect(circle.y).toBe(0);
+            expect(circle.radius).toBe(5);
         });
 
         it('should set both x and y to x when y is omitted', function ()

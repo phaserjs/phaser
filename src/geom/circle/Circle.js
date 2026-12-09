@@ -183,6 +183,10 @@ var Circle = new Class({
      */
     setTo: function (x, y, radius)
     {
+        if (x === undefined) { x = 0; }
+        if (y === undefined) { y = 0; }
+        if (radius === undefined) { radius = 0; }
+
         this.x = x;
         this.y = y;
         this._radius = radius;
@@ -222,6 +226,7 @@ var Circle = new Class({
      */
     setPosition: function (x, y)
     {
+        if (x === undefined) { x = 0; }
         if (y === undefined) { y = x; }
 
         this.x = x;
