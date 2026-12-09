@@ -595,6 +595,12 @@ var AnimationState = new Class({
         var manager = this.animationManager;
         var animKey = (typeof key === 'string') ? key : GetFastValue(key, 'key', null);
 
+        //  A PlayAnimationConfig can give an Animation instance as its key
+        if (animKey && typeof animKey === 'object')
+        {
+            animKey = animKey.key;
+        }
+
         //  Get the animation, first from the local map and, if not found, from the Animation Manager
         var anim = (this.exists(animKey)) ? this.get(animKey) : manager.get(animKey);
 
@@ -885,6 +891,12 @@ var AnimationState = new Class({
         //  Must be either an Animation instance, or a PlayAnimationConfig object
         var animKey = (typeof key === 'string') ? key : key.key;
 
+        //  A PlayAnimationConfig can give an Animation instance as its key
+        if (animKey && typeof animKey === 'object')
+        {
+            animKey = animKey.key;
+        }
+
         if (ignoreIfPlaying && this.isPlaying && currentAnim.key === animKey)
         {
             return parent;
@@ -893,7 +905,7 @@ var AnimationState = new Class({
         //  Are we mixing?
         if (currentAnim && this.isPlaying)
         {
-            var mix = this.animationManager.getMix(currentAnim.key, key);
+            var mix = this.animationManager.getMix(currentAnim.key, animKey);
 
             if (mix > 0)
             {
@@ -979,6 +991,12 @@ var AnimationState = new Class({
 
         //  Must be either an Animation instance, or a PlayAnimationConfig object
         var animKey = (typeof key === 'string') ? key : key.key;
+
+        //  A PlayAnimationConfig can give an Animation instance as its key
+        if (animKey && typeof animKey === 'object')
+        {
+            animKey = animKey.key;
+        }
 
         if (ignoreIfPlaying && this.isPlaying && this.currentAnim.key === animKey)
         {

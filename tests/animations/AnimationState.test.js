@@ -2408,6 +2408,81 @@ describe('AnimationState', function ()
                 expect(scene.anims.get('walk').duration).toBe(400);
             });
         });
+
+        describe('a play config with an Animation as its key', function ()
+        {
+            it('should play the Animation', function ()
+            {
+                var walk = scene.anims.get('walk');
+
+                sprite.play({ key: walk, frameRate: 2 });
+
+                expect(sprite.anims.isPlaying).toBe(true);
+                expect(sprite.anims.currentAnim).toBe(walk);
+                expect(sprite.anims.currentFrame.textureFrame).toBe('a');
+                expect(sprite.anims.frameRate).toBe(2);
+            });
+
+            it('should play the Animation in reverse', function ()
+            {
+                var walk = scene.anims.get('walk');
+
+                sprite.playReverse({ key: walk });
+
+                expect(sprite.anims.isPlaying).toBe(true);
+                expect(sprite.anims.currentAnim).toBe(walk);
+                expect(sprite.anims.currentFrame.textureFrame).toBe('d');
+            });
+
+            it('should ignore the call if the Animation is already playing and ignoreIfPlaying is set', function ()
+            {
+                var walk = scene.anims.get('walk');
+
+                var events = [];
+
+                sprite.play('walk');
+
+                sprite.on('animationstop', function () { events.push('stop'); });
+                sprite.on('animationstart', function () { events.push('start'); });
+
+                sprite.play({ key: walk }, true);
+                sprite.playReverse({ key: walk }, true);
+
+                expect(events).toEqual([]);
+                expect(sprite.anims.isPlaying).toBe(true);
+            });
+
+            it('should play the Animation when it is chained', function ()
+            {
+                var walk = scene.anims.get('walk');
+
+                scene.anims.create({ key: 'idle', frames: [ { key: '__DEFAULT', frame: 'a' } ] });
+
+                sprite.play('idle');
+                sprite.chain({ key: walk });
+                sprite.anims.complete();
+
+                expect(sprite.anims.isPlaying).toBe(true);
+                expect(sprite.anims.currentAnim).toBe(walk);
+            });
+
+            it('should use the mix set for the Animation', function ()
+            {
+                var walk = scene.anims.get('walk');
+
+                scene.anims.create({ key: 'idle', frames: [ { key: '__DEFAULT', frame: 'a' } ], repeat: -1 });
+                scene.anims.addMix('idle', 'walk', 200);
+
+                sprite.play('idle');
+
+                var config = { key: walk };
+
+                sprite.play(config);
+
+                expect(sprite.anims.currentAnim.key).toBe('idle');
+                expect(sprite.anims.nextAnim).toBe(config);
+            });
+        });
     });
 
 });
