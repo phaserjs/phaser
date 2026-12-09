@@ -1,11 +1,47 @@
 var ParticleEmitter = require('../../../src/gameobjects/particles/ParticleEmitter');
 var Circle = require('../../../src/geom/circle/Circle');
+var Frame = require('../../../src/textures/Frame');
 var Rectangle = require('../../../src/geom/rectangle/Rectangle');
 
 function createMockScene ()
 {
     var frame = { cutWidth: 32, cutHeight: 32, customPivot: false, texture: { key: '__DEFAULT' } };
     var texture = { key: '__DEFAULT', get: function () { return frame; } };
+
+    return {
+        sys: {
+            queueDepthSort: function () {},
+            renderer: null,
+            textures: { get: function () { return texture; } }
+        }
+    };
+}
+
+//  A texture with the frames 'first' and 'second'. As Texture.get does, it gives the first frame for an unknown name.
+
+function createFramesScene ()
+{
+    var texture = { key: 'atlas', source: [ { width: 64, height: 32 } ], frames: {}, missed: [] };
+
+    texture.frames.first = new Frame(texture, 'first', 0, 0, 0, 32, 32);
+    texture.frames.second = new Frame(texture, 'second', 0, 32, 0, 32, 32);
+
+    texture.get = function (name)
+    {
+        if (!name)
+        {
+            return texture.frames.first;
+        }
+
+        if (!texture.frames[name])
+        {
+            texture.missed.push(name);
+
+            return texture.frames.first;
+        }
+
+        return texture.frames[name];
+    };
 
     return {
         sys: {
@@ -380,6 +416,56 @@ describe('Phaser.GameObjects.Particles.ParticleEmitter', function ()
 
             expect(particle.scaleX).toBe(1);
             expect(particle.scaleY).toBe(2);
+        });
+    });
+
+    describe('setEmitterFrame', function ()
+    {
+        it('should use a Frame given as the frame', function ()
+        {
+            var scene = createFramesScene();
+            var texture = scene.sys.textures.get();
+            var emitter = new ParticleEmitter(scene, 0, 0, 'atlas', { frame: texture.frames.second, emitting: false });
+
+            var particle = emitter.emitParticle(1);
+
+            expect(particle.frame).toBe(texture.frames.second);
+            expect(texture.missed.length).toBe(0);
+        });
+
+        it('should use an array of Frames given as the frame', function ()
+        {
+            var scene = createFramesScene();
+            var texture = scene.sys.textures.get();
+            var emitter = new ParticleEmitter(scene, 0, 0, 'atlas', { frame: [ texture.frames.second, texture.frames.first ], emitting: false });
+
+            emitter.setEmitterFrame([ texture.frames.second, texture.frames.first ], false);
+
+            expect(emitter.emitParticle(1).frame).toBe(texture.frames.second);
+            expect(emitter.emitParticle(1).frame).toBe(texture.frames.first);
+            expect(texture.missed.length).toBe(0);
+        });
+
+        it('should use the Frames in a frame config', function ()
+        {
+            var scene = createFramesScene();
+            var texture = scene.sys.textures.get();
+            var emitter = new ParticleEmitter(scene, 0, 0, 'atlas', { frame: { frames: [ texture.frames.second ] }, emitting: false });
+
+            expect(emitter.emitParticle(1).frame).toBe(texture.frames.second);
+            expect(texture.missed.length).toBe(0);
+        });
+
+        it('should still use a frame given by name', function ()
+        {
+            var scene = createFramesScene();
+            var texture = scene.sys.textures.get();
+            var emitter = new ParticleEmitter(scene, 0, 0, 'atlas', { frame: [ 'second', 'first' ], emitting: false });
+
+            emitter.setEmitterFrame([ 'second', 'first' ], false);
+
+            expect(emitter.emitParticle(1).frame).toBe(texture.frames.second);
+            expect(emitter.emitParticle(1).frame).toBe(texture.frames.first);
         });
     });
 });

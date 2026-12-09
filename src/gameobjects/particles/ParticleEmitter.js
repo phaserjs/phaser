@@ -16,6 +16,7 @@ var EdgeZone = require('./zones/EdgeZone');
 var EmitterColorOp = require('./EmitterColorOp');
 var EmitterOp = require('./EmitterOp');
 var Events = require('./events');
+var Frame = require('../../textures/Frame');
 var GameObject = require('../GameObject');
 var GetFastValue = require('../../utils/object/GetFastValue');
 var GetRandom = require('../../utils/array/GetRandom');
@@ -764,7 +765,8 @@ var ParticleEmitter = new Class({
         this.trackVisible = false;
 
         /**
-         * The texture frames assigned to particles.
+         * The texture frames assigned to particles, by their names or numbers.
+         * A Frame given to `setEmitterFrame` is held by its name.
          *
          * @name Phaser.GameObjects.Particles.ParticleEmitter#frames
          * @type {Phaser.Textures.Frame[]}
@@ -1414,10 +1416,13 @@ var ParticleEmitter = new Class({
      * frame: [ 'red', 'green', 'blue', 'pink', 'white' ]
      * frame: { frames: [ 'red', 'green', 'blue', 'pink', 'white' ], [cycle: bool], [quantity: int] }
      *
+     * Each frame can also be a Texture Frame, such as `texture.get('red')`, which is held by its name.
+     * The frames are looked up in the texture of this Emitter.
+     *
      * @method Phaser.GameObjects.Particles.ParticleEmitter#setEmitterFrame
      * @since 3.0.0
      *
-     * @param {(array|string|number|Phaser.Types.GameObjects.Particles.ParticleEmitterFrameConfig)} frames - One or more texture frames, or a configuration object.
+     * @param {(array|string|number|Phaser.Textures.Frame|Phaser.Types.GameObjects.Particles.ParticleEmitterFrameConfig)} frames - One or more texture frames, or a configuration object.
      * @param {boolean} [pickRandom=true] - Whether frames should be assigned at random from `frames`.
      * @param {number} [quantity=1] - The number of consecutive particles that will receive each frame.
      *
@@ -1441,7 +1446,7 @@ var ParticleEmitter = new Class({
         {
             this.frames = this.frames.concat(frames);
         }
-        else if (t === 'string' || t === 'number')
+        else if (t === 'string' || t === 'number' || frames instanceof Frame)
         {
             this.frames.push(frames);
         }
@@ -1461,6 +1466,15 @@ var ParticleEmitter = new Class({
             this.randomFrame = (isCycle) ? false : true;
 
             this.frameQuantity = GetFastValue(frameConfig, 'quantity', quantity);
+        }
+
+        //  getFrame looks the frames up in the texture by name, so a Frame is held by its name
+        for (var i = 0; i < this.frames.length; i++)
+        {
+            if (this.frames[i] instanceof Frame)
+            {
+                this.frames[i] = this.frames[i].name;
+            }
         }
 
         if (this.frames.length === 1)
