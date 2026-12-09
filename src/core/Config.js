@@ -640,10 +640,13 @@ var Config = new Class({
 
         if (plugins)
         {
-            //  Old 3.7 array format?
+            //  Old 3.7 array format: the names of the default Scene plugins, as `plugins.default` takes
             if (Array.isArray(plugins))
             {
-                this.defaultPlugins = plugins;
+                if (typeof plugins[0] === 'string')
+                {
+                    defaultPlugins = plugins;
+                }
             }
             else if (IsPlainObject(plugins))
             {

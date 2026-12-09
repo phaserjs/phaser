@@ -29,7 +29,7 @@
  * @property {Phaser.Types.Core.LoaderConfig} [loader] - Loader configuration.
  * @property {Phaser.Types.Core.ImagesConfig} [images] - Images configuration.
  * @property {Phaser.Types.Core.PhysicsConfig} [physics] - Physics configuration.
- * @property {Phaser.Types.Core.PluginObject|Phaser.Types.Core.PluginObjectItem[]} [plugins] - Plugins to install.
+ * @property {(Phaser.Types.Core.PluginObject|string[]|Phaser.Types.Core.PluginObjectItem[])} [plugins] - Plugins to install. An array of plugin names, such as `[ 'Clock', 'InputPlugin' ]`, sets the default Scene plugins, as the `default` property of a `PluginObject` does. An array of `PluginObjectItem` objects is ignored: put them in the `global` or `scene` array of a `PluginObject` to install them.
  * @property {Phaser.Types.Core.ScaleConfig} [scale] - The Scale Manager configuration.
  * @property {Phaser.Types.Core.AudioConfig} [audio] - The Audio Configuration object.
  * @property {(string|number)} [backgroundColor=0x000000] - The background color of the game canvas. The default is black.
