@@ -979,31 +979,45 @@ describe('PluginManager', function ()
                 PluginCache.remove('powerupsPlugin');
             });
 
-            it('should add the plugin to the Scene Systems under its key, and to the Scene under its mapping', function ()
+            it('should add the plugin to the Scene Systems and the Scene under its mapping', function ()
             {
                 PluginCache.register('powerupsPlugin', ScenePluginClass, 'powerups', true);
+
+                var sys = createMockSys();
+
+                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sys.powerups).toBeInstanceOf(ScenePluginClass);
+                expect(sys.scene.powerups).toBe(sys.powerups);
+                expect(sys.powerupsPlugin).toBeUndefined();
+            });
+
+            it('should give the plugin its mapping as its pluginKey', function ()
+            {
+                PluginCache.register('powerupsPlugin', ScenePluginClass, 'powerups', true);
+
+                var sys = createMockSys();
+
+                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
+
+                expect(sys.powerups.pluginKey).toBe('powerups');
+            });
+
+            it('should add the plugin to the Scene Systems under its key, and not to the Scene, when it has no mapping', function ()
+            {
+                PluginCache.register('powerupsPlugin', ScenePluginClass, undefined, true);
 
                 var sys = createMockSys();
 
                 manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
 
                 expect(sys.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
-                expect(sys.scene.powerups).toBe(sys.powerupsPlugin);
-                expect(sys.powerups).toBeUndefined();
-            });
-
-            it('should give the plugin its key as its pluginKey', function ()
-            {
-                PluginCache.register('powerupsPlugin', ScenePluginClass, 'powerups', true);
-
-                var sys = createMockSys();
-
-                manager.addToScene(sys, [], [ [ 'powerupsPlugin' ] ]);
-
                 expect(sys.powerupsPlugin.pluginKey).toBe('powerupsPlugin');
+                expect(sys.undefined).toBeUndefined();
+                expect(sys.scene.undefined).toBeUndefined();
             });
 
-            it('should not add the plugin to the Scene when it has no mapping', function ()
+            it('should treat a null mapping as no mapping', function ()
             {
                 PluginCache.register('powerupsPlugin', ScenePluginClass, null, true);
 
@@ -1016,7 +1030,7 @@ describe('PluginManager', function ()
                 expect(sys.scene.null).toBeUndefined();
             });
 
-            it('should put the plugin in the same place in every Scene as installScenePlugin does in the Scene given to it', function ()
+            it('should add the plugin to the Scene given to installScenePlugin under its key, and to new Scenes under its mapping', function ()
             {
                 var sceneA = { sys: {} };
 
@@ -1028,9 +1042,8 @@ describe('PluginManager', function ()
 
                 expect(sceneA.sys.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
                 expect(sceneA.powerups).toBe(sceneA.sys.powerupsPlugin);
-                expect(sysB.powerupsPlugin).toBeInstanceOf(ScenePluginClass);
-                expect(sysB.scene.powerups).toBe(sysB.powerupsPlugin);
-                expect(sysB.powerupsPlugin.pluginKey).toBe(sceneA.sys.powerupsPlugin.pluginKey);
+                expect(sysB.powerups).toBeInstanceOf(ScenePluginClass);
+                expect(sysB.scene.powerups).toBe(sysB.powerups);
             });
         });
 

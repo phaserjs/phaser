@@ -287,8 +287,9 @@ var PluginManager = new Class({
 
                 var mapKey = source.mapping;
 
-                //  A custom Scene plugin goes into the Scene Systems under its key, as `installScenePlugin` puts it, and a core one under its mapping
-                var sysKey = (source.custom) ? pluginKey : mapKey;
+                //  A Scene plugin goes into the Scene Systems under its mapping. A custom one
+                //  with no mapping goes in under its key, as it has nothing else to go under.
+                var sysKey = (mapKey) ? mapKey : pluginKey;
 
                 var plugin = new source.plugin(scene, this, sysKey);
 
@@ -353,17 +354,20 @@ var PluginManager = new Class({
      * to the given Scene as well. A Scene Plugin added to the manager in this way
      * will be automatically installed into all new Scenes using the key and mapping given.
      *
-     * The `key` property is what the plugin is injected into Scene.Systems as.
-     * The `mapping` property is optional, and if specified is what the plugin is installed into
-     * the Scene as. For example:
+     * The `mapping` is what the plugin is installed into each new Scene, and its Scene Systems, as.
+     * A plugin with no `mapping` is installed into the Scene Systems of each new Scene under its `key`,
+     * and not into the Scene itself. For example:
      *
      * ```javascript
      * this.plugins.installScenePlugin('powerupsPlugin', pluginCode, 'powerups');
      *
-     * // and from within the scene:
-     * this.sys.powerupsPlugin; // key value
+     * // and from within a new scene:
      * this.powerups; // mapping value
+     * this.sys.powerups; // mapping value
      * ```
+     *
+     * The Scene given as `addToScene` has the plugin in its Scene Systems under its `key`
+     * instead, as in `this.sys.powerupsPlugin`, and in the Scene under its `mapping`, if it has one.
      *
      * This method is called automatically by Phaser if you install your plugins using either the
      * Game Configuration object, or by preloading them via the Loader.
@@ -371,9 +375,9 @@ var PluginManager = new Class({
      * @method Phaser.Plugins.PluginManager#installScenePlugin
      * @since 3.8.0
      *
-     * @param {string} key - The property key that will be used to add this plugin to Scene.Systems.
+     * @param {string} key - The unique handle given to this plugin within the Plugin Manager. The plugin is added to the Scene Systems of the `addToScene` Scene under this key, and to those of new Scenes if it has no `mapping`.
      * @param {function} plugin - The plugin code. This should be the non-instantiated version.
-     * @param {string} [mapping] - If this plugin is injected into the Phaser.Scene class, this is the property key to use.
+     * @param {string} [mapping] - The property key used to add this plugin to each new Scene, and to its Scene Systems.
      * @param {Phaser.Scene} [addToScene] - Optionally automatically add this plugin to the given Scene.
      * @param {boolean} [fromLoader=false] - Is this being called by the Loader?
      */
