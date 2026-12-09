@@ -82,7 +82,7 @@ For `this.anims.create(config)`. The typedef is `src/animations/typedefs/Animati
 | `randomFrame` | `false` | Starts on a random frame |
 | `skipMissedFrames` | `true` | Skips frames when it falls behind |
 
-- A frame's own `duration` (ms) replaces the frame time for that frame, but only while the animation plays at its own frame rate. A `frameRate` given to `play` drops every per-frame duration; change the speed with `timeScale` to keep them.
+- A frame's own `duration` (ms) replaces the frame time for that frame, but only while the animation plays at its own frame rate. A `frameRate` or `duration` given to `play` drops every per-frame duration; change the speed with `timeScale` to keep them.
 - With neither `frameRate` nor `duration` it plays at 24 fps, but the animation's `duration` property is wrong (an engine issue). Set `frameRate` if you read `anim.duration`.
 
 ## Playing and stopping
@@ -108,7 +108,7 @@ sprite.anims.timeScale = 2;
 ```
 
 - The values in a play config override the animation's for that play only. `timeScale` is the exception: it stays on the Sprite until you change it.
-- To change the speed of one play, use `frameRate` or `timeScale`. A `duration` in a play config currently has no effect (an engine issue).
+- To change the speed of one play, use `frameRate`, `duration` or `timeScale`. As in the animation config, `frameRate` wins over `duration`. Before 4.3, a `duration` in a play config was ignored.
 - `sprite.anims` has the state: `isPlaying`, `currentAnim` (null before the first play), `currentFrame`, `getName()`, `getFrameName()`, `getProgress()` (0 to 1, negative while in reverse), `nextFrame()`, `previousFrame()`.
 - `currentFrame.index` starts at 1. `currentFrame.textureFrame` is the frame name or number in the texture.
 - `stopOnFrame(frame)` takes an `AnimationFrame`, such as `sprite.anims.currentAnim.getLastFrame()`.

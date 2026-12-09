@@ -609,8 +609,14 @@ var AnimationState = new Class({
             //  And now override the animation values, if set in the config.
 
             var totalFrames = anim.getTotalFrames();
-            var frameRate = GetFastValue(key, 'frameRate', anim.frameRate);
-            var duration = GetFastValue(key, 'duration', anim.duration);
+            var frameRate = GetFastValue(key, 'frameRate', null);
+            var duration = GetFastValue(key, 'duration', null);
+
+            //  A duration in the config sets the speed, unless the config gives a frame rate as well
+            if (frameRate === null && !duration)
+            {
+                frameRate = anim.frameRate;
+            }
 
             anim.calculateDuration(this, totalFrames, duration, frameRate);
 

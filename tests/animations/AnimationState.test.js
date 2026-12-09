@@ -1,5 +1,6 @@
 var AnimationState = require('../../src/animations/AnimationState');
 var CustomMap = require('../../src/structs/Map');
+var helper = require('../helper');
 
 // ---------------------------------------------------------------------------
 // Mock helpers
@@ -2303,6 +2304,109 @@ describe('AnimationState', function ()
             state.destroy();
 
             expect(clearCalled).toBe(true);
+        });
+    });
+
+    // -----------------------------------------------------------------------
+
+    describe('with a real Sprite', function ()
+    {
+        var scene;
+        var sprite;
+
+        beforeEach(async function ()
+        {
+            scene = await helper.createGame();
+
+            var texture = scene.textures.get('__DEFAULT');
+
+            texture.add('a', 0, 0, 0, 8, 8);
+            texture.add('b', 0, 8, 0, 8, 8);
+            texture.add('c', 0, 16, 0, 8, 8);
+            texture.add('d', 0, 24, 0, 8, 8);
+
+            //  4 frames at 10 fps, so it plays for 400ms
+            scene.anims.create({
+                key: 'walk',
+                frames: [
+                    { key: '__DEFAULT', frame: 'a' },
+                    { key: '__DEFAULT', frame: 'b' },
+                    { key: '__DEFAULT', frame: 'c' },
+                    { key: '__DEFAULT', frame: 'd' }
+                ],
+                frameRate: 10
+            });
+
+            sprite = scene.add.sprite(0, 0, '__DEFAULT');
+        });
+
+        afterEach(function ()
+        {
+            helper.destroyGame();
+        });
+
+        describe('a play config', function ()
+        {
+            it('should play at the frame rate of the animation, if it gives no frameRate or duration', function ()
+            {
+                sprite.play({ key: 'walk' });
+
+                expect(sprite.anims.frameRate).toBe(10);
+                expect(sprite.anims.duration).toBe(400);
+                expect(sprite.anims.msPerFrame).toBe(100);
+            });
+
+            it('should play for the duration it gives', function ()
+            {
+                sprite.play({ key: 'walk', duration: 4000 });
+
+                expect(sprite.anims.duration).toBe(4000);
+                expect(sprite.anims.frameRate).toBe(1);
+                expect(sprite.anims.msPerFrame).toBe(1000);
+            });
+
+            it('should play at the frame rate it gives', function ()
+            {
+                sprite.play({ key: 'walk', frameRate: 2 });
+
+                expect(sprite.anims.frameRate).toBe(2);
+                expect(sprite.anims.duration).toBe(2000);
+            });
+
+            it('should play at the frame rate it gives, if it gives a duration as well', function ()
+            {
+                sprite.play({ key: 'walk', frameRate: 2, duration: 4000 });
+
+                expect(sprite.anims.frameRate).toBe(2);
+                expect(sprite.anims.duration).toBe(2000);
+            });
+
+            it('should play in reverse for the duration it gives', function ()
+            {
+                sprite.playReverse({ key: 'walk', duration: 800 });
+
+                expect(sprite.anims.duration).toBe(800);
+                expect(sprite.anims.msPerFrame).toBe(200);
+            });
+
+            it('should play a chained animation for the duration it gives', function ()
+            {
+                sprite.play('walk');
+                sprite.chain({ key: 'walk', duration: 2000 });
+                sprite.anims.complete();
+
+                expect(sprite.anims.isPlaying).toBe(true);
+                expect(sprite.anims.duration).toBe(2000);
+            });
+
+            it('should play the next time at the frame rate of the animation', function ()
+            {
+                sprite.play({ key: 'walk', duration: 4000 });
+                sprite.play('walk');
+
+                expect(sprite.anims.duration).toBe(400);
+                expect(scene.anims.get('walk').duration).toBe(400);
+            });
         });
     });
 

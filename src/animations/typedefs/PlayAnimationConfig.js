@@ -3,8 +3,8 @@
  * @since 3.50.0
  *
  * @property {(string|Phaser.Animations.Animation)} key - The string-based key of the animation to play, or an Animation instance.
- * @property {number} [frameRate] - The frame rate of playback in frames per second (default 24 if duration is null)
- * @property {number} [duration] - How long the animation should play for in milliseconds. If not given its derived from frameRate.
+ * @property {number} [frameRate] - The frame rate of playback, in frames per second. If neither this nor `duration` is given, the animation plays at its own frame rate.
+ * @property {number} [duration] - How long the animation should play for, in milliseconds. It sets the frame rate, unless `frameRate` is given as well, which wins.
  * @property {number} [delay] - Delay before starting playback. Value given in milliseconds.
  * @property {number} [repeat] - Number of times to repeat the animation (-1 for infinity)
  * @property {number} [repeatDelay] - Delay before the animation repeats. Value given in milliseconds.
