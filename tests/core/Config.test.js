@@ -48,6 +48,51 @@ describe('Phaser.Core.Config', function ()
         });
     });
 
+    describe('scaleMode', function ()
+    {
+        it('should default to no scaling', function ()
+        {
+            var config = new Config({});
+
+            expect(config.scaleMode).toBe(0);
+        });
+
+        it('should read the mode of a scale config', function ()
+        {
+            var config = new Config({ scale: { mode: 3 } });
+
+            expect(config.scaleMode).toBe(3);
+        });
+
+        it('should read a top-level mode when there is no scale config', function ()
+        {
+            var config = new Config({ mode: 3 });
+
+            expect(config.scaleMode).toBe(3);
+        });
+
+        it('should read a top-level mode when the scale config has none', function ()
+        {
+            var config = new Config({ mode: 3, scale: { width: 800 } });
+
+            expect(config.scaleMode).toBe(3);
+        });
+
+        it('should still read a top-level scaleMode when there is no scale config', function ()
+        {
+            var config = new Config({ scaleMode: 3 });
+
+            expect(config.scaleMode).toBe(3);
+        });
+
+        it('should prefer a top-level mode to a top-level scaleMode', function ()
+        {
+            var config = new Config({ mode: 1, scaleMode: 3 });
+
+            expect(config.scaleMode).toBe(1);
+        });
+    });
+
     describe('input', function ()
     {
         it('should turn on the keyboard and mouse when no input config is given', function ()
