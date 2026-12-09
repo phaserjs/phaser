@@ -662,6 +662,8 @@ var Video = new Class({
                 this.play(loop, markerIn, markerOut);
             }
         }
+
+        return this;
     },
 
     /**

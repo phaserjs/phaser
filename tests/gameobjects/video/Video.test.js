@@ -244,4 +244,57 @@ describe('Video', function ()
             expect(mock.emitted.length).toBe(0);
         });
     });
+
+    describe('changeSource', function ()
+    {
+        function createSourceMock ()
+        {
+            var mock = createMockVideo();
+
+            mock.cacheKey = 'pumpkins';
+            mock.load = vi.fn(function (key)
+            {
+                this.cacheKey = key;
+
+                return this;
+            });
+            mock.play = vi.fn(function () { return this; });
+            mock.changeSource = Video.prototype.changeSource;
+
+            return mock;
+        }
+
+        it('should load and play the new video, and return the Video', function ()
+        {
+            var mock = createSourceMock();
+
+            var result = mock.changeSource('tomatoes', true, true);
+
+            expect(mock.load).toHaveBeenCalledWith('tomatoes');
+            expect(mock.play).toHaveBeenCalledWith(true, undefined, undefined);
+            expect(result).toBe(mock);
+        });
+
+        it('should not play the new video if autoplay is false, and return the Video', function ()
+        {
+            var mock = createSourceMock();
+
+            var result = mock.changeSource('tomatoes', false);
+
+            expect(mock.load).toHaveBeenCalledWith('tomatoes');
+            expect(mock.play).not.toHaveBeenCalled();
+            expect(result).toBe(mock);
+        });
+
+        it('should do nothing if the key is the current one, and return the Video', function ()
+        {
+            var mock = createSourceMock();
+
+            var result = mock.changeSource('pumpkins');
+
+            expect(mock.load).not.toHaveBeenCalled();
+            expect(mock.play).not.toHaveBeenCalled();
+            expect(result).toBe(mock);
+        });
+    });
 });
