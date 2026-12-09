@@ -162,5 +162,40 @@ describe('Layer', function ()
             expect(outer.scene).toBe(undefined);
             expect(image.scene).toBe(undefined);
         });
+
+        it('should remove a child which has ignoreDestroy set, and destroy the others', function ()
+        {
+            var layer = scene.add.layer();
+            var a = scene.add.image(0, 0, '__DEFAULT');
+            var kept = scene.add.image(0, 0, '__DEFAULT');
+            var b = scene.add.image(0, 0, '__DEFAULT');
+
+            layer.add([ a, kept, b ]);
+
+            kept.ignoreDestroy = true;
+
+            //  Count the calls, and throw rather than loop for ever
+            var calls = 0;
+
+            kept.destroy = function ()
+            {
+                calls++;
+
+                if (calls > 1)
+                {
+                    throw new Error('destroy was called more than once');
+                }
+
+                return Phaser.GameObjects.Image.prototype.destroy.apply(this, arguments);
+            };
+
+            layer.destroy();
+
+            expect(calls).toBe(1);
+            expect(a.scene).toBe(undefined);
+            expect(b.scene).toBe(undefined);
+            expect(kept.scene).toBe(scene);
+            expect(kept.displayList).toBe(null);
+        });
     });
 });

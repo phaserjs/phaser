@@ -925,6 +925,8 @@ var Layer = new Class({
      *
      * Also destroys all children of this Layer. If you do not wish for the
      * children to be destroyed, you should move them from this Layer first.
+     * A child with `ignoreDestroy` set isn't destroyed, but is removed from this Layer,
+     * so it's no longer on any display list.
      *
      * Use this to remove this Layer from your game if you don't ever plan to use it again.
      * As long as no reference to it exists within your own code it should become free for
@@ -953,7 +955,15 @@ var Layer = new Class({
 
         while (list.length)
         {
-            list[0].destroy(fromScene);
+            var child = list[0];
+
+            child.destroy(fromScene);
+
+            //  A child with ignoreDestroy set is still in the list, so remove it
+            if (list[0] === child)
+            {
+                this.remove(child);
+            }
         }
 
         this.list = undefined;
