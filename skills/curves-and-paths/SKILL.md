@@ -173,7 +173,7 @@ this.tweens.addCounter({
 
 - **Bezier argument order.** With numbers, the end point comes first: `cubicBezierTo(endX, endY, cp1X, cp1Y, cp2X, cp2Y)`.
 - **Eases that overshoot break following.** `Back` and `Elastic` push the value past 0 or 1, and `path.getPoint` returns `null` past 1. Use eases which stay inside 0 to 1 on a follower.
-- **`startAt` replaces `onStart`.** When `startAt` is set, `startFollow` uses `onStart` itself to seek, so your `onStart` callback is lost. `startFollow` also writes `from`, `to`, `persist` and `onStart` into the config object you pass.
+- **`startAt` jumps.** The follower shows at the start of the path for a frame, then jumps to `startAt`. Before 4.3, `startAt` replaced your `onStart` callback, and `startFollow` wrote into the config object you passed.
 - **Stop a follower before destroying it.** The follower doesn't stop its `pathTween` when destroyed, so a tween with `repeat: -1` keeps running in the TweenManager until the Scene shuts down. Call `stopFollow()` first.
 - **`moveTo` doesn't draw,** but `getPoints()` and `getSpacedPoints()` skip over the gap, and `getPoint` counts it as zero length.
 - **`autoClose` vs `closePath()`.** `closePath()` adds a line curve back to the start. `path.autoClose = true` only adds the first point to the end of `getPoints()` and `getSpacedPoints()`.

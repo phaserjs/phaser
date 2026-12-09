@@ -1150,4 +1150,120 @@ describe('PathFollower', function ()
             expect(follower.y).toBe(100);
         });
     });
+
+    describe('startFollow with a real tween', function ()
+    {
+        var path;
+
+        beforeEach(function ()
+        {
+            //  A 100 pixel line, so a 1000ms follow moves 10 pixels every 100ms
+            path = new Path(100, 100).lineTo(200, 100);
+        });
+
+        it('should start from startAt', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+
+            follower.startFollow({ duration: 1000, positionOnPath: true, startAt: 0.5 });
+
+            //  The tween starts on the first step, and moves on 100ms from half way on the second
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            expect(follower.x).toBeCloseTo(160);
+        });
+
+        it('should call the onStart callback of the config, with its scope and params, when startAt is given', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+            var scope = {};
+            var calls = [];
+
+            follower.startFollow({
+                duration: 1000,
+                positionOnPath: true,
+                startAt: 0.5,
+                callbackScope: scope,
+                onStart: function (tween, targets, param)
+                {
+                    calls.push({ scope: this, tween: tween, param: param });
+                },
+                onStartParams: [ 'go' ]
+            });
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            expect(calls.length).toBe(1);
+            expect(calls[0].scope).toBe(scope);
+            expect(calls[0].tween).toBe(follower.pathTween);
+            expect(calls[0].param).toBe('go');
+            expect(follower.x).toBeCloseTo(160);
+        });
+
+        it('should call the onStart callback of the config given by setPath, when startAt is given', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+            var calls = 0;
+
+            follower.startFollow({
+                duration: 1000,
+                positionOnPath: true,
+                startAt: 0.5,
+                onStart: function () { calls++; }
+            });
+
+            follower.step(100);
+
+            follower.setPath(new Path(100, 300).lineTo(200, 300));
+
+            follower.step(100);
+            follower.step(100);
+            follower.step(100);
+
+            expect(calls).toBe(2);
+            expect(follower.x).toBeCloseTo(160);
+            expect(follower.y).toBe(300);
+        });
+
+        it('should not change the config it is given', function ()
+        {
+            var follower = createTweenFollower(0, 0, path);
+            var onStart = function () {};
+            var config = { duration: 1000, startAt: 0.5, onStart: onStart };
+
+            follower.startFollow(config);
+
+            expect(Object.keys(config)).toEqual([ 'duration', 'startAt', 'onStart' ]);
+            expect(config.onStart).toBe(onStart);
+
+            config = { duration: 1000 };
+
+            follower.startFollow(config, 0.5);
+
+            expect(Object.keys(config)).toEqual([ 'duration' ]);
+        });
+
+        it('should not pass startAt to another follower given the same config', function ()
+        {
+            var a = createTweenFollower(0, 0, path);
+            var b = createTweenFollower(0, 0, path);
+            var config = { duration: 1000, positionOnPath: true };
+
+            a.startFollow(config, 0.5);
+            b.startFollow(config);
+
+            for (var i = 0; i < 3; i++)
+            {
+                a.step(100);
+                b.step(100);
+            }
+
+            expect(a.x).toBeCloseTo(160);
+            expect(b.x).toBeCloseTo(110);
+        });
+    });
 });

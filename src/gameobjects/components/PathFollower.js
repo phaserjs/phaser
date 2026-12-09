@@ -5,6 +5,7 @@
  * @skills       npx skills add phaserjs/skills
  */
 
+var Clone = require('../../utils/object/Clone');
 var DegToRad = require('../../math/DegToRad');
 var GetBoolean = require('../../tweens/builders/GetBoolean');
 var GetValue = require('../../utils/object/GetValue');
@@ -214,6 +215,11 @@ var PathFollower = {
         {
             config = { duration: config };
         }
+        else
+        {
+            //  Copy the config, so the one given isn't changed
+            config = Clone(config);
+        }
 
         //  Override in case they've been specified in the config
         config.from = GetValue(config, 'from', 0);
@@ -227,9 +233,22 @@ var PathFollower = {
         //  This works, but it's not an ideal way of doing it as the follower jumps position
         var seek = GetValue(config, 'startAt', startAt);
 
+        //  Kept in pathConfig, so setPath starts the new Path from the same place
+        config.startAt = seek;
+
+        config.persist = true;
+
+        var tweenConfig = config;
+
         if (seek)
         {
-            config.onStart = function (tween)
+            var onStart = config.onStart;
+
+            //  The tween gets a copy of the config, with an onStart callback which seeks,
+            //  then calls the onStart callback of the config, if it has one
+            tweenConfig = Clone(config);
+
+            tweenConfig.onStart = function (tween)
             {
                 var tweenData = tween.data[0];
                 tweenData.progress = seek;
@@ -237,6 +256,11 @@ var PathFollower = {
                 var v = tweenData.ease(tweenData.progress);
                 tweenData.current = tweenData.start + ((tweenData.end - tweenData.start) * v);
                 tweenData.setTargetValue();
+
+                if (onStart)
+                {
+                    onStart.apply(this, arguments);
+                }
             };
         }
 
@@ -257,9 +281,7 @@ var PathFollower = {
 
         this.pathDelta.reset();
 
-        config.persist = true;
-
-        this.pathTween = this.scene.sys.tweens.addCounter(config);
+        this.pathTween = this.scene.sys.tweens.addCounter(tweenConfig);
 
         //  The starting point of the path, relative to this follower
         this.path.getStartPoint(this.pathOffset);
