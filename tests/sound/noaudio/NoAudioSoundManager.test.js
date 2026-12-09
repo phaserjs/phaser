@@ -435,6 +435,31 @@ describe('NoAudioSoundManager', function ()
             expect(function () { manager.setVolume(0.5); }).not.toThrow();
         });
 
+        it('should return the manager from setRate', function ()
+        {
+            expect(manager.setRate(2)).toBe(manager);
+        });
+
+        it('should return the manager from setDetune', function ()
+        {
+            expect(manager.setDetune(100)).toBe(manager);
+        });
+
+        it('should return the manager from setMute', function ()
+        {
+            expect(manager.setMute(true)).toBe(manager);
+        });
+
+        it('should return the manager from setVolume', function ()
+        {
+            expect(manager.setVolume(0.5)).toBe(manager);
+        });
+
+        it('should allow the setters to be chained', function ()
+        {
+            expect(manager.setVolume(0.5).setMute(false).setRate(1.2).setDetune(50)).toBe(manager);
+        });
+
         it('should call unlock without throwing', function ()
         {
             expect(function () { manager.unlock(); }).not.toThrow();

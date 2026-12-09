@@ -12,6 +12,11 @@ var EventEmitter = require('eventemitter3');
 var NoAudioSound = require('./NoAudioSound');
 var NOOP = require('../../utils/NOOP');
 
+var returnThis = function ()
+{
+    return this;
+};
+
 /**
  * @classdesc
  * No-audio implementation of the Sound Manager. It is used if audio has been
@@ -325,7 +330,7 @@ var NoAudioSoundManager = new Class({
      *
      * @return {this} This Sound Manager.
      */
-    setRate: NOOP,
+    setRate: returnThis,
 
     /**
      * This method does nothing for the No Audio Sound Manager, to maintain
@@ -339,7 +344,7 @@ var NoAudioSoundManager = new Class({
      *
      * @return {this} This Sound Manager.
      */
-    setDetune: NOOP,
+    setDetune: returnThis,
 
     /**
      * This method does nothing for the No Audio Sound Manager, to maintain
@@ -349,8 +354,10 @@ var NoAudioSoundManager = new Class({
      *
      * @method Phaser.Sound.NoAudioSoundManager#setMute
      * @since 3.0.0
+     *
+     * @return {this} This Sound Manager.
      */
-    setMute: NOOP,
+    setMute: returnThis,
 
     /**
      * This method does nothing for the No Audio Sound Manager, to maintain
@@ -361,8 +368,10 @@ var NoAudioSoundManager = new Class({
      *
      * @method Phaser.Sound.NoAudioSoundManager#setVolume
      * @since 3.0.0
+     *
+     * @return {this} This Sound Manager.
      */
-    setVolume: NOOP,
+    setVolume: returnThis,
 
     /**
      * This method does nothing for the No Audio Sound Manager, to maintain
