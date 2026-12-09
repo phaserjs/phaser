@@ -308,6 +308,19 @@ describe('Phaser.Textures.TextureManager', function ()
             expect(result).toBe(false);
         });
 
+        it('should not rename the missing texture when the current key does not exist', function ()
+        {
+            var missing = createMockTexture('__MISSING');
+            tm.list['__MISSING'] = missing;
+
+            var result = tm.renameTexture('nonExistent', 'newName');
+
+            expect(result).toBe(false);
+            expect(missing.key).toBe('__MISSING');
+            expect(tm.exists('newName')).toBe(false);
+            expect(tm.list['__MISSING']).toBe(missing);
+        });
+
         it('should return false when current and new keys are the same', function ()
         {
             var tex = createMockTexture('same');

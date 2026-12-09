@@ -1660,7 +1660,8 @@ var TextureManager = new Class({
      */
     renameTexture: function (currentKey, newKey)
     {
-        var texture = this.get(currentKey);
+        //  Not `get`, which returns the `__MISSING` texture for a key it doesn't have.
+        var texture = (this.exists(currentKey)) ? this.list[currentKey] : null;
 
         if (texture && currentKey !== newKey)
         {
