@@ -8,6 +8,8 @@
 var BuildGameObject = require('../BuildGameObject');
 var GameObjectCreator = require('../GameObjectCreator');
 var GetAdvancedValue = require('../../utils/object/GetAdvancedValue');
+var GetFastValue = require('../../utils/object/GetFastValue');
+var HasValue = require('../../utils/object/HasValue');
 var Sky = require('./Sky');
 
 /**
@@ -33,7 +35,7 @@ if (typeof WEBGL_RENDERER)
     {
         if (config === undefined) { config = {}; }
 
-        var skyConfig = GetAdvancedValue(config, 'config', null);
+        var skyConfig = GetFastValue(config, 'config', null);
         var x = GetAdvancedValue(config, 'x', 0);
         var y = GetAdvancedValue(config, 'y', 0);
         var width = GetAdvancedValue(config, 'width', undefined);
@@ -46,7 +48,16 @@ if (typeof WEBGL_RENDERER)
             config.add = addToScene;
         }
 
+        //  BuildGameObject sets an alpha of 1 if the config has none, which would replace the alpha of the Sky config
+
+        var alpha = sky.alpha;
+
         BuildGameObject(this.scene, sky, config);
+
+        if (!HasValue(config, 'alpha'))
+        {
+            sky.setAlpha(alpha);
+        }
 
         return sky;
     });
