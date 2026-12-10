@@ -179,6 +179,26 @@ var KeyboardPlugin = new Class({
          */
         this.prevType = null;
 
+        /**
+         * The Keyboard Manager event queue this plugin last processed.
+         *
+         * @name Phaser.Input.Keyboard.KeyboardPlugin#_queue
+         * @type {?KeyboardEvent[]}
+         * @private
+         * @since 4.3.0
+         */
+        this._queue = null;
+
+        /**
+         * The number of events in `_queue` this plugin has processed.
+         *
+         * @name Phaser.Input.Keyboard.KeyboardPlugin#_queueIndex
+         * @type {number}
+         * @private
+         * @since 4.3.0
+         */
+        this._queueIndex = 0;
+
         sceneInputPlugin.pluginEvents.once(InputEvents.BOOT, this.boot, this);
         sceneInputPlugin.pluginEvents.on(InputEvents.START, this.start, this);
     },
@@ -218,6 +238,10 @@ var KeyboardPlugin = new Class({
      */
     start: function ()
     {
+        //  Only process the events which arrive from now on
+        this._queue = this.manager.queue;
+        this._queueIndex = this._queue.length;
+
         this.sceneInputPlugin.manager.events.on(InputEvents.MANAGER_PROCESS, this.update, this);
 
         this.sceneInputPlugin.pluginEvents.once(InputEvents.SHUTDOWN, this.shutdown, this);
@@ -738,15 +762,22 @@ var KeyboardPlugin = new Class({
         var queue = this.manager.queue;
         var len = queue.length;
 
-        if (!this.isActive() || len === 0)
+        //  The Keyboard Manager calls this as each event arrives, but only empties its queue at the
+        //  end of the frame, so start after the events this plugin was given before.
+        var start = (queue === this._queue) ? this._queueIndex : 0;
+
+        this._queue = queue;
+        this._queueIndex = len;
+
+        if (!this.isActive() || start >= len)
         {
             return;
         }
 
         var keys = this.keys;
 
-        //  Process the event queue, dispatching all of the events that have stored up
-        for (var i = 0; i < len; i++)
+        //  Process the new events in the queue
+        for (var i = start; i < len; i++)
         {
             var event = queue[i];
             var code = event.keyCode;
@@ -922,6 +953,7 @@ var KeyboardPlugin = new Class({
         this.keys = [];
         this.combos = [];
         this.queue = [];
+        this._queue = null;
 
         this.scene = null;
         this.settings = null;

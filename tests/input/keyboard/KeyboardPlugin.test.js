@@ -613,3 +613,116 @@ describe('KeyboardPlugin in a Game with two Scenes', function ()
         expect(key.isDown).toBe(false);
     });
 });
+
+describe('KeyboardPlugin key events in a Game', function ()
+{
+    var sceneA;
+
+    beforeEach(async function ()
+    {
+        sceneA = await helper.createGame();
+    });
+
+    afterEach(function ()
+    {
+        helper.destroyGame();
+    });
+
+    function addScene (key)
+    {
+        return new Promise(function (resolve)
+        {
+            sceneA.scene.add(key, {
+                create: function ()
+                {
+                    resolve(this);
+                }
+            }, true);
+        });
+    }
+
+    function dispatch (type, keyCode)
+    {
+        window.dispatchEvent(new KeyboardEvent(type, { keyCode: keyCode }));
+    }
+
+    it('should emit each key event once when three arrive in one frame', function ()
+    {
+        var codes = [];
+
+        sceneA.input.keyboard.on('keydown', function (event)
+        {
+            codes.push(event.keyCode);
+        });
+
+        dispatch('keydown', KeyCodes.A);
+        dispatch('keydown', KeyCodes.B);
+        dispatch('keydown', KeyCodes.C);
+
+        expect(codes).toEqual([ KeyCodes.A, KeyCodes.B, KeyCodes.C ]);
+    });
+
+    it('should not press a Key again when more key events arrive in the same frame', function ()
+    {
+        var key = sceneA.input.keyboard.addKey(KeyCodes.A);
+        var downs = 0;
+        var ups = 0;
+
+        key.on('down', function () { downs++; });
+        key.on('up', function () { ups++; });
+
+        dispatch('keydown', KeyCodes.A);
+        dispatch('keyup', KeyCodes.A);
+        dispatch('keydown', KeyCodes.B);
+        dispatch('keydown', KeyCodes.C);
+
+        expect(downs).toBe(1);
+        expect(ups).toBe(1);
+        expect(key.isDown).toBe(false);
+    });
+
+    it('should emit each key event once in each Scene', async function ()
+    {
+        var sceneB = await addScene('sceneB');
+        var codesA = [];
+        var codesB = [];
+
+        sceneA.input.keyboard.on('keydown', function (event)
+        {
+            codesA.push(event.keyCode);
+        });
+
+        sceneB.input.keyboard.on('keydown', function (event)
+        {
+            codesB.push(event.keyCode);
+        });
+
+        dispatch('keydown', KeyCodes.A);
+        dispatch('keydown', KeyCodes.B);
+        dispatch('keydown', KeyCodes.C);
+
+        expect(codesA).toEqual([ KeyCodes.A, KeyCodes.B, KeyCodes.C ]);
+        expect(codesB).toEqual([ KeyCodes.A, KeyCodes.B, KeyCodes.C ]);
+    });
+
+    it('should emit the key events of the next frame', function ()
+    {
+        var codes = [];
+
+        sceneA.input.keyboard.on('keydown', function (event)
+        {
+            codes.push(event.keyCode);
+        });
+
+        dispatch('keydown', KeyCodes.A);
+        dispatch('keydown', KeyCodes.B);
+
+        helper.getGame().events.emit('poststep');
+
+        dispatch('keydown', KeyCodes.C);
+        dispatch('keydown', KeyCodes.D);
+        dispatch('keydown', KeyCodes.E);
+
+        expect(codes).toEqual([ KeyCodes.A, KeyCodes.B, KeyCodes.C, KeyCodes.D, KeyCodes.E ]);
+    });
+});
