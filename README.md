@@ -48,130 +48,6 @@ It is also available from Cloudflare's [cdnjs](https://cdnjs.com/libraries/phase
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/4.3.0/phaser.min.js"></script>
 ```
 
-## Create Phaser Game App
-
-The easiest way to get started quickly with Phaser is our `create-phaser-game` app. This CLI tool presents an interactive selection of official project templates and demo games. Issue the command, answer some questions and the app will download and configure the right package for you.
-
-```bash
-npm create @phaserjs/game@latest
-npx @phaserjs/create-game@latest
-yarn create @phaserjs/game
-pnpm create @phaserjs/game@latest
-bun create @phaserjs/game@latest
-```
-
-We support Vue.js, React, Angular, Next.js, SolidJS, Svelte and Remix with Vite, Rollup, Parcel, Webpack, ESBuild, Import Map and Bun. Most come in both JavaScript and TypeScript versions.
-
-[Read about the project templates](https://phaser.io/oss/docs/phaser/getting-started/project-templates).
-
-## How Big is Phaser?
-
-Don't be alarmed if you look at `phaser.js` and see a file over 9 MB. Over 83% of that is inline documentation - JSDoc comments, type annotations, and detailed method descriptions that power the TypeScript definitions and API docs. It's there for your IDE, not for your players.
-
-The minified build, `phaser.min.js`, strips all of that out and comes in at **401 KB** with standard gzip web server compression. This is the full version, with every feature included, but is still smaller than most texture images. You can reduce it further still by tweaking the build settings to exclude features your game doesn't need.
-
-World3D is 29 KB of that. If your game doesn't need 3D, build from `src/phaser-no-3d.js`, which is the full version without it.
-
-| Build | Raw Size | Compressed (gzip) |
-| ----- | -------- | ------------------ |
-| `phaser.js` (with docs) | 9.12 MB | - |
-| `phaser.min.js` (full) | 1.49 MB | 401 KB |
-| `phaser-arcade-physics.min.js` | 1.38 MB | 369 KB |
-
-### Why Phaser?
-
-- **Battle-tested** - Over a decade of active development. Tens of thousands of games shipped. A huge community of developers who've seen it all.
-- **Truly cross-platform** - One codebase runs on desktop browsers, mobile browsers, and can be wrapped for native app stores, Steam, YouTube Playables, Discord Activities, and more.
-- **Developer-friendly API** - Scene-based architecture, a comprehensive loader, built-in physics (Arcade and Matter.js), animation system, input handling, cameras, tilemaps, particles, tweens, and much more - all with clear, consistent APIs.
-- **Framework agnostic** - Works with React, Vue, Angular, Svelte, or plain JavaScript and TypeScript. Use whatever tools you prefer.
-- **Massive ecosystem** - Over 2,700 code examples and more than 300 tutorials. Extensive API documentation. Active Discord and forums. First-class TypeScript definitions.
-- **AI-ready** - Phaser's API is well understood by every major frontier LLM. This repository includes a comprehensive set of [AI agent skills](skills/) that give coding agents deep knowledge of every Phaser subsystem, and `npx skills add phaser.io` installs them, making it the ideal framework for AI-assisted game development.
-
-## What's New in Phaser 4.3
-
-Phaser 4.3, codename Arrakis, has 32 new features, 34 changes and 175 bug fixes, and lots of the engine got faster along the way. The [4.3 Change Log](changelog/v4/4.3/CHANGELOG-v4.3.0.md) has every detail, with the numbers behind them. Here are the highlights.
-
-### World3D
-
-`World3D` is a new Game Object which draws a small 3D world right inside your game, in the style of the 32-bit consoles and the first person shooters of the 1990s. Create one with `this.add.world3D(x, y, width, height)`, then fill it with boxes, spheres, cylinders, walls and billboards, or meshes made from your own vertices. It has point lights, fog, a sky, reflections and shadows, GPU particles for sparks, smoke and rain, ray casting so you can pick things with the pointer, and orbit and free-flying camera controls. It can even turn a Tilemap layer into a 3D level.
-
-It's WebGL only, and it isn't trying to be a full 3D engine. Think of it as 32-bit console 3D, dropped into your game as just another Game Object. There are 60 World3D examples to play with, 26 of them using Crashcat for physics, and 36 tutorials on phaser.io.
-
-### Sky
-
-`Sky` is a new Game Object for the chunky, raster-banded backdrops of 16-bit games. Give it a couple of colors, such as `this.add.sky([ 0x1e6fd9, 0xd8f1ff ])`, and it blends between them in flat bands, 16 pixels tall by default. There are presets for `day`, `dawn`, `sunset`, `dusk`, `night` and `rainbow`, and `addStars` gives it a field of stars. The stars are placed and moved entirely in the vertex shader, so nothing is stored or updated for them, and each set of stars is one draw call.
-
-### Rounder, Smoother Graphics and Shapes
-
-Under WebGL, Graphics and Shape Game Objects are now drawn with signed distance fields. A circle, an arc, a rounded rectangle or a line is one quad, and the shader works out which pixels are inside the shape, where before it was cut into triangles every time it was drawn. So they're rounder and smoother, at every size. Stroked paths get proper joins, `miter`, `bevel` or `round`, with a miter limit, the same as Canvas has always had. And you can fill or stroke with linear and radial gradients of as many colors as you like.
-
-They're a lot lighter on memory, too. A Graphics object now keeps the triangles of its filled paths until the points change, so 1000 filled paths of 64 points make 0.2 MB of garbage a frame, rather than 24.5 MB.
-
-### Faster Physics
-
-An Arcade Physics Group colliding with itself now uses the dynamic tree, and the tree is only built when something needs it. In the new `arcade collision benchmark` example, running in Chrome, a Group of 2000 bodies went from 29.85 ms of physics a frame to 0.92 ms. That's 32 times faster. Matter got some attention as well: a scene of 3000 static and 100 dynamic bodies now updates about 10% faster.
-
-### Breaking Changes
-
-A few of the changes alter how existing games behave. The ones you're most likely to notice are:
-
-- Graphics and Shapes look different, as above, and the joins of stroked paths now come to a point, as they always have in Canvas.
-- Matter's resting thresholds now match Matter's own, and compound bodies rotate more realistically.
-- Camera follow lerp is now the same at any frame rate. Before, the camera tracked twice as fast on a 120Hz display as on a 60Hz one.
-- A Timeline now waits for the Tweens it started to finish before it completes.
-- `TweenChain.remove` is now `TweenChain.removeTween`.
-
-So it's worth reading the [Breaking Changes](changelog/v4/4.3/CHANGELOG-v4.3.0.md#breaking-changes) before you upgrade.
-
-## What's New in Phaser 4
-
-Phaser 4 is a major release built on a brand-new WebGL renderer. The entire rendering pipeline from v3 has been replaced with a modern, node-based architecture that manages WebGL state properly, handles context loss gracefully, and is significantly faster. If you've built games with Phaser 3, the public API is mostly familiar - but under the hood, everything has changed for the better.
-
-Here are the headline features. For the full picture, see the [v4.0 Changelog](changelog/v4/4.0/CHANGELOG-v4.0.0.md) and [Migration Guide](changelog/v4/4.0/MIGRATION-GUIDE.md).
-
-### New Render Node Architecture
-
-The v3 pipeline system has been replaced with a clean, node-based renderer. Each render node handles a single task, WebGL state is fully managed, and context restoration is built in. The result is a renderer that's faster, more reliable, and much easier to extend with custom rendering logic. Quads now use index buffers, reducing vertex upload costs by a third. Multi-texture batching is smarter, avoiding unnecessary batch breaks on mobile. And the whole system uses just-in-time rendering - nothing hits the GPU until it absolutely has to.
-
-### Unified Filter System
-
-FX and Masks from v3 have been unified into a single, powerful **Filter** system. Filters can be applied to any game object or camera - no more restrictions on which objects support effects. Every filter takes an input image and produces an output, usually via a single shader, so they're all mutually compatible.
-
-v4 ships with a huge library of built-in filters: Blur, Glow, Shadow, Pixelate, ColorMatrix, Bloom, Vignette, Wipe, and many more. New additions include **ImageLight** for realistic image-based lighting, **Blocky** for pixel-art-friendly pixelation, **GradientMap** for palette-swap effects, **Quantize** for retro dithered palettes, **Key** for chroma keying, **NormalTools** for normal map manipulation, and **Blend** which brings all 27 Canvas blend modes to WebGL.
-
-Masks are now a filter too, more powerful than ever. A `Container` full of filtered, masked objects can itself be used as a mask source.
-
-### SpriteGPULayer - Render a Million Sprites
-
-`SpriteGPULayer` is a new game object designed to render massive numbers of sprites. Where standard Phaser rendering handles tens of thousands of sprites comfortably, SpriteGPULayer handles **a million or more**, up to 100x faster.
-
-It works by storing all member data in a static GPU buffer and rendering everything in a single draw call, skipping the per-frame CPU-to-GPU upload that's normally the main bottleneck. Members aren't just static, either - each one supports GPU-driven animations on position, rotation, scale, alpha, tint, and frame, with a full set of easing functions. Per-member scroll factors enable parallax backgrounds, and non-looping mode supports one-off particle effects. It's perfect for bringing complex, animated backgrounds to life without touching your frame budget.
-
-### TilemapGPULayer - Render Millions of Tiles
-
-`TilemapGPULayer` renders an entire tilemap layer as a single quad. The shader cost is per-pixel, not per-tile, so it can display up to 4096 x 4096 tiles with no performance penalty for tile count. It also produces perfect texture filtering across tile boundaries - no seams, no bleeding. If you need large maps on screen at once, especially on mobile, this is the way to go.
-
-### Overhauled Tint System
-
-Tint has been reworked with color and mode as separate concerns. Six tint modes are available: `MULTIPLY`, `FILL`, `ADD`, `SCREEN`, `OVERLAY`, and `HARD_LIGHT`. The new `setTintMode()` method gives you explicit control, and BitmapText tinting finally works correctly.
-
-### New Game Objects
-
-- **Gradient** - Render linear, radial, conic, and bilinear color gradients with dithering support, powered by the new `ColorBand` and `ColorRamp` classes.
-- **Noise, NoiseCell (2D/3D/4D), NoiseSimplex (2D/3D)** - Generate and animate cellular noise, simplex noise, and random static on the GPU, with normal map output for use in lighting and effects.
-- **CaptureFrame** - Snapshot the current framebuffer mid-render for post-processing tricks.
-- **Stamp** - Render a camera-independent quad, useful for DynamicTexture operations.
-
-### Improved Lighting
-
-Lighting is now as simple as `sprite.setLighting(true)` - no pipeline juggling required. Objects can cast self-shadows based on their own texture, lights have an explicit `z` height value, and lighting works across most game objects including BitmapText, Particles, TileSprite, and both tilemap layer types.
-
-### Shader and TileSprite Improvements
-
-The `Shader` game object has been rewritten with a cleaner config-based API (`ShaderQuadConfig`), and GLSL loading now uses standard `#pragma` directives that work with syntax checkers. `TileSprite` has been rebuilt with a new shader that supports texture atlas frames and tile rotation - no more whole-texture-only limitation.
-
----
-
 ## AI-Assisted Game Development
 
 Phaser has been part of the training data for every major frontier LLM. Models from Anthropic, OpenAI, Google, and others understand the Phaser API deeply and can generate game code, debug rendering issues, set up physics, and build scene structures out of the box. Tools like Claude Code, Cursor, Codex, Antigravity, and GitHub Copilot can scaffold entire Phaser games and implement features from natural language descriptions.
@@ -206,6 +82,76 @@ claude mcp add --transport http phaser-docs https://phaser.io/oss/docs/mcp
 ```
 
 It gives your agent three tools: search the docs, read any page, and list the pages of a version. It's public and read-only. Every page of the docs can also be read as Markdown, by adding `.md` to its address, and each page has a menu to copy it, or open it in Claude or ChatGPT. [phaser.io/llms.txt](https://phaser.io/llms.txt) lists the lot.
+
+## How Big is Phaser?
+
+Don't be alarmed if you look at `phaser.js` and see a file over 9 MB. Over 83% of that is inline documentation - JSDoc comments, type annotations, and detailed method descriptions that power the TypeScript definitions and API docs. It's there for your IDE, not for your players.
+
+The minified build, `phaser.min.js`, strips all of that out and comes in at **401 KB** with standard gzip web server compression. This is the full version, with every feature included, but is still smaller than most texture images. You can reduce it further still by tweaking the build settings to exclude features your game doesn't need.
+
+World3D is 29 KB of that. If your game doesn't need 3D, build from `src/phaser-no-3d.js`, which is the full version without it.
+
+| Build | Raw Size | Compressed (gzip) |
+| ----- | -------- | ------------------ |
+| `phaser.js` (with docs) | 9.12 MB | - |
+| `phaser.min.js` (full) | 1.49 MB | 401 KB |
+| `phaser-arcade-physics.min.js` | 1.38 MB | 369 KB |
+
+### Why Phaser?
+
+- **Battle-tested** - Over a decade of active development. Tens of thousands of games shipped. A huge community of developers who've seen it all.
+- **Truly cross-platform** - One codebase runs on desktop browsers, mobile browsers, and can be wrapped for native app stores, Steam, YouTube Playables, Discord Activities, and more.
+- **Developer-friendly API** - Scene-based architecture, a comprehensive loader, built-in physics (Arcade and Matter.js), animation system, input handling, cameras, tilemaps, particles, tweens, and much more - all with clear, consistent APIs.
+- **Framework agnostic** - Works with React, Vue, Angular, Svelte, or plain JavaScript and TypeScript. Use whatever tools you prefer.
+- **Massive ecosystem** - Over 2,700 code examples and more than 300 tutorials. Extensive API documentation. Active Discord and forums. First-class TypeScript definitions.
+- **AI-ready** - Phaser's API is well understood by every major frontier LLM. This repository includes a comprehensive set of [AI agent skills](skills/) that give coding agents deep knowledge of every Phaser subsystem, and `npx skills add phaser.io` installs them, making it the ideal framework for AI-assisted game development.
+
+## What's New in Phaser 4.3
+
+Phaser 4.3, codename Arrakis, has 32 new features, 34 changes and 175 bug fixes. The [4.3 Change Log](changelog/v4/4.3/CHANGELOG-v4.3.0.md) has every detail, with the numbers behind them. Here are the highlights.
+
+### World3D
+
+`World3D` is a new Game Object which draws a small 3D world right inside your game, in the style of the 32-bit consoles and the first person shooters of the 1990s. Create one with `this.add.world3D(x, y, width, height)`, then fill it with boxes, spheres, cylinders, walls and billboards, or meshes made from your own vertices. It has point lights, fog, a sky, reflections and shadows, GPU particles for sparks, smoke and rain, ray casting so you can pick things with the pointer, and orbit and free-flying camera controls. It can even turn a Tilemap layer into a 3D level.
+
+It's WebGL only, and it isn't trying to be a full 3D engine. Think of it as 32-bit console 3D, dropped into your game as just another Game Object. There are 60 World3D examples to play with, 26 of them using Crashcat for physics, and 36 tutorials on phaser.io.
+
+### SDF Graphics and Shapes
+
+Under WebGL, Graphics and Shape Game Objects are now drawn with signed distance fields (SDF). A circle, an arc, a rounded rectangle or a line is one quad, and the shader works out which pixels are inside the shape, where before it was cut into triangles every time it was drawn. So they're rounder and smoother, at every size. Stroked paths get proper joins, `miter`, `bevel` or `round`, with a miter limit, the same as Canvas has always had. And you can fill or stroke with linear and radial gradients of as many colors as you like.
+
+They're a lot lighter on memory, too. A Graphics object now keeps the triangles of its filled paths until the points change, so 1000 filled paths of 64 points make 0.2 MB of garbage a frame, rather than 24.5 MB.
+
+### Bug Fixes
+
+For 4.3 we opened every issue on GitHub and closed every single one of them. Some were bugs, some had already been fixed, and a few weren't bugs at all, but each one got a proper answer. That's 136 issues closed since 4.2.1 came out in July, and as of this release there isn't one left open.
+
+The change log has 175 fixes in all, from crashes and memory leaks to the camera, physics, input, tweens and tilemaps. Thank you to everyone who reported a bug, sent a fix or helped track one down. There are 90 of you named in the change log :)
+
+### Breaking Changes
+
+A few of the changes alter how existing games behave. The ones you're most likely to notice are:
+
+- Graphics and Shapes look different, as above, and the joins of stroked paths now come to a point, as they always have in Canvas.
+- Matter's resting thresholds now match Matter's own, and compound bodies rotate more realistically.
+- Camera follow lerp is now the same at any frame rate. Before, the camera tracked twice as fast on a 120Hz display as on a 60Hz one.
+- A Timeline now waits for the Tweens it started to finish before it completes.
+- `TweenChain.remove` is now `TweenChain.removeTween`.
+
+So it's worth reading the [Breaking Changes](changelog/v4/4.3/CHANGELOG-v4.3.0.md#breaking-changes) before you upgrade.
+
+## What's New in Phaser 4
+
+Phaser 4 is built on a brand-new WebGL renderer. The v3 pipelines were replaced with a node-based renderer that manages WebGL state properly, survives a lost context, and is faster. If you've made games with Phaser 3, most of the API will feel familiar, but under the hood it all changed. The [v4.0 Change Log](changelog/v4/4.0/CHANGELOG-v4.0.0.md) and the [Migration Guide](changelog/v4/4.0/MIGRATION-GUIDE.md) have the full picture.
+
+- **Render Nodes** - Each node does one job, which makes the renderer much easier to extend with your own rendering. Quads use index buffers, which cuts vertex uploads by a third, and nothing reaches the GPU until it has to.
+- **Filters** - FX and Masks from v3 are now one Filter system, which works on any Game Object or Camera. There are lots built in, from Blur, Glow and Bloom to ImageLight, GradientMap, Quantize and Blend, which brings all 27 Canvas blend modes to WebGL.
+- **SpriteGPULayer** - Draws a million or more sprites in a single draw call, up to 100x faster, with their animations run on the GPU.
+- **TilemapGPULayer** - Draws a whole tilemap layer as one quad, up to 4096 x 4096 tiles, with no seams between them.
+- **Tint** - Six tint modes, set with `setTintMode()`, and BitmapText tinting that finally works.
+- **New Game Objects** - Gradient, Noise (cellular and simplex noise, on the GPU), CaptureFrame and Stamp.
+- **Lighting** - `sprite.setLighting(true)` is all it takes, with self-shadows, a `z` height for every light, and support for most Game Objects.
+- **Shader and TileSprite** - A cleaner, config-based `Shader`, GLSL loaded with standard `#pragma` directives, and a `TileSprite` which takes atlas frames and rotates its tiles.
 
 ---
 
