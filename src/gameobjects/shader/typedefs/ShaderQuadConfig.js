@@ -3,7 +3,7 @@
  * @since 4.0.0
  *
  * @property {string} [name='ShaderQuad'] - The name of the render node. This is also used for `shaderName` if not set.
- * @property {string} [shaderName] - The name of the shader. This is used as the stub for the internal shader name. If another shader with the same name exists, that will be used instead, so it's best to use a unique name.
+ * @property {string} [shaderName] - The name of the shader. This is used as the stub for the internal shader name. Shaders with the same name and the same vertex and fragment source share one shader program. A shader with the same name as another, but a different source, has a number added to its name, such as `ShaderQuad_1`, and compiles a program of its own.
  * @property {string} [fragmentSource] - The fragment shader source code. This overrides anything set in `fragmentKey`.
  * @property {string} [vertexSource] - The vertex shader source code. This overrides anything set in `vertexKey`.
  * @property {string} [fragmentKey] - The key of the fragment shader source to use from the shader cache.
