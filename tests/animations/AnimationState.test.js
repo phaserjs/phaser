@@ -2007,6 +2007,62 @@ describe('AnimationState', function ()
             expect(state.accumulator).toBeCloseTo(32);
         });
 
+        it('should skip every missed frame when the delta is an exact multiple of the frame time', function ()
+        {
+            var state = createAnimationState();
+            var anim = createMockAnimation('walk', 10);
+            var advanced = 0;
+
+            //  Like Animation.getNextTick: each frame advance uses up one tick of the accumulator
+            anim.nextFrame = function (s)
+            {
+                advanced++;
+                s.accumulator -= s.nextTick;
+            };
+
+            attachMockAnimation(state, anim);
+            state.isPlaying = true;
+            state.hasStarted = true;
+            state.skipMissedFrames = true;
+            state.accumulator = 0;
+            state.nextTick = 50;
+
+            state.update(0, 100);
+
+            expect(advanced).toBe(2);
+            expect(state.accumulator).toBe(0);
+
+            state.update(0, 150);
+
+            expect(advanced).toBe(5);
+            expect(state.accumulator).toBe(0);
+        });
+
+        it('should advance one frame per update when skipMissedFrames is false', function ()
+        {
+            var state = createAnimationState();
+            var anim = createMockAnimation('walk', 10);
+            var advanced = 0;
+
+            anim.nextFrame = function (s)
+            {
+                advanced++;
+                s.accumulator -= s.nextTick;
+            };
+
+            attachMockAnimation(state, anim);
+            state.isPlaying = true;
+            state.hasStarted = true;
+            state.skipMissedFrames = false;
+            state.accumulator = 0;
+            state.nextTick = 50;
+
+            state.update(0, 100);
+
+            expect(advanced).toBe(1);
+            expect(state.accumulator).toBe(50);
+        });
+
         it('should decrement _pendingStopValue when _pendingStop is 1', function ()
         {
             var state = createAnimationState();
