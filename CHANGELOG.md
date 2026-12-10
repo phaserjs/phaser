@@ -4,6 +4,7 @@
 
 | Document | Description |
 | -------- | ----------- |
+| [4.3.0 Changelog](changelog/v4/4.3/CHANGELOG-v4.3.0.md) | Full changelog for Phaser 4.3.0 |
 | [4.2.1 Changelog](changelog/v4/4.2.1/CHANGELOG-v4.2.1.md) | Full changelog for Phaser 4.2.1 |
 | [4.2.0 Changelog](changelog/v4/4.2/CHANGELOG-v4.2.0.md) | Full changelog for Phaser 4.2.0 |
 | [4.1.0 Changelog](changelog/v4/4.1/CHANGELOG-v4.1.0.md) | Full changelog for Phaser 4.1.0 |

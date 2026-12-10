@@ -1,6 +1,6 @@
 # Phaser 4 Changelog
 
-## Version 4.3.0 - Arrakis
+## Version 4.3.0 - Arrakis - 10th December 2026
 
 ### Breaking Changes
 
