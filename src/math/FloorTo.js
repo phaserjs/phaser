@@ -25,8 +25,17 @@ var FloorTo = function (value, place, base)
     if (base === undefined) { base = 10; }
 
     var p = Math.pow(base, -place);
+    var scaled = value * p;
+    var nearest = Math.round(scaled);
 
-    return Math.floor(value * p) / p;
+    //  value * p can land a rounding error away from a whole number
+    //  (1.15 * 100 is 114.99999999999999), which would floor to the wrong place
+    if (Math.abs(scaled - nearest) <= 1e-12 * Math.abs(nearest))
+    {
+        scaled = nearest;
+    }
+
+    return Math.floor(scaled) / p;
 };
 
 module.exports = FloorTo;
