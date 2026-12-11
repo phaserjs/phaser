@@ -169,6 +169,23 @@ describe('Ellipse', function ()
             expect(point.y).toBeCloseTo(0);
         });
 
+        it('should draw a full circle for any start angle when the end is a full turn later', function ()
+        {
+            //  For start angles such as 2, 11 or 20 degrees, end - start in radians rounds to 2 PI plus a few ULPs,
+            //  which used to wrap to an almost zero sweep, so every point was the start point.
+            for (var start = -360; start <= 360; start++)
+            {
+                [ false, true ].forEach(function (clockwise)
+                {
+                    var curve = new EllipseCurve(0, 0, 100, 100, start, start + 360, clockwise, 0);
+                    var first = curve.getPoint(0);
+                    var half = curve.getPoint(0.5);
+
+                    expect(first.distance(half)).toBeCloseTo(200, 6);
+                });
+            }
+        });
+
         it('should return t=0.5 at the opposite side of a full circle', function ()
         {
             var curve = new EllipseCurve(0, 0, 100, 100, 0, 360, false, 0);
