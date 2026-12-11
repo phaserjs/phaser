@@ -602,6 +602,15 @@ var Transform = {
     /**
      * Gets the world position of this Game Object, factoring in any parent Containers.
      *
+     * Unlike {@link Phaser.Cameras.Scene2D.BaseCamera#getWorldPoint}, this method does
+     * not accept `x` and `y` coordinates. Its optional first argument is an output object.
+     * To convert an offset from the Game Object's origin to world coordinates, call
+     * `getWorldTransformMatrix().transformPoint(x, y)` instead.
+     *
+     * @example
+     * var position = gameObject.getWorldPoint();
+     * var offset = gameObject.getWorldTransformMatrix().transformPoint(10, 20);
+     *
      * @method Phaser.GameObjects.Components.Transform#getWorldPoint
      * @since 3.88.0
      *
