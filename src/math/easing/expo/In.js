@@ -17,6 +17,16 @@
  */
 var In = function (v)
 {
+    //  2^(10(v-1)) - 0.001 is only about 0 and 1 at the ends, so return them exactly
+    if (v === 0)
+    {
+        return 0;
+    }
+    else if (v === 1)
+    {
+        return 1;
+    }
+
     return Math.pow(2, 10 * (v - 1)) - 0.001;
 };
 

@@ -21,6 +21,16 @@
  */
 var InOut = function (v)
 {
+    //  The exponential halves only reach 0 and 1 at infinity, so return the ends exactly
+    if (v === 0)
+    {
+        return 0;
+    }
+    else if (v === 1)
+    {
+        return 1;
+    }
+
     if ((v *= 2) < 1)
     {
         return 0.5 * Math.pow(2, 10 * (v - 1));

@@ -9,7 +9,7 @@ describe('Phaser.Math.Easing.Back.In', function ()
 
     it('should return 1 when v is 1', function ()
     {
-        expect(In(1)).toBeCloseTo(1, 10);
+        expect(In(1)).toBe(1);
     });
 
     it('should return a negative value for small positive v due to pullback effect', function ()
