@@ -343,6 +343,27 @@ describe('TweenData', function ()
             expect(target.x).toBeCloseTo(50);
         });
 
+        it('should set the target to the end value when an Expo ease completes', function ()
+        {
+            var ExpoOut = require('../../../src/math/easing/expo/Out');
+            var target = { x: 0 };
+            var tween = createMockTween(target);
+            var td = createTweenData(tween, {
+                key: 'x',
+                duration: 1000,
+                ease: ExpoOut,
+                getStart: function () { return 0; },
+                getEnd: function () { return 1000; }
+            });
+
+            td.setPendingRenderState();
+            td.update(0);
+            td.update(1000);
+
+            //  Game object tweens use ease(1) for the last value, which used to give 999.0234375
+            expect(target.x).toBe(1000);
+        });
+
         it('should return true while still playing forward', function ()
         {
             var target = { x: 0 };

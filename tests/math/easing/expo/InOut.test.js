@@ -2,16 +2,16 @@ var InOut = require('../../../../src/math/easing/expo/InOut');
 
 describe('Phaser.Math.Easing.Expo.InOut', function ()
 {
-    it('should return approximately 0 at v = 0', function ()
+    it('should return exactly 0 at v = 0', function ()
     {
-        // InOut(0) = 0.5 * 2^(-10) ≈ 0.000488, not exactly 0
-        expect(InOut(0)).toBeCloseTo(0, 2);
+        // The formula alone gives 0.5 * 2^(-10) ≈ 0.000488
+        expect(InOut(0)).toBe(0);
     });
 
-    it('should return approximately 1 at v = 1', function ()
+    it('should return exactly 1 at v = 1', function ()
     {
-        // InOut(1) = 0.5 * (2 - 2^(-10)) ≈ 0.999512, not exactly 1
-        expect(InOut(1)).toBeCloseTo(1, 2);
+        // The formula alone gives 0.5 * (2 - 2^(-10)) ≈ 0.999512
+        expect(InOut(1)).toBe(1);
     });
 
     it('should return exactly 0.5 at v = 0.5 (midpoint)', function ()

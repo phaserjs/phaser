@@ -9,7 +9,8 @@ describe('Phaser.Math.Easing.Expo.Out', function ()
 
     it('should return 1 when v is 1', function ()
     {
-        expect(Out(1)).toBeCloseTo(1 - Math.pow(2, -10), 10);
+        // The formula alone gives 1 - Math.pow(2, -10) = 0.9990234375
+        expect(Out(1)).toBe(1);
     });
 
     it('should return a value close to 0.5 at the midpoint', function ()
@@ -40,7 +41,7 @@ describe('Phaser.Math.Easing.Expo.Out', function ()
 
     it('should return a value closer to 1 for v greater than 1', function ()
     {
-        expect(Out(2)).toBeGreaterThan(Out(1));
+        expect(Out(2)).toBeGreaterThan(Out(0.9));
         expect(Out(2)).toBeCloseTo(1, 3);
     });
 
@@ -51,7 +52,7 @@ describe('Phaser.Math.Easing.Expo.Out', function ()
 
     it('should match the formula 1 - 2^(-10v)', function ()
     {
-        var testValues = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
+        var testValues = [0, 0.1, 0.25, 0.5, 0.75, 0.9];
         for (var i = 0; i < testValues.length; i++)
         {
             var v = testValues[i];
