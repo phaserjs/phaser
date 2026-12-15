@@ -5,6 +5,7 @@
  * @skills       npx skills add phaser.io
  */
 
+var Clamp = require('../../math/Clamp');
 var Class = require('../../utils/Class');
 var GetColor = require('./GetColor');
 var GetColor32 = require('./GetColor32');
@@ -448,7 +449,7 @@ var Color = new Class({
      */
     saturate: function (amount)
     {
-        this.s += amount / 100;
+        this.s = Clamp(this.s + amount / 100, 0, 1);
 
         return this;
     },
@@ -466,7 +467,7 @@ var Color = new Class({
      */
     desaturate: function (amount)
     {
-        this.s -= amount / 100;
+        this.s = Clamp(this.s - amount / 100, 0, 1);
 
         return this;
     },
@@ -483,7 +484,7 @@ var Color = new Class({
      */
     lighten: function (amount)
     {
-        this.v += amount / 100;
+        this.v = Clamp(this.v + amount / 100, 0, 1);
 
         return this;
     },
@@ -500,7 +501,7 @@ var Color = new Class({
      */
     darken: function (amount)
     {
-        this.v -= amount / 100;
+        this.v = Clamp(this.v - amount / 100, 0, 1);
 
         return this;
     },
