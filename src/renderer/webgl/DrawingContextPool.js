@@ -138,9 +138,17 @@ var DrawingContextPool = new Class({
 
         var index;
 
+        var oldKey;
+
         var renderer = this.renderer;
         if (width === undefined) { width = renderer.width; }
         if (height === undefined) { height = renderer.height; }
+
+        // DrawingContext#resize rounds its size, so round the requested size
+        // too, or a fractional size never matches the contexts it released.
+        width = Math.round(width);
+        height = Math.round(height);
+
         var maxTextureSize = renderer.getMaxTextureSize();
         if (width > maxTextureSize) { width = maxTextureSize; }
         if (height > maxTextureSize) { height = maxTextureSize; }
@@ -175,7 +183,7 @@ var DrawingContextPool = new Class({
                 this.agePool.shift();
 
                 // Remove the DrawingContext from the sizePool
-                var oldKey = drawingContext.width + 'x' + drawingContext.height;
+                oldKey = drawingContext.width + 'x' + drawingContext.height;
                 sizePool = this.sizePool[oldKey];
                 index = sizePool.indexOf(drawingContext);
                 sizePool.splice(index, 1);
@@ -207,7 +215,8 @@ var DrawingContextPool = new Class({
         if (drawingContext)
         {
             // Remove the DrawingContext from the sizePool
-            sizePool = this.sizePool[key];
+            oldKey = drawingContext.width + 'x' + drawingContext.height;
+            sizePool = this.sizePool[oldKey];
             index = sizePool.indexOf(drawingContext);
             sizePool.splice(index, 1);
 
