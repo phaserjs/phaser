@@ -157,4 +157,17 @@ describe('Phaser.Geom.Rectangle.Intersection', function ()
         expect(result.width).toBeCloseTo(50.5);
         expect(result.height).toBeCloseTo(50.5);
     });
+
+    it('should return the correct intersection when out is one of the input rectangles', function ()
+    {
+        var a = new Rectangle(0, 0, 100, 100);
+        var b = new Rectangle(50, 50, 100, 100);
+        var result = Intersection(a, b, a);
+
+        expect(result).toBe(a);
+        expect(result.x).toBe(50);
+        expect(result.y).toBe(50);
+        expect(result.width).toBe(50);
+        expect(result.height).toBe(50);
+    });
 });
