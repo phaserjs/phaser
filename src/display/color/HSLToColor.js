@@ -19,7 +19,7 @@ var HueToComponent = require('./HueToComponent');
  * @function Phaser.Display.Color.HSLToColor
  * @since 3.0.0
  *
- * @param {number} h - The hue value in the range 0 to 1.
+ * @param {number} h - The hue value in the range 0 to 1. Values outside the range wrap around.
  * @param {number} s - The saturation value in the range 0 to 1.
  * @param {number} l - The lightness value in the range 0 to 1.
  * @param {Phaser.Display.Color} [color] - An optional Color object to populate with the converted values. If not provided, a new Color object is created and returned.
@@ -37,6 +37,9 @@ var HSLToColor = function (h, s, l, color)
 
     if (s !== 0)
     {
+        //  HueToComponent only wraps by one turn, so bring the hue into [0, 1) first
+        h -= Math.floor(h);
+
         var q = (l < 0.5) ? l * (1 + s) : l + s - l * s;
         var p = 2 * l - q;
 

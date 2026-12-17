@@ -38,7 +38,7 @@ function ConvertValue (n, h, s, v)
  * @function Phaser.Display.Color.HSVToRGB
  * @since 3.0.0
  *
- * @param {number} h - The hue, in the range 0 - 1. This is the base color.
+ * @param {number} h - The hue, in the range 0 - 1. This is the base color. Values outside the range wrap around.
  * @param {number} s - The saturation, in the range 0 - 1. This controls how much of the hue will be in the final color, where 1 is fully saturated and 0 will give you a greyscale color.
  * @param {number} v - The value, in the range 0 - 1. This controls how bright the color is, where 1 is as bright as possible and 0 is black.
  * @param {(Phaser.Types.Display.ColorObject|Phaser.Display.Color)} [out] - A Color object to store the results in. If not given a new ColorObject will be created.
@@ -49,6 +49,11 @@ var HSVToRGB = function (h, s, v, out)
 {
     if (s === undefined) { s = 1; }
     if (v === undefined) { v = 1; }
+
+    //  The hue is an angle: bring it into [0, 1) so a negative or multi-turn hue,
+    //  such as those Interpolate.HSVWithHSV passes when it goes around the wheel,
+    //  gives the same color as its wrapped value
+    h -= Math.floor(h);
 
     var r = ConvertValue(5, h, s, v);
     var g = ConvertValue(3, h, s, v);
