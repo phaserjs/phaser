@@ -199,4 +199,26 @@ describe('Phaser.Display.Color.HSVToRGB', function ()
             }
         }
     });
+    it('should wrap a negative or multi-turn hue', function ()
+    {
+        var hues = [ -0.75, -1.5, -0.25, 1.25, 2.6 ];
+
+        for (var i = 0; i < hues.length; i++)
+        {
+            var h = hues[i];
+            var result = HSVToRGB(h, 1, 1);
+            var wrapped = HSVToRGB(h - Math.floor(h), 1, 1);
+
+            expect(result.r).toBe(wrapped.r);
+            expect(result.g).toBe(wrapped.g);
+            expect(result.b).toBe(wrapped.b);
+        }
+
+        //  -0.75 is the hue 0.25, a yellow-green
+        var yellowGreen = HSVToRGB(-0.75, 1, 1);
+
+        expect(yellowGreen.r).toBe(128);
+        expect(yellowGreen.g).toBe(255);
+        expect(yellowGreen.b).toBe(0);
+    });
 });
