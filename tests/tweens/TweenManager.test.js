@@ -61,6 +61,27 @@ describe('TweenManager', function ()
         manager = new TweenManager(scene);
     });
 
+    describe('getDelta', function ()
+    {
+        afterEach(function ()
+        {
+            vi.restoreAllMocks();
+        });
+
+        it('should keep advancing when the system clock moves backwards', function ()
+        {
+            var clock = vi.spyOn(Date, 'now').mockReturnValue(7200000);
+            var timer = vi.spyOn(window.performance, 'now').mockReturnValue(100);
+
+            manager.start();
+
+            clock.mockReturnValue(3600020);
+            timer.mockReturnValue(120);
+
+            expect(manager.getDelta()).toBe(20);
+        });
+    });
+
     describe('constructor', function ()
     {
         it('should set scene reference', function ()
