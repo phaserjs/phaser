@@ -557,6 +557,97 @@ describe('Clock', function ()
             expect(cb.mock.calls.length).toBeGreaterThanOrEqual(2);
         });
 
+        it('should fire the last repeat when one update covers the whole timer', function ()
+        {
+            var counts = [];
+            var event = clock.addEvent({
+                delay: 10,
+                repeat: 2,
+                callback: function ()
+                {
+                    counts.push(this.getRepeatCount());
+                }
+            });
+            clock.preUpdate();
+            clock.update(35, 35);
+
+            expect(counts).toEqual([ 2, 1, 0 ]);
+            expect(event.getRemaining()).toBe(0);
+            expect(event.getOverallProgress()).toBe(1);
+
+            clock.preUpdate();
+            expect(event.isDestroyed).toBe(true);
+        });
+
+        it('should keep the partial delay before the last repeat', function ()
+        {
+            var cb = vi.fn();
+            var event = clock.addEvent({ delay: 10, repeat: 2, callback: cb });
+            clock.preUpdate();
+            clock.update(25, 25);
+
+            expect(cb).toHaveBeenCalledTimes(2);
+            expect(event.getRemaining()).toBe(5);
+
+            clock.update(30, 5);
+            expect(cb).toHaveBeenCalledTimes(3);
+        });
+
+        it('should stop repeating when a callback removes the timer during a long frame', function ()
+        {
+            var count = 0;
+            clock.addEvent({
+                delay: 10,
+                repeat: 5,
+                callback: function ()
+                {
+                    if (++count === 2)
+                    {
+                        this.remove();
+                    }
+                }
+            });
+            clock.preUpdate();
+            clock.update(35, 35);
+            clock.preUpdate();
+            clock.update(45, 10);
+
+            expect(count).toBe(2);
+        });
+
+        it('should not use the rest of the frame for a timer re-added by its callback', function ()
+        {
+            var cb = vi.fn().mockImplementationOnce(function ()
+            {
+                clock.addEvent(this);
+            });
+            var event = clock.addEvent({ delay: 10, repeat: 2, callback: cb });
+            clock.preUpdate();
+            clock.update(35, 35);
+
+            expect(cb).toHaveBeenCalledTimes(1);
+            expect(event.getRemaining()).toBe(10);
+            expect(event.getRepeatCount()).toBe(2);
+        });
+
+        it('should stop at the iteration that pauses the timer', function ()
+        {
+            var cb = vi.fn().mockImplementationOnce(function ()
+            {
+                this.paused = true;
+            });
+            var event = clock.addEvent({ delay: 10, repeat: 2, callback: cb });
+            clock.preUpdate();
+            clock.update(35, 35);
+
+            expect(cb).toHaveBeenCalledTimes(1);
+            expect(event.getRemaining()).toBe(10);
+
+            event.paused = false;
+            clock.update(45, 10);
+            expect(cb).toHaveBeenCalledTimes(2);
+        });
+
         it('should skip paused events', function ()
         {
             var cb = vi.fn();
