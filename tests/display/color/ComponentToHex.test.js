@@ -65,4 +65,11 @@ describe('Phaser.Display.Color.ComponentToHex', function ()
     {
         expect(ComponentToHex(16)).toBe('10');
     });
+
+    it('should drop the fractional part of a component', function ()
+    {
+        expect(ComponentToHex(10.5)).toBe('0a');
+        expect(ComponentToHex(127.5)).toBe('7f');
+        expect(ComponentToHex(255.9)).toBe('ff');
+    });
 });
