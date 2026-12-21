@@ -86,4 +86,10 @@ describe('Phaser.Display.Color.RGBToString', function ()
         expect(result.length).toBe(10);
         expect(result.slice(0, 2)).toBe('0x');
     });
+
+    it('should match the # prefix output for fractional components with 0x prefix', function ()
+    {
+        expect(RGBToString(127.5, 63.75, 10.5, 255, '#')).toBe('#7f3f0a');
+        expect(RGBToString(127.5, 63.75, 10.5, 255, '0x')).toBe('0xff7f3f0a');
+    });
 });
