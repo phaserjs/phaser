@@ -77,7 +77,7 @@ var AddAt = function (array, item, index, limit, callback, context)
         if (array.indexOf(item[itemLength]) !== -1)
         {
             //  Already exists in array, so remove it
-            item.pop();
+            item.splice(itemLength, 1);
         }
 
         itemLength--;
