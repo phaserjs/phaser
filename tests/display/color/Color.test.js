@@ -658,5 +658,21 @@ describe('Phaser.Display.Color', function ()
             var color = new Color(0, 0, 0, 128);
             expect(color.alphaGL).toBeCloseTo(128 / 255, 5);
         });
+
+        it('should keep the GL values in the 0-1 range when a channel is set above 255', function ()
+        {
+            var color = new Color(300, 256, 1000, 510);
+            expect(color.red).toBe(255);
+            expect(color.alpha).toBe(255);
+            expect(color.gl).toEqual([ 1, 1, 1, 1 ]);
+
+            color.setTo(10, 20, 30, 40);
+            color.red += 300;
+            color.blue = 400;
+            expect(color.redGL).toBe(1);
+            expect(color.blueGL).toBe(1);
+            expect(color.greenGL).toBe(20 / 255);
+            expect(color.alphaGL).toBe(40 / 255);
+        });
     });
 });
