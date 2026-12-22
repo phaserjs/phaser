@@ -6,7 +6,8 @@
  */
 
 /**
- * Removes a single item from an array and returns it without creating gc, like the native splice does.
+ * Removes a single item from an array and returns it without creating gc, like the native splice does,
+ * unless there are a lot of items after it.
  * Based on code by Mike Reinstein.
  *
  * @function Phaser.Utils.Array.SpliceOne
@@ -27,6 +28,14 @@ var SpliceOne = function (array, index)
     var len = array.length - 1;
 
     var item = array[index];
+
+    //  With this many items to move, the native splice is quicker, and worth the small array it creates
+    if (len - index > 128)
+    {
+        array.splice(index, 1);
+
+        return item;
+    }
 
     for (var i = index; i < len; i++)
     {

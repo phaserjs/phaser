@@ -860,11 +860,9 @@ var GameObject = new Class({
         }
 
         //  Don't repeat if it's already on this list
-        if (!displayList.exists(this))
+        if (displayList.add(this, true))
         {
             this.displayList = displayList;
-
-            displayList.add(this, true);
 
             displayList.queueDepthSort();
 
@@ -923,10 +921,8 @@ var GameObject = new Class({
     {
         var displayList = this.displayList || this.scene.sys.displayList;
 
-        if (displayList && displayList.exists(this))
+        if (displayList && displayList.remove(this, true))
         {
-            displayList.remove(this, true);
-
             displayList.queueDepthSort();
 
             this.displayList = null;

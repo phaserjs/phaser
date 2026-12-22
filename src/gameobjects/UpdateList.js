@@ -214,6 +214,9 @@ var UpdateList = new Class({
         this._active = [];
         this._destroy = [];
 
+        this._pendingSet.clear();
+        this._activeSet.clear();
+
         this.removeAllListeners();
 
         var eventEmitter = this.systems.events;
