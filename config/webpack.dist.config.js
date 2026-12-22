@@ -25,6 +25,8 @@ module.exports = [
         entry: {
             phaser: './phaser.js',
             'phaser.min': './phaser.js',
+            'phaser-wechat': './phaser-wechat.js',
+            'phaser-wechat.min': './phaser-wechat.js',
             'phaser-arcade-physics': './phaser-arcade-physics.js',
             'phaser-arcade-physics.min': './phaser-arcade-physics.js'
         },

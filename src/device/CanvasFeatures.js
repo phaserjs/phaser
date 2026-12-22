@@ -6,6 +6,7 @@
  */
 
 var CanvasPool = require('../display/canvas/CanvasPool');
+var IsWeChat = require('../platform/wechat/IsWeChat');
 
 /**
  * Determines the canvas features of the browser running this Phaser Game instance.
@@ -101,7 +102,7 @@ function checkInverseAlpha ()
 
 function init ()
 {
-    if (typeof importScripts !== 'function' && document !== undefined)
+    if (typeof importScripts !== 'function' && document !== undefined && !IsWeChat())
     {
         CanvasFeatures.supportNewBlendModes = checkBlendMode();
         CanvasFeatures.supportInverseAlpha = checkInverseAlpha();

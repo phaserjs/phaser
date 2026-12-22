@@ -487,6 +487,34 @@ var Game = new Class({
         var eventEmitter = this.events;
         var doc = document;
         var win = window;
+        var wxRuntime = win.wx;
+
+        if (wxRuntime && typeof wxRuntime.onShow === 'function' && typeof wxRuntime.onHide === 'function')
+        {
+            var onShow = function ()
+            {
+                doc.hidden = false;
+                eventEmitter.emit(Events.VISIBLE);
+            };
+
+            var onHide = function ()
+            {
+                doc.hidden = true;
+                eventEmitter.emit(Events.HIDDEN);
+            };
+
+            wxRuntime.onShow(onShow);
+            wxRuntime.onHide(onHide);
+
+            eventEmitter.once(Events.DESTROY, function ()
+            {
+                if (typeof wxRuntime.offShow === 'function') { wxRuntime.offShow(onShow); }
+                if (typeof wxRuntime.offHide === 'function') { wxRuntime.offHide(onHide); }
+            });
+
+            return;
+        }
+
         var visibilityEvent = null;
         var hiddenProp = null;
 

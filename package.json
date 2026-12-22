@@ -19,6 +19,7 @@
       "require": "./dist/phaser.js",
       "default": "./dist/phaser.esm.js"
     },
+    "./wechat": "./dist/phaser-wechat.js",
     "./package.json": "./package.json"
   },
   "repository": {

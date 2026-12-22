@@ -9,6 +9,7 @@ var CanvasInterpolation = require('../display/canvas/CanvasInterpolation');
 var CanvasPool = require('../display/canvas/CanvasPool');
 var CONST = require('../const');
 var Features = require('../device/Features');
+var IsWeChat = require('../platform/wechat/IsWeChat');
 
 /**
  * Called automatically by Phaser.Game and responsible for creating the renderer it will use.
@@ -80,14 +81,14 @@ var CreateRenderer = function (game)
     //  Does the game config provide its own canvas element to use?
     if (config.canvas)
     {
-        game.canvas = config.canvas;
+        game.canvas = (IsWeChat()) ? window.__phaserWeChatCreateCanvas(config.canvas) : config.canvas;
 
         game.canvas.width = width;
         game.canvas.height = height;
     }
     else
     {
-        game.canvas = CanvasPool.create(game, width, height, config.renderType);
+        game.canvas = (IsWeChat()) ? window.__phaserWeChatCreateCanvas() : CanvasPool.create(game, width, height, config.renderType);
     }
 
     //  Does the game config provide some canvas css styles to use?

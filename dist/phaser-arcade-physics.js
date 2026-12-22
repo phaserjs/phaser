@@ -17625,6 +17625,7 @@ var CanvasInterpolation = __webpack_require__(20623);
 var CanvasPool = __webpack_require__(27919);
 var CONST = __webpack_require__(8054);
 var Features = __webpack_require__(89357);
+var IsWeChat = __webpack_require__(95936);
 
 /**
  * Called automatically by Phaser.Game and responsible for creating the renderer it will use.
@@ -17696,14 +17697,14 @@ var CreateRenderer = function (game)
     //  Does the game config provide its own canvas element to use?
     if (config.canvas)
     {
-        game.canvas = config.canvas;
+        game.canvas = (IsWeChat()) ? window.__phaserWeChatCreateCanvas(config.canvas) : config.canvas;
 
         game.canvas.width = width;
         game.canvas.height = height;
     }
     else
     {
-        game.canvas = CanvasPool.create(game, width, height, config.renderType);
+        game.canvas = (IsWeChat()) ? window.__phaserWeChatCreateCanvas() : CanvasPool.create(game, width, height, config.renderType);
     }
 
     //  Does the game config provide some canvas css styles to use?
@@ -18430,6 +18431,34 @@ var Game = new Class({
         var eventEmitter = this.events;
         var doc = document;
         var win = window;
+        var wxRuntime = win.wx;
+
+        if (wxRuntime && typeof wxRuntime.onShow === 'function' && typeof wxRuntime.onHide === 'function')
+        {
+            var onShow = function ()
+            {
+                doc.hidden = false;
+                eventEmitter.emit(Events.VISIBLE);
+            };
+
+            var onHide = function ()
+            {
+                doc.hidden = true;
+                eventEmitter.emit(Events.HIDDEN);
+            };
+
+            wxRuntime.onShow(onShow);
+            wxRuntime.onHide(onHide);
+
+            eventEmitter.once(Events.DESTROY, function ()
+            {
+                if (typeof wxRuntime.offShow === 'function') { wxRuntime.offShow(onShow); }
+                if (typeof wxRuntime.offHide === 'function') { wxRuntime.offHide(onHide); }
+            });
+
+            return;
+        }
+
         var visibilityEvent = null;
         var hiddenProp = null;
 
@@ -25025,6 +25054,7 @@ module.exports = init();
  */
 
 var CanvasPool = __webpack_require__(27919);
+var IsWeChat = __webpack_require__(95936);
 
 /**
  * Determines the canvas features of the browser running this Phaser Game instance.
@@ -25120,7 +25150,7 @@ function checkInverseAlpha ()
 
 function init ()
 {
-    if (typeof importScripts !== 'function' && document !== undefined)
+    if (typeof importScripts !== 'function' && document !== undefined && !IsWeChat())
     {
         CanvasFeatures.supportNewBlendModes = checkBlendMode();
         CanvasFeatures.supportInverseAlpha = checkInverseAlpha();
@@ -29852,6 +29882,7 @@ module.exports = CanvasInterpolation;
  */
 
 var CONST = __webpack_require__(8054);
+var IsWeChat = __webpack_require__(95936);
 var Smoothing = __webpack_require__(68703);
 
 // The pool into which the canvas elements are placed.
@@ -29899,9 +29930,32 @@ var CanvasPool = function ()
 
         if (container === null)
         {
+            var canvasElement;
+
+            if (IsWeChat())
+            {
+                var wxRuntime = window.wx;
+
+                if (!wxRuntime.createOffscreenCanvas)
+                {
+                    throw new Error('Phaser WeChat adapter requires wx.createOffscreenCanvas for internal canvases.');
+                }
+
+                canvasElement = wxRuntime.createOffscreenCanvas({
+                    type: (canvasType === CONST.WEBGL) ? 'webgl' : '2d',
+                    width: width,
+                    height: height
+                });
+                canvasElement._phaserWeChatCanvas = true;
+            }
+            else
+            {
+                canvasElement = document.createElement('canvas');
+            }
+
             container = {
                 parent: parent,
-                canvas: document.createElement('canvas'),
+                canvas: canvasElement,
                 type: canvasType
             };
 
@@ -156349,6 +156403,7 @@ var FileTypesManager = __webpack_require__(74099);
 var GetFastValue = __webpack_require__(95540);
 var IsPlainObject = __webpack_require__(41212);
 var GetURL = __webpack_require__(98356);
+var IsWeChat = __webpack_require__(95936);
 
 /**
  * @classdesc
@@ -156424,7 +156479,7 @@ var ImageFile = new Class({
             loader.addFile(normalMap);
         }
 
-        this.useImageElementLoad = (loader.imageLoadType === 'HTMLImageElement') || this.base64;
+        this.useImageElementLoad = (loader.imageLoadType === 'HTMLImageElement') || this.base64 || IsWeChat();
 
         if (this.useImageElementLoad)
         {
@@ -187399,6 +187454,21 @@ var Tilemap = {
 };
 
 module.exports = Tilemap;
+
+
+/***/ },
+
+/***/ 95936
+(module) {
+
+var IsWeChat = function ()
+{
+    var wxRuntime = (typeof window !== 'undefined') ? window.wx : null;
+
+    return !!(wxRuntime && typeof wxRuntime.createCanvas === 'function');
+};
+
+module.exports = IsWeChat;
 
 
 /***/ },

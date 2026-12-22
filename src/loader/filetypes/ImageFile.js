@@ -12,6 +12,7 @@ var FileTypesManager = require('../FileTypesManager');
 var GetFastValue = require('../../utils/object/GetFastValue');
 var IsPlainObject = require('../../utils/object/IsPlainObject');
 var GetURL = require('../GetURL');
+var IsWeChat = require('../../platform/wechat/IsWeChat');
 
 /**
  * @classdesc
@@ -87,7 +88,7 @@ var ImageFile = new Class({
             loader.addFile(normalMap);
         }
 
-        this.useImageElementLoad = (loader.imageLoadType === 'HTMLImageElement') || this.base64;
+        this.useImageElementLoad = (loader.imageLoadType === 'HTMLImageElement') || this.base64 || IsWeChat();
 
         if (this.useImageElementLoad)
         {

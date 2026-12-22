@@ -6,6 +6,7 @@
  */
 
 var CONST = require('../../const');
+var IsWeChat = require('../../platform/wechat/IsWeChat');
 var Smoothing = require('./Smoothing');
 
 // The pool into which the canvas elements are placed.
@@ -53,9 +54,32 @@ var CanvasPool = function ()
 
         if (container === null)
         {
+            var canvasElement;
+
+            if (IsWeChat())
+            {
+                var wxRuntime = window.wx;
+
+                if (!wxRuntime.createOffscreenCanvas)
+                {
+                    throw new Error('Phaser WeChat adapter requires wx.createOffscreenCanvas for internal canvases.');
+                }
+
+                canvasElement = wxRuntime.createOffscreenCanvas({
+                    type: (canvasType === CONST.WEBGL) ? 'webgl' : '2d',
+                    width: width,
+                    height: height
+                });
+                canvasElement._phaserWeChatCanvas = true;
+            }
+            else
+            {
+                canvasElement = document.createElement('canvas');
+            }
+
             container = {
                 parent: parent,
-                canvas: document.createElement('canvas'),
+                canvas: canvasElement,
                 type: canvasType
             };
 
