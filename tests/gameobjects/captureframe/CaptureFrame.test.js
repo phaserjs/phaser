@@ -51,7 +51,7 @@ describe('Phaser.GameObjects.CaptureFrame', function ()
                 textures: textureManager,
                 renderer: null,
                 queueDepthSort: function () {},
-                displayList: { exists: function () { return false; } },
+                displayList: { exists: function () { return false; }, remove: function () { return null; } },
                 updateList: { remove: function () {} }
             }
         };

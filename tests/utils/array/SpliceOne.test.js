@@ -128,4 +128,17 @@ describe('Phaser.Utils.Array.SpliceOne', function ()
         expect(arr).toBe(ref);
         expect(arr.length).toBe(2);
     });
+
+    it('should splice from long arrays', function ()
+    {
+        var array = [];
+
+        for (var i = 0; i < 1000; i++) { array.push(i); }
+
+        expect(SpliceOne(array, 10)).toBe(10);
+        expect(array.length).toBe(999);
+        expect(array[9]).toBe(9);
+        expect(array[10]).toBe(11);
+        expect(array[998]).toBe(999);
+    });
 });
