@@ -941,6 +941,11 @@ var TweenManager = new Class({
 
         var targetLen = target.length;
 
+        if (targetLen > 8)
+        {
+            return this.getTweensOfMany(target);
+        }
+
         for (var i = 0; i < list.length; i++)
         {
             var tween = list[i];
@@ -950,6 +955,76 @@ var TweenManager = new Class({
                 if (!tween.isDestroyed() && tween.hasTarget(target[t]))
                 {
                     output.push(tween);
+                }
+            }
+        }
+
+        return output;
+    },
+
+    /**
+     * Does the work of `getTweensOf` for a long list of targets.
+     *
+     * The targets of each Tween are looked up in a Map of the given targets, rather than
+     * searching them once for every target given. The result is identical.
+     *
+     * @method Phaser.Tweens.TweenManager#getTweensOfMany
+     * @private
+     * @since 4.4.0
+     *
+     * @param {object[]} targets - A flat array of the targets to look for.
+     *
+     * @return {Phaser.Tweens.Tween[]} A new array containing all Tweens which affect the given targets.
+     */
+    getTweensOfMany: function (targets)
+    {
+        var output = [];
+        var list = this.tweens;
+        var total = targets.length;
+        var lookup = new Map();
+        var t;
+
+        //  A target which is given twice returns its Tweens twice, so count them
+        for (t = 0; t < total; t++)
+        {
+            lookup.set(targets[t], (lookup.get(targets[t]) || 0) + 1);
+        }
+
+        for (var i = 0; i < list.length; i++)
+        {
+            var tween = list[i];
+            var tweenTargets = tween.targets;
+
+            if (tween.isDestroyed())
+            {
+                continue;
+            }
+
+            if (tweenTargets && tweenTargets.length < total)
+            {
+                for (t = 0; t < tweenTargets.length; t++)
+                {
+                    var count = lookup.get(tweenTargets[t]);
+
+                    //  A Tween can have the same target twice, but it only counts once
+                    if (count && tweenTargets.indexOf(tweenTargets[t]) === t)
+                    {
+                        while (count--)
+                        {
+                            output.push(tween);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                //  A Tween Chain has no targets of its own, so has to be asked
+                for (t = 0; t < total; t++)
+                {
+                    if (tween.hasTarget(targets[t]))
+                    {
+                        output.push(tween);
+                    }
                 }
             }
         }
