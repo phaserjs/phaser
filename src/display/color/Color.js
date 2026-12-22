@@ -699,7 +699,7 @@ var Color = new Class({
 
             this.r = Math.min(value, 255);
 
-            this.gl[0] = value / 255;
+            this.gl[0] = this.r / 255;
 
             this.update(true);
         }
@@ -726,7 +726,7 @@ var Color = new Class({
 
             this.g = Math.min(value, 255);
 
-            this.gl[1] = value / 255;
+            this.gl[1] = this.g / 255;
 
             this.update(true);
         }
@@ -753,7 +753,7 @@ var Color = new Class({
 
             this.b = Math.min(value, 255);
 
-            this.gl[2] = value / 255;
+            this.gl[2] = this.b / 255;
 
             this.update(true);
         }
@@ -780,7 +780,7 @@ var Color = new Class({
 
             this.a = Math.min(value, 255);
 
-            this.gl[3] = value / 255;
+            this.gl[3] = this.a / 255;
 
             this.update();
         }
