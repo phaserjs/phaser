@@ -1,6 +1,7 @@
 var Quaternion = require('../../src/math/Quaternion');
 var Vector3 = require('../../src/math/Vector3');
 var Matrix3 = require('../../src/math/Matrix3');
+var Matrix4 = require('../../src/math/Matrix4');
 
 describe('Quaternion', function ()
 {
@@ -474,6 +475,22 @@ describe('Quaternion', function ()
             var up = new Vector3(0, 1, 0);
             q.setAxes(view, right, up);
             expect(q.length()).toBeCloseTo(1, 5);
+        });
+
+        it('should rotate the X, Y and -Z axes onto right, up and view', function ()
+        {
+            var right = new Vector3(0, 1, 0);
+            var up = new Vector3(0, 0, 1);
+            var view = new Vector3(-1, 0, 0);
+            var q = new Quaternion().setAxes(view, right, up);
+
+            var x = new Vector3(1, 0, 0).transformQuat(q);
+            var y = new Vector3(0, 1, 0).transformQuat(q);
+            var z = new Vector3(0, 0, -1).transformQuat(q);
+
+            expect(x.distance(right)).toBeCloseTo(0, 5);
+            expect(y.distance(up)).toBeCloseTo(0, 5);
+            expect(z.distance(view)).toBeCloseTo(0, 5);
         });
     });
 
@@ -1038,6 +1055,23 @@ describe('Quaternion', function ()
             expect(Math.abs(q1.y) - Math.abs(q2.y)).toBeCloseTo(0, 4);
             expect(Math.abs(q1.z) - Math.abs(q2.z)).toBeCloseTo(0, 4);
             expect(Math.abs(q1.w) - Math.abs(q2.w)).toBeCloseTo(0, 4);
+        });
+
+        it('should give back the quaternion passed to Matrix3.fromQuat and Matrix4.fromQuat', function ()
+        {
+            // the first has a positive matrix trace, the others cover each negative trace branch
+            [ [ 0.1, -0.2, 0.3, 0.9 ], [ 0.9, 0.2, -0.3, 0.1 ], [ 0.2, 0.9, -0.3, 0.1 ], [ 0.2, -0.3, 0.9, 0.1 ] ].forEach(function (values)
+            {
+                var q = new Quaternion(values[0], values[1], values[2], values[3]).normalize();
+                var a = new Quaternion().fromMat3(new Matrix3().fromQuat(q));
+                var b = new Quaternion().fromMat3(new Matrix3().fromMat4(new Matrix4().fromQuat(q)));
+
+                [ 'x', 'y', 'z', 'w' ].forEach(function (key)
+                {
+                    expect(a[key]).toBeCloseTo(q[key], 5);
+                    expect(b[key]).toBeCloseTo(q[key], 5);
+                });
+            });
         });
     });
 });
