@@ -54,6 +54,8 @@ var MarchingAnts = function (rect, step, quantity, out)
     var x = rect.x;
     var y = rect.y;
     var face = 0;
+    var distance;
+    var available;
 
     //  Loop across each face of the rectangle
 
@@ -61,55 +63,75 @@ var MarchingAnts = function (rect, step, quantity, out)
     {
         out.push(new Vector2(x, y));
 
-        switch (face)
+        //  A single step can go around more than one corner
+        distance = step;
+
+        while (distance > 0)
         {
+            switch (face)
+            {
+                //  Top face
+                case 0:
+                    available = rect.right - x;
 
-            //  Top face
-            case 0:
-                x += step;
+                    if (distance < available)
+                    {
+                        x += distance;
+                    }
+                    else
+                    {
+                        x = rect.right;
+                        face = 1;
+                    }
+                    break;
 
-                if (x >= rect.right)
-                {
-                    face = 1;
-                    y += (x - rect.right);
-                    x = rect.right;
-                }
-                break;
+                //  Right face
+                case 1:
+                    available = rect.bottom - y;
 
-            //  Right face
-            case 1:
-                y += step;
+                    if (distance < available)
+                    {
+                        y += distance;
+                    }
+                    else
+                    {
+                        y = rect.bottom;
+                        face = 2;
+                    }
+                    break;
 
-                if (y >= rect.bottom)
-                {
-                    face = 2;
-                    x -= (y - rect.bottom);
-                    y = rect.bottom;
-                }
-                break;
+                //  Bottom face
+                case 2:
+                    available = x - rect.left;
 
-            //  Bottom face
-            case 2:
-                x -= step;
+                    if (distance < available)
+                    {
+                        x -= distance;
+                    }
+                    else
+                    {
+                        x = rect.left;
+                        face = 3;
+                    }
+                    break;
 
-                if (x <= rect.left)
-                {
-                    face = 3;
-                    y -= (rect.left - x);
-                    x = rect.left;
-                }
-                break;
+                //  Left face
+                case 3:
+                    available = y - rect.top;
 
-            //  Left face
-            case 3:
-                y -= step;
+                    if (distance < available)
+                    {
+                        y -= distance;
+                    }
+                    else
+                    {
+                        y = rect.top;
+                        face = 0;
+                    }
+                    break;
+            }
 
-                if (y <= rect.top)
-                {
-                    face = 0;
-                    y = rect.top;
-                }
-                break;
+            distance -= available;
         }
     }
 

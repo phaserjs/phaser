@@ -248,6 +248,59 @@ describe('Phaser.Geom.Rectangle.MarchingAnts', function ()
         });
     });
 
+    describe('steps longer than a side', function ()
+    {
+        it('should go around two corners when the step is longer than the side between them', function ()
+        {
+            // 400x20 rect, perimeter=840, 3 points => step=280
+            var rect = makeRect(0, 0, 400, 20);
+            var result = MarchingAnts(rect, null, 3);
+
+            // The third point is 560 along: 400 for the top, 20 for the right and 140 of the bottom
+            expect(result[1].x).toBeCloseTo(280);
+            expect(result[1].y).toBeCloseTo(0);
+            expect(result[2].x).toBeCloseTo(260);
+            expect(result[2].y).toBeCloseTo(20);
+        });
+
+        it('should keep every point on the perimeter, evenly spaced', function ()
+        {
+            // The position of a point this far along the perimeter, clockwise from the top-left
+            function getExpected (rect, distance)
+            {
+                if (distance <= rect.width) { return [ rect.left + distance, rect.top ]; }
+
+                distance -= rect.width;
+
+                if (distance <= rect.height) { return [ rect.right, rect.top + distance ]; }
+
+                distance -= rect.height;
+
+                if (distance <= rect.width) { return [ rect.right - distance, rect.bottom ]; }
+
+                return [ rect.left, rect.bottom - (distance - rect.width) ];
+            }
+
+            [ [ 200, 20 ], [ 20, 200 ], [ 300, 10 ], [ 10, 300 ], [ 64, 64 ] ].forEach(function (size)
+            {
+                var rect = makeRect(5, 10, size[0], size[1]);
+
+                for (var quantity = 1; quantity <= 12; quantity++)
+                {
+                    var step = 2 * (size[0] + size[1]) / quantity;
+
+                    MarchingAnts(rect, null, quantity).forEach(function (point, i)
+                    {
+                        var expected = getExpected(rect, i * step);
+
+                        expect(point.x).toBeCloseTo(expected[0], 6);
+                        expect(point.y).toBeCloseTo(expected[1], 6);
+                    });
+                }
+            });
+        });
+    });
+
     describe('edge cases', function ()
     {
         it('should handle a very small step producing many points', function ()
