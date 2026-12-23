@@ -181,10 +181,8 @@ describe('Phaser.Tilemaps.Components.HexagonalGetTileCorners', function ()
         var centerX = result.reduce(function (sum, v) { return sum + v.x; }, 0) / 6;
         var maxDeltaX = result.reduce(function (max, v) { return Math.max(max, Math.abs(v.x - centerX)); }, 0);
 
-        //  hexWidth = 64/2 = 32; max |cos| = cos(π/6) = √3/2
-        var expected = 32 * Math.sqrt(3) / 2;
-
-        expect(maxDeltaX).toBeCloseTo(expected, 5);
+        //  hexWidth = 64/2 = 32; max |cos| = 1
+        expect(maxDeltaX).toBeCloseTo(32, 5);
     });
 
     it('should use hexHeight = b0 * tileHeight for staggerAxis x', function ()
@@ -198,31 +196,26 @@ describe('Phaser.Tilemaps.Components.HexagonalGetTileCorners', function ()
         var centerY = result.reduce(function (sum, v) { return sum + v.y; }, 0) / 6;
         var maxDeltaY = result.reduce(function (max, v) { return Math.max(max, Math.abs(v.y - centerY)); }, 0);
 
-        //  hexHeight = b0*64; max |sin| = 1
-        expect(maxDeltaY).toBeCloseTo(b0 * 64, 5);
+        //  hexHeight = b0*64; max |sin| = sin(π/3) = √3/2
+        var expected = b0 * 64 * Math.sqrt(3) / 2;
+
+        expect(maxDeltaY).toBeCloseTo(expected, 5);
     });
 
-    it('should produce different corner extents for staggerAxis x vs y with same tile size', function ()
+    it('should return flat-top corners for staggerAxis x', function ()
     {
-        var resultY = HexagonalGetTileCorners(0, 0, camera, layer);
-
         layer.staggerAxis = 'x';
-        var resultX = HexagonalGetTileCorners(0, 0, camera, layer);
 
-        //  hexWidth differs: b0*32 (y-axis) vs 16 (x-axis), so max x delta differs
-        var maxDeltaXY = resultY.reduce(function (max, v, _, arr)
+        var result = HexagonalGetTileCorners(0, 0, camera, layer);
+
+        //  Center is (16, 16): one corner on the left and right edges, two on the top and bottom edges
+        var expected = [ [ 32, 16 ], [ 24, 0 ], [ 8, 0 ], [ 0, 16 ], [ 8, 32 ], [ 24, 32 ] ];
+
+        for (var i = 0; i < 6; i++)
         {
-            var cx = arr.reduce(function (s, u) { return s + u.x; }, 0) / 6;
-            return Math.max(max, Math.abs(v.x - cx));
-        }, 0);
-
-        var maxDeltaXX = resultX.reduce(function (max, v, _, arr)
-        {
-            var cx = arr.reduce(function (s, u) { return s + u.x; }, 0) / 6;
-            return Math.max(max, Math.abs(v.x - cx));
-        }, 0);
-
-        expect(maxDeltaXY).not.toBeCloseTo(maxDeltaXX, 2);
+            expect(result[i].x).toBeCloseTo(expected[i][0], 5);
+            expect(result[i].y).toBeCloseTo(expected[i][1], 5);
+        }
     });
 
     // -------------------------------------------------------------------------

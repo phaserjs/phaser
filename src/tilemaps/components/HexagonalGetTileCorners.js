@@ -42,26 +42,32 @@ var HexagonalGetTileCorners = function (tileX, tileY, camera, layer)
 
     var corners = [];
 
-    //  Hard-coded orientation values for Pointy-Top Hexagons only
     var b0 = 0.5773502691896257; // Math.sqrt(3) / 3
 
     var hexWidth;
     var hexHeight;
+    var offset;
 
     if (layer.staggerAxis === 'y')
     {
         hexWidth = b0 * tileWidth;
         hexHeight = tileHeight / 2;
+
+        //  Pointy-Top Hexagons have their first corner at 30 degrees
+        offset = 0.5;
     }
     else
     {
         hexWidth = tileWidth / 2;
         hexHeight = b0 * tileHeight;
+
+        //  Flat-Top Hexagons have their first corner at 0 degrees
+        offset = 0;
     }
 
     for (var i = 0; i < 6; i++)
     {
-        var angle = 2 * Math.PI * (0.5 - i) / 6;
+        var angle = 2 * Math.PI * (offset - i) / 6;
 
         corners.push(new Vector2(center.x + (hexWidth * Math.cos(angle)), center.y + (hexHeight * Math.sin(angle))));
     }

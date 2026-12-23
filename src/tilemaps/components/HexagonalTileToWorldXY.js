@@ -45,49 +45,36 @@ var HexagonalTileToWorldXY = function (tileX, tileY, point, camera, layer)
         tileHeight *= tilemapLayer.scaleY;
     }
 
-    //  Hard-coded orientation values for Pointy-Top Hexagons only
-
     //  origin
     var tileWidthHalf = tileWidth / 2;
     var tileHeightHalf = tileHeight / 2;
 
+    //  Odd rows (or columns) are drawn half a tile further on, or half a tile back if the stagger index is 'even'
+    var stagger = (layer.staggerIndex === 'odd') ? 1 : -1;
+
     var x;
     var y;
-    var staggerAxis = layer.staggerAxis;
-    var staggerIndex = layer.staggerIndex;
 
-    if (staggerAxis === 'y')
+    if (layer.staggerAxis === 'y')
     {
-        x = worldX + (tileWidth * tileX) + tileWidth;
+        //  Pointy-Top Hexagons
+        x = worldX + (tileWidth * tileX) + tileWidthHalf;
         y = worldY + ((1.5 * tileY) * tileHeightHalf) + tileHeightHalf;
 
-        if (tileY % 2 === 0)
+        if (tileY % 2 !== 0)
         {
-            if (staggerIndex === 'odd')
-            {
-                x -= tileWidthHalf;
-            }
-            else
-            {
-                x += tileWidthHalf;
-            }
+            x += tileWidthHalf * stagger;
         }
     }
-    else if ((staggerAxis === 'x') && (staggerIndex === 'odd'))
+    else
     {
+        //  Flat-Top Hexagons
         x = worldX + ((1.5 * tileX) * tileWidthHalf) + tileWidthHalf;
-        y = worldY + (tileHeight * tileX) + tileHeight;
+        y = worldY + (tileHeight * tileY) + tileHeightHalf;
 
-        if (tileX % 2 === 0)
+        if (tileX % 2 !== 0)
         {
-            if (staggerIndex === 'odd')
-            {
-                y -= tileHeightHalf;
-            }
-            else
-            {
-                y += tileHeightHalf;
-            }
+            y += tileHeightHalf * stagger;
         }
     }
 
