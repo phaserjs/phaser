@@ -240,11 +240,13 @@ var GetBitmapTextSize = function (src, round, updateOrigin, out)
         x = xAdvance;
         y = yAdvance;
 
+        var kerningOffset = 0;
+
         if (lastGlyph !== null)
         {
-            var kerningOffset = glyph.kerning[lastCharCode];
+            kerningOffset = glyph.kerning[lastCharCode] || 0;
 
-            x += (kerningOffset !== undefined) ? kerningOffset : 0;
+            x += kerningOffset;
         }
 
         if (bx > x)
@@ -270,7 +272,7 @@ var GetBitmapTextSize = function (src, round, updateOrigin, out)
             bh = gh;
         }
 
-        var charWidth = glyph.xOffset + glyph.xAdvance + ((kerningOffset !== undefined) ? kerningOffset : 0);
+        var charWidth = glyph.xOffset + glyph.xAdvance + kerningOffset;
 
         if (charCode === wordWrapCharCode)
         {
@@ -316,7 +318,7 @@ var GetBitmapTextSize = function (src, round, updateOrigin, out)
             glyph: glyph
         });
 
-        xAdvance += glyph.xAdvance + letterSpacing + ((kerningOffset !== undefined) ? kerningOffset : 0);
+        xAdvance += glyph.xAdvance + letterSpacing + kerningOffset;
         lastGlyph = glyph;
         lastCharCode = charCode;
         currentLineWidth = gw * scale;

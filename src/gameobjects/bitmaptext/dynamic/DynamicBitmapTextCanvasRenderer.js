@@ -146,10 +146,12 @@ var DynamicBitmapTextCanvasRenderer = function (renderer, src, camera, parentMat
         x = (glyph.xOffset + xAdvance) - src.scrollX;
         y = (glyph.yOffset + yAdvance) - src.scrollY;
 
+        var kerningOffset = 0;
+
         if (lastGlyph !== null)
         {
-            var kerningOffset = glyph.kerning[lastCharCode];
-            x += (kerningOffset !== undefined) ? kerningOffset : 0;
+            kerningOffset = glyph.kerning[lastCharCode] || 0;
+            x += kerningOffset;
         }
 
         if (displayCallback)
@@ -175,7 +177,7 @@ var DynamicBitmapTextCanvasRenderer = function (renderer, src, camera, parentMat
 
         x += lineOffsetX;
 
-        xAdvance += glyph.xAdvance + letterSpacing + ((kerningOffset !== undefined) ? kerningOffset : 0);
+        xAdvance += glyph.xAdvance + letterSpacing + kerningOffset;
         lastGlyph = glyph;
         lastCharCode = charCode;
 
