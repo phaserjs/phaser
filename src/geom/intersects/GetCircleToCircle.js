@@ -35,51 +35,44 @@ var GetCircleToCircle = function (circleA, circleB, out)
         var y1 = circleB.y;
         var r1 = circleB.radius;
 
-        var coefficientA, coefficientB, coefficientC, lambda, x;
+        var dx = x1 - x0;
+        var dy = y1 - y0;
+        var distance = Math.sqrt((dx * dx) + (dy * dy));
 
-        if (y0 === y1)
+        if (distance === 0)
         {
-            x = ((r1 * r1) - (r0 * r0) - (x1 * x1) + (x0 * x0)) / (2 * (x0 - x1));
-
-            coefficientA = 1;
-            coefficientB = -2 * y1;
-            coefficientC = (x1 * x1) + (x * x) - (2 * x1 * x) + (y1 * y1) - (r1 * r1);
-
-            lambda = (coefficientB * coefficientB) - (4 * coefficientA * coefficientC);
-
-            if (lambda === 0)
-            {
-                out.push(new Vector2(x, (-coefficientB / (2 * coefficientA))));
-            }
-            else if (lambda > 0)
-            {
-                out.push(new Vector2(x, (-coefficientB + Math.sqrt(lambda)) / (2 * coefficientA)));
-                out.push(new Vector2(x, (-coefficientB - Math.sqrt(lambda)) / (2 * coefficientA)));
-            }
+            //  Concentric circles are either identical or never touch
+            return out;
         }
-        else
+
+        dx /= distance;
+        dy /= distance;
+
+        //  The distance from the center of circleA to the line through both intersection points
+        var a = ((r0 * r0) - (r1 * r1) + (distance * distance)) / (2 * distance);
+
+        //  The squared distance from that line's midpoint to each intersection point
+        var h2 = (r0 * r0) - (a * a);
+
+        var x = x0 + (a * dx);
+        var y = y0 + (a * dy);
+
+        if (h2 === 0)
         {
-            var v1 = (x0 - x1) / (y0 - y1);
-            var n = (r1 * r1 - r0 * r0 - x1 * x1 + x0 * x0 - y1 * y1 + y0 * y0) / (2 * (y0 - y1));
+            out.push(new Vector2(x, y));
+        }
+        else if (h2 > 0)
+        {
+            var h = Math.sqrt(h2);
 
-            coefficientA = (v1 * v1) + 1;
-            coefficientB = (2 * y0 * v1) - (2 * n * v1) - (2 * x0);
-            coefficientC = (x0 * x0) + (y0 * y0) + (n * n) - (r0 * r0) - (2 * y0 * n);
-
-            lambda = (coefficientB * coefficientB) - (4 * coefficientA * coefficientC);
-
-            if (lambda === 0)
+            //  The point with the larger x comes first, or the larger y if the centers are level
+            if (dy < 0 || (dy === 0 && dx > 0))
             {
-                x = (-coefficientB / (2 * coefficientA));
-                out.push(new Vector2(x, (n - (x * v1))));
+                h = -h;
             }
-            else if (lambda > 0)
-            {
-                x = (-coefficientB + Math.sqrt(lambda)) / (2 * coefficientA);
-                out.push(new Vector2(x, (n - (x * v1))));
-                x = (-coefficientB - Math.sqrt(lambda)) / (2 * coefficientA);
-                out.push(new Vector2(x, (n - (x * v1))));
-            }
+
+            out.push(new Vector2(x + (h * dy), y - (h * dx)));
+            out.push(new Vector2(x - (h * dy), y + (h * dx)));
         }
     }
 
