@@ -480,6 +480,17 @@ var AnimationState = new Class({
          * @since 3.4.0
          */
         this._pendingStopValue;
+
+        /**
+         * Set by `playAfterDelay`, so that `startAnimation` keeps the value it gave to `delayCounter`.
+         *
+         * @name Phaser.Animations.AnimationState#_keepDelay
+         * @type {boolean}
+         * @private
+         * @default false
+         * @since 4.4.0
+         */
+        this._keepDelay = false;
     },
 
     /**
@@ -744,6 +755,7 @@ var AnimationState = new Class({
         if (!this.isPlaying)
         {
             this.delayCounter = delay;
+            this._keepDelay = true;
 
             this.play(key, true);
         }
@@ -1026,7 +1038,17 @@ var AnimationState = new Class({
      */
     startAnimation: function (key)
     {
+        var keepDelay = this._keepDelay;
+
+        this._keepDelay = false;
+
         this.load(key);
+
+        //  Only a delay from `playAfterDelay` applies to this animation. Anything else is left over from the previous one.
+        if (!keepDelay)
+        {
+            this.delayCounter = 0;
+        }
 
         var anim = this.currentAnim;
         var gameObject = this.parent;
