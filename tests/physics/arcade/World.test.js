@@ -1,3 +1,4 @@
+var Body = require('../../../src/physics/arcade/Body');
 var World = require('../../../src/physics/arcade/World');
 var StaticBody = require('../../../src/physics/arcade/StaticBody');
 var CONST = require('../../../src/physics/arcade/const');
@@ -764,6 +765,79 @@ describe('Phaser.Physics.Arcade.World', function ()
             var body1 = { collisionMask: 1, collisionCategory: 1 };
 
             expect(world.canCollide(body1, null)).toBeFalsy();
+        });
+    });
+
+    describe('separate', function ()
+    {
+        function crossSeam (sideways, step)
+        {
+            var world = createWorld({ gravity: sideways ? { x: 700 } : { y: 700 } });
+            var player = new Body(world);
+            var first = new StaticBody(world);
+            var second = new StaticBody(world);
+            var top = 44.3;
+
+            player.setSize(sideways ? 300 : 80, sideways ? 80 : 300);
+            player.reset(sideways ? top - 303 : 160, sideways ? 160 : top - 303);
+            player.setVelocity(sideways ? 0 : 300, sideways ? 300 : 0);
+            world.add(player);
+
+            first.position.set(sideways ? top : 0, sideways ? 0 : top);
+            second.position.set(sideways ? top - step : 400, sideways ? 400 : top - step);
+            first.setSize(sideways ? 100 : 400, sideways ? 400 : 100);
+            second.setSize(first.width, first.height);
+            world.addCollider(player, [ first, second ]);
+
+            for (var i = 0; i < 40; i++)
+            {
+                world.update(i * 1000 / 60, 1000 / 60);
+            }
+
+            return player;
+        }
+
+        it('crosses a fractional floor seam without hitting a wall', function ()
+        {
+            var player = crossSeam(false, 0);
+
+            expect(player.right).toBeGreaterThan(400);
+            expect(player.velocity.x).toBe(300);
+            expect(player.blocked.right).toBe(false);
+        });
+
+        it('slides past a fractional wall seam with horizontal gravity', function ()
+        {
+            var player = crossSeam(true, 0);
+
+            expect(player.bottom).toBeGreaterThan(400);
+            expect(player.velocity.y).toBe(300);
+            expect(player.blocked.down).toBe(false);
+        });
+
+        it('still checks the other axis when custom separation leaves a small overlap', function ()
+        {
+            var world = createWorld();
+            var player = new Body(world);
+            var wall = new StaticBody(world);
+
+            player.setSize(10, 10);
+            player.reset(0, 0);
+            player.customSeparateY = true;
+            player._dx = 1;
+            player._dy = 1;
+            wall.position.set(9, 10 - 1e-7);
+
+            expect(world.separate(player, wall)).toBe(true);
+            expect(player.blocked.right).toBe(true);
+        });
+
+        it('still stops at a raised platform', function ()
+        {
+            var player = crossSeam(false, 12);
+
+            expect(player.right).toBe(400);
+            expect(player.velocity.x).toBe(0);
         });
     });
 
