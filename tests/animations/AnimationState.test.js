@@ -1,3 +1,4 @@
+var Animation = require('../../src/animations/Animation');
 var AnimationState = require('../../src/animations/AnimationState');
 var CustomMap = require('../../src/structs/Map');
 var helper = require('../helper');
@@ -2308,6 +2309,157 @@ describe('AnimationState', function ()
     });
 
     // -----------------------------------------------------------------------
+
+    describe('a delay', function ()
+    {
+        var state;
+
+        //  2 frames at 10 fps, so it plays for 200ms
+        function createAnimation (key, delay)
+        {
+            var frame = createMockAnimationFrame().frame;
+
+            return new Animation({
+                textureManager: { getFrame: function () { return frame; } }
+            }, key, {
+                frames: [ { key: 'texture', frame: 0 }, { key: 'texture', frame: 1 } ],
+                frameRate: 10,
+                delay: delay
+            });
+        }
+
+        //  How long it takes, in ms, for the current animation to start
+        function getStartTime ()
+        {
+            var time = 0;
+
+            while (!state.hasStarted && time < 5000)
+            {
+                state.update(0, 10);
+
+                time += 10;
+            }
+
+            return time;
+        }
+
+        function playToEnd ()
+        {
+            var time = 0;
+
+            while (state.isPlaying && time < 5000)
+            {
+                state.update(0, 10);
+
+                time += 10;
+            }
+        }
+
+        beforeEach(function ()
+        {
+            var anims = {
+                delayed: createAnimation('delayed', 500),
+                instant: createAnimation('instant', 0)
+            };
+
+            state = createAnimationState();
+            state.animationManager.get = function (key) { return anims[key]; };
+        });
+
+        it('should be the same each time the animation is played', function ()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                state.play('delayed');
+
+                expect(getStartTime()).toBe(500);
+
+                playToEnd();
+
+                expect(state.isPlaying).toBe(false);
+            }
+        });
+
+        it('should be the same each time the animation is played in reverse', function ()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                state.playReverse('delayed');
+
+                expect(getStartTime()).toBe(500);
+
+                playToEnd();
+            }
+        });
+
+        it('should not carry over to the next animation, once the animation has completed', function ()
+        {
+            state.play('delayed');
+            playToEnd();
+
+            state.play('instant');
+
+            expect(state.hasStarted).toBe(true);
+        });
+
+        it('should not carry over to a chained animation', function ()
+        {
+            state.play('delayed');
+            state.chain('instant');
+
+            getStartTime();
+
+            while (state.currentAnim.key === 'delayed')
+            {
+                state.update(0, 10);
+            }
+
+            expect(state.currentAnim.key).toBe('instant');
+            expect(state.hasStarted).toBe(true);
+        });
+
+        it('should not carry over to the next animation, if the animation was paused', function ()
+        {
+            state.play('delayed');
+            state.pause();
+
+            state.play('instant');
+
+            expect(state.hasStarted).toBe(true);
+        });
+
+        it('should be added to the delay given to playAfterDelay, each time', function ()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                state.playAfterDelay('delayed', 300);
+
+                expect(getStartTime()).toBe(800);
+
+                playToEnd();
+            }
+
+            state.playAfterDelay('instant', 300);
+
+            expect(getStartTime()).toBe(300);
+
+            playToEnd();
+
+            state.play('instant');
+
+            expect(state.hasStarted).toBe(true);
+        });
+
+        it('should be included by restart, after the animation has completed', function ()
+        {
+            state.play('delayed');
+            playToEnd();
+
+            state.restart(true);
+
+            expect(getStartTime()).toBe(500);
+        });
+    });
 
     describe('with a real Sprite', function ()
     {
