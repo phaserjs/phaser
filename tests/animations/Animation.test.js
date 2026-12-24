@@ -325,8 +325,8 @@ describe('Animation', function ()
 
             anim.calculateDuration(target, 12, null, null);
 
-            // 24 / 12 * 1000 = 2000
-            expect(target.duration).toBeCloseTo(2000);
+            // 12 frames at 24 fps → 500 ms
+            expect(target.duration).toBeCloseTo(500);
         });
 
         it('should set duration and derive frameRate when only duration is provided', function ()
@@ -383,8 +383,8 @@ describe('Animation', function ()
             anim.calculateDuration(target, 1, null, null);
 
             expect(target.frameRate).toBe(24);
-            // 24 / 1 * 1000 = 24000
-            expect(target.duration).toBeCloseTo(24000);
+            // 1 frame at 24 fps → 41.67 ms
+            expect(target.duration).toBeCloseTo(1000 / 24);
         });
     });
 
