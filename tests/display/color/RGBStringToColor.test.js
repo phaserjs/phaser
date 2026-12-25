@@ -171,4 +171,78 @@ describe('Phaser.Display.Color.RGBStringToColor', function ()
         expect(result.green).toBe(0);
         expect(result.blue).toBe(0);
     });
+
+    it('should parse percentage channels', function ()
+    {
+        var result = RGBStringToColor('rgb(100%, 50%, 0%)');
+        expect(result.red).toBe(255);
+        expect(result.green).toBe(128);
+        expect(result.blue).toBe(0);
+    });
+
+    it('should parse a percentage alpha', function ()
+    {
+        var result = RGBStringToColor('rgba(0, 0, 0, 50%)');
+        expect(result.alpha).toBe(127);
+    });
+
+    it('should round decimal channels', function ()
+    {
+        var result = RGBStringToColor('rgb(127.5, 0.4, 1e2)');
+        expect(result.red).toBe(128);
+        expect(result.green).toBe(0);
+        expect(result.blue).toBe(100);
+    });
+
+    it('should clamp out of range values like CSS', function ()
+    {
+        var result = RGBStringToColor('rgba(300, -5, 0, 2)');
+        expect(result.red).toBe(255);
+        expect(result.green).toBe(0);
+        expect(result.blue).toBe(0);
+        expect(result.alpha).toBe(255);
+        expect(result.gl[0]).toBe(1);
+    });
+
+    it('should parse the space syntax', function ()
+    {
+        var result = RGBStringToColor('rgb(10 20 30)');
+        expect(result.red).toBe(10);
+        expect(result.green).toBe(20);
+        expect(result.blue).toBe(30);
+        expect(result.alpha).toBe(255);
+    });
+
+    it('should parse the space syntax with a slash alpha', function ()
+    {
+        var result = RGBStringToColor('rgb(10 20 30 / 0.5)');
+        expect(result.red).toBe(10);
+        expect(result.green).toBe(20);
+        expect(result.blue).toBe(30);
+        expect(result.alpha).toBe(127);
+
+        result = RGBStringToColor('rgba(255 0 0 / 25%)');
+        expect(result.red).toBe(255);
+        expect(result.alpha).toBe(63);
+    });
+
+    it('should leave the color unchanged for malformed strings', function ()
+    {
+        var malformed = [
+            'rgb()',
+            'rgb(1 2)',
+            'rgb(1, 2, 3, 4, 5)',
+            'rgb(1, 2, 3 / 0.5)',
+            'rgb(1 2 3 / 4 / 5)',
+            'rgb(a, b, c)',
+            'rgb(1px, 2, 3)'
+        ];
+
+        for (var i = 0; i < malformed.length; i++)
+        {
+            var color = new Color(1, 2, 3, 4);
+            RGBStringToColor(malformed[i], color);
+            expect([ color.red, color.green, color.blue, color.alpha ], malformed[i]).toEqual([ 1, 2, 3, 4 ]);
+        }
+    });
 });
