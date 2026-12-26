@@ -767,10 +767,12 @@ var Path = new Class({
 
         while (i < curveLengths.length)
         {
-            if (curveLengths[i] >= d)
+            var curve = this.curves[i];
+
+            //  A MoveTo has no tangent, so use the curve after it
+            if (curveLengths[i] >= d && curve.getTangentAt)
             {
                 var diff = curveLengths[i] - d;
-                var curve = this.curves[i];
 
                 var segmentLength = curve.getLength();
                 var u = (segmentLength === 0) ? 0 : 1 - diff / segmentLength;
