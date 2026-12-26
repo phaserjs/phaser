@@ -494,7 +494,7 @@ var Animation = new Class({
 
             //  Generate the progress data
 
-            var slice = 1 / (out.length - 1);
+            var slice = (out.length > 1) ? 1 / (out.length - 1) : 0;
 
             for (i = 0; i < out.length; i++)
             {
@@ -838,7 +838,7 @@ var Animation = new Class({
     updateFrameSequence: function ()
     {
         var len = this.frames.length;
-        var slice = 1 / (len - 1);
+        var slice = (len > 1) ? 1 / (len - 1) : 0;
 
         var frame;
 

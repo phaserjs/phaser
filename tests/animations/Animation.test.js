@@ -520,6 +520,18 @@ describe('Animation', function ()
 
     describe('getFrames', function ()
     {
+        it('should set the progress of a single frame to 0', function ()
+        {
+            var textureManager = createMockTextureManager();
+
+            textureManager.getFrame = function () { return {}; };
+
+            var frames = createAnimation().getFrames(textureManager, [ { key: 'player', frame: 0 } ]);
+
+            expect(frames.length).toBe(1);
+            expect(frames[0].progress).toBe(0);
+        });
+
         it('should return an empty array when frames is an empty array', function ()
         {
             var anim = createAnimation();
@@ -1180,6 +1192,16 @@ describe('Animation', function ()
             anim.updateFrameSequence();
 
             expect(anim.frames[1].progress).toBeCloseTo(0.5);
+        });
+
+        it('should set progress to 0 when there is only one frame', function ()
+        {
+            var anim = createAnimation();
+            anim.frames = createLinkedFrames(1);
+
+            anim.updateFrameSequence();
+
+            expect(anim.frames[0].progress).toBe(0);
         });
 
         it('should reassign index values starting at 1', function ()
