@@ -827,9 +827,7 @@ var Path = new Class({
      */
     splineTo: function (points)
     {
-        points.unshift(this.getEndPoint());
-
-        return this.add(new SplineCurve(points));
+        return this.add(new SplineCurve([ this.getEndPoint() ].concat(points)));
     },
 
     /**

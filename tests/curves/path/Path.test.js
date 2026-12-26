@@ -574,6 +574,25 @@ describe('Path', function ()
             var result = path.splineTo([ new Vector2(50, 50), new Vector2(100, 0) ]);
             expect(result).toBe(path);
         });
+
+        it('should start the curve at the previous end point', function ()
+        {
+            var path = new Path(10, 20);
+            path.splineTo([ new Vector2(50, 50), new Vector2(100, 0) ]);
+            expect(path.curves[0].points.length).toBe(3);
+            expect(path.curves[0].points[0].x).toBe(10);
+            expect(path.curves[0].points[0].y).toBe(20);
+        });
+
+        it('should not change the given array, so it can be used for several paths', function ()
+        {
+            var points = [ new Vector2(50, 50), new Vector2(100, 0) ];
+            var pathA = new Path(0, 0).splineTo(points);
+            var pathB = new Path(10, 10).splineTo(points);
+            expect(points.length).toBe(2);
+            expect(pathA.curves[0].points.length).toBe(3);
+            expect(pathB.curves[0].points.length).toBe(3);
+        });
     });
 
     describe('getTangent', function ()
