@@ -169,7 +169,7 @@ describe('Phaser.Input.Keyboard.ProcessKeyCombo', function ()
         expect(combo.index).toBe(2);
     });
 
-    it('should not advance when index > 0, maxKeyDelay is set, and key pressed too late', function ()
+    it('should reset when index > 0, maxKeyDelay is set, and key pressed too late, even if resetOnWrongKey is false', function ()
     {
         combo.index = 1;
         combo.current = 66;
@@ -179,7 +179,26 @@ describe('Phaser.Input.Keyboard.ProcessKeyCombo', function ()
         // timeLimit = 1500, event at 2000 exceeds limit
         var result = ProcessKeyCombo(makeEvent(66, 2000), combo);
         expect(result).toBe(false);
-        expect(combo.index).toBe(1); // not advanced
+        expect(combo.index).toBe(0);
+        expect(combo.current).toBe(65);
+    });
+
+    it('should match a new attempt after a late key when resetOnWrongKey is false', function ()
+    {
+        combo = makeCombo({ keyCodes: [65, 66], maxKeyDelay: 500, resetOnWrongKey: false });
+        ProcessKeyCombo(makeEvent(65, 1000), combo);
+        ProcessKeyCombo(makeEvent(66, 5000), combo); // too late
+        ProcessKeyCombo(makeEvent(65, 6000), combo);
+        expect(ProcessKeyCombo(makeEvent(66, 6100), combo)).toBe(true);
+    });
+
+    it('should count a late key as the first key of a new attempt', function ()
+    {
+        combo = makeCombo({ keyCodes: [65, 66], maxKeyDelay: 500 });
+        ProcessKeyCombo(makeEvent(65, 1000), combo);
+        ProcessKeyCombo(makeEvent(65, 5000), combo); // the first attempt expired
+        expect(combo.index).toBe(1);
+        expect(ProcessKeyCombo(makeEvent(66, 5100), combo)).toBe(true);
     });
 
     it('should not mark combo as matched when key pressed too late', function ()

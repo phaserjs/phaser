@@ -27,36 +27,22 @@ var ProcessKeyCombo = function (event, combo)
     }
 
     var comboMatched = false;
-    var keyMatched = false;
+
+    //  We don't check the time for the first key pressed
+    if (combo.index > 0 && combo.maxKeyDelay > 0 && event.timeStamp > combo.timeLastMatched + combo.maxKeyDelay)
+    {
+        //  The delay between the new key and the old one was too long,
+        //  so reset the combo. The new key can still be the first one of a new attempt.
+        combo.index = 0;
+        combo.current = combo.keyCodes[0];
+    }
 
     if (event.keyCode === combo.current)
     {
         //  Key was correct
-
-        if (combo.index > 0 && combo.maxKeyDelay > 0)
-        {
-            //  We have to check to see if the delay between
-            //  the new key and the old one was too long (if enabled)
-
-            var timeLimit = combo.timeLastMatched + combo.maxKeyDelay;
-
-            //  Check if they pressed it in time or not
-            if (event.timeStamp <= timeLimit)
-            {
-                keyMatched = true;
-                comboMatched = AdvanceKeyCombo(event, combo);
-            }
-        }
-        else
-        {
-            keyMatched = true;
-
-            //  We don't check the time for the first key pressed, so just advance it
-            comboMatched = AdvanceKeyCombo(event, combo);
-        }
+        comboMatched = AdvanceKeyCombo(event, combo);
     }
-
-    if (!keyMatched && combo.resetOnWrongKey)
+    else if (combo.resetOnWrongKey)
     {
         //  Wrong key was pressed
         combo.index = 0;
