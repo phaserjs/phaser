@@ -169,6 +169,43 @@ describe('Flash', function ()
             flash.start(250, 255, 255, 255, true);
             expect(flash._elapsed).toBe(0);
         });
+
+        it('should start from the full alpha when forced while running', function ()
+        {
+            flash.start(100);
+            flash.update(0, 50);
+            flash.start(100, 255, 0, 0, true);
+            expect(flash.alpha).toBe(1);
+
+            flash.update(0, 50);
+            expect(flash.alpha).toBeCloseTo(0.5);
+
+            flash.update(0, 50);
+            expect(flash.isRunning).toBe(false);
+            expect(flash.alpha).toBe(1);
+        });
+
+        it('should start from the full alpha when forced from the onUpdate callback', function ()
+        {
+            flash.start(100);
+            flash.update(0, 50);
+            flash._onUpdate = function ()
+            {
+                flash.start(100, 255, 0, 0, true);
+            };
+            flash.update(0, 25);
+            expect(flash.alpha).toBe(1);
+        });
+
+        it('should use an alpha set while running when forced', function ()
+        {
+            flash.start(100);
+            flash.update(0, 50);
+            flash.alpha = 0.3;
+            flash.start(100, 255, 0, 0, true);
+            flash.update(0, 100);
+            expect(flash.alpha).toBe(0.3);
+        });
     });
 
     describe('update', function ()
@@ -367,6 +404,15 @@ describe('Flash', function ()
             flash.start(250, 255, 255, 255, false, vi.fn(), { foo: 'bar' });
             flash.reset();
             expect(flash._onUpdateScope).toBeNull();
+        });
+
+        it('should restore alpha to its initial value', function ()
+        {
+            flash.alpha = 0.8;
+            flash.start(100);
+            flash.update(0, 50);
+            flash.reset();
+            expect(flash.alpha).toBe(0.8);
         });
 
         it('should not emit any events', function ()
