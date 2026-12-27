@@ -35,7 +35,7 @@ var StaggeredCullTiles = function (layer, camera, outputArray, renderOrder)
 
     var bounds = CullBounds(layer, camera);
 
-    if (tilemapLayer.skipCull && tilemapLayer.scrollFactorX === 1 && tilemapLayer.scrollFactorY === 1)
+    if (tilemapLayer.skipCull || tilemapLayer.scrollFactorX !== 1 || tilemapLayer.scrollFactorY !== 1)
     {
         bounds.left = 0;
         bounds.right = layer.width;
