@@ -303,8 +303,8 @@ var CompressedTextureFile = new Class({
                 continue;
             }
 
-            var pos = file.key.indexOf('_');
-            var key = file.key.substr(pos + 1);
+            var marker = 'CMA' + this.multiKeyIndex + '_';
+            var key = file.key.substr(file.key.indexOf(marker) + marker.length);
 
             var image = file.data;
 
