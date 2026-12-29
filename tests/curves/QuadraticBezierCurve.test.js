@@ -404,4 +404,25 @@ describe('QuadraticBezier', function ()
             expect(restPoint.y).toBeCloseTo(origPoint.y);
         });
     });
+
+    describe('getBounds', function ()
+    {
+        it('should include the bend of a short curve', function ()
+        {
+            var bounds = new QuadraticBezier([ 0, 0, 6, 14, 12, 0 ]).getBounds();
+
+            expect(bounds.width).toBeCloseTo(12, 5);
+            expect(bounds.height).toBeCloseTo(7, 5);
+        });
+
+        it('should include the bend whatever the accuracy', function ()
+        {
+            var curve = new QuadraticBezier([ 0, 0, 100, 200, 200, 0 ]);
+
+            [ 1, 16, 64, 256 ].forEach(function (accuracy)
+            {
+                expect(curve.getBounds(undefined, accuracy).height).toBeCloseTo(100, 0);
+            });
+        });
+    });
 });
