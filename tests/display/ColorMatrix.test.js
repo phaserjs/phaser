@@ -436,7 +436,7 @@ describe('ColorMatrix', function ()
         {
             cm.contrast(1);
             var data = cm.getData();
-            // v=2, o = -0.5*(2-1) = -0.5 → offset = -0.5/255
+            // v=2, o = -127.5*(2-1) = -127.5 → offset = -127.5/255 = -0.5
             expect(data[0]).toBeCloseTo(2);
             expect(data[6]).toBeCloseTo(2);
             expect(data[12]).toBeCloseTo(2);
@@ -446,9 +446,63 @@ describe('ColorMatrix', function ()
         {
             cm.contrast(1);
             var data = cm.getData();
-            var v = 2;
-            var o = -0.5 * (v - 1);
-            expect(data[4]).toBeCloseTo(o / 255);
+            expect(data[4]).toBeCloseTo(-0.5);
+            expect(data[9]).toBeCloseTo(-0.5);
+            expect(data[14]).toBeCloseTo(-0.5);
+            expect(data[19]).toBe(0);
+        });
+
+        //  The red, green, blue and alpha that the ColorMatrix filter shader gets from a color, before clamping
+        function applyTo (r, g, b, a)
+        {
+            var d = cm.getData();
+
+            return [ 0, 5, 10, 15 ].map(function (i)
+            {
+                return d[i] * r + d[i + 1] * g + d[i + 2] * b + d[i + 3] * a + d[i + 4];
+            });
+        }
+
+        function expectColor (color, expected)
+        {
+            expect(color).toHaveLength(4);
+
+            expected.forEach(function (value, i)
+            {
+                expect(color[i]).toBeCloseTo(value);
+            });
+        }
+
+        it('should move colors away from middle gray when the value is positive', function ()
+        {
+            cm.contrast(1);
+            expectColor(applyTo(0.25, 0.75, 0.5, 1), [ 0, 1, 0.5, 1 ]);
+
+            cm.contrast(0.5);
+            expectColor(applyTo(0.5, 0.25, 0.75, 1), [ 0.5, 0.125, 0.875, 1 ]);
+        });
+
+        it('should move colors towards middle gray when the value is negative', function ()
+        {
+            cm.contrast(-0.5);
+            expectColor(applyTo(0.5, 1, 0, 1), [ 0.5, 0.75, 0.25, 1 ]);
+
+            cm.contrast(-1);
+            expectColor(applyTo(0, 1, 0.25, 1), [ 0.5, 0.5, 0.5, 1 ]);
+        });
+
+        it('should not change the alpha', function ()
+        {
+            cm.contrast(1);
+            expectColor(applyTo(0.25, 0.75, 0.5, 0.4), [ 0, 1, 0.5, 0.4 ]);
+        });
+
+        it('should combine with the current matrix when multiply is true', function ()
+        {
+            //  The contrast is applied first, then the brightness: 0.5 * (2 * color - 0.5)
+            cm.brightness(0.5);
+            cm.contrast(1, true);
+            expectColor(applyTo(0.25, 0.75, 1, 1), [ 0, 0.5, 0.75, 1 ]);
         });
     });
 
