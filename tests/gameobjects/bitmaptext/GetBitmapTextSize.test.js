@@ -897,6 +897,70 @@ describe('GetBitmapTextSize', function ()
             // maxWidth=0 disables word wrap; wrappedText stays empty
             expect(out.wrappedText).toBe('');
         });
+
+        describe('with letterSpacing', function ()
+        {
+            var chars = {
+                32: makeGlyph(5, 0, 0, 0, 0),
+                65: makeGlyph(10),
+                66: makeGlyph(10),
+                67: makeGlyph(10),
+                68: makeGlyph(10)
+            };
+
+            it('should wrap a line that letterSpacing makes wider than maxWidth', function ()
+            {
+                // 'AB CD' is 45 wide, plus 4 gaps of 5 = 65
+                var src = makeSrc('AB CD', { chars: chars, letterSpacing: 5, maxWidth: 64 });
+                var out = makeOut();
+
+                GetBitmapTextSize(src, false, false, out);
+
+                expect(out.wrappedText).toBe('AB\nCD');
+                expect(out.local.width).toBe(25);
+            });
+
+            it('should not wrap a line that is exactly maxWidth wide', function ()
+            {
+                var src = makeSrc('AB CD', { chars: chars, letterSpacing: 5, maxWidth: 65 });
+                var out = makeOut();
+
+                GetBitmapTextSize(src, false, false, out);
+
+                expect(out.wrappedText).toBe('AB CD');
+                expect(out.local.width).toBe(65);
+            });
+
+            it('should not wrap a line that a negative letterSpacing makes fit', function ()
+            {
+                // 45, less 4 gaps of 3 = 33
+                var src = makeSrc('AB CD', { chars: chars, letterSpacing: -3, maxWidth: 33 });
+                var out = makeOut();
+
+                GetBitmapTextSize(src, false, false, out);
+
+                expect(out.wrappedText).toBe('AB CD');
+                expect(out.local.width).toBe(33);
+            });
+
+            it('should scale letterSpacing with the font size and scaleX', function ()
+            {
+                // 65 * (32 / 16) * 1.5 = 195
+                var options = { chars: chars, letterSpacing: 5, fontSize: 32, scaleX: 1.5, maxWidth: 195 };
+                var out = makeOut();
+
+                GetBitmapTextSize(makeSrc('AB CD', options), false, false, out);
+
+                expect(out.wrappedText).toBe('AB CD');
+                expect(out.global.width).toBe(195);
+
+                options.maxWidth = 194;
+
+                GetBitmapTextSize(makeSrc('AB CD', options), false, false, out);
+
+                expect(out.wrappedText).toBe('AB\nCD');
+            });
+        });
     });
 
     // -------------------------------------------------------------------------
