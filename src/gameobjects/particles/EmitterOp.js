@@ -798,7 +798,7 @@ var EmitterOp = new Class({
                 //  Add step to the current value
                 next += step;
 
-                if (next >= this.end)
+                if ((step > 0) ? next >= this.end : next <= this.end)
                 {
                     over = next - this.end;
 
@@ -812,7 +812,7 @@ var EmitterOp = new Class({
                 //  Down
                 next -= step;
 
-                if (next <= this.start)
+                if ((step > 0) ? next <= this.start : next >= this.start)
                 {
                     over = this.start - next;
 

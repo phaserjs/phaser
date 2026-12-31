@@ -486,6 +486,21 @@ describe('EmitterOp', function ()
 
             expect(op.direction).toBe(1);
         });
+
+        it('should bounce between the two values with yoyo when start is greater than end', function ()
+        {
+            var op = new EmitterOp('x', 0);
+            op.loadConfig({ x: { start: 100, end: 0, steps: 4, yoyo: true } });
+
+            var values = [];
+
+            for (var i = 0; i < 10; i++)
+            {
+                values.push(op.onEmit());
+            }
+
+            expect(values).toEqual([ 100, 75, 50, 25, 0, 25, 50, 75, 100, 75 ]);
+        });
     });
 
     describe('easedValueEmit', function ()
