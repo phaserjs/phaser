@@ -233,6 +233,23 @@ describe('Phaser.Geom.Intersects.LineToRectangle', function ()
         expect(LineToRectangle(line, rect)).toBe(true);
     });
 
+    // --- Line running along an edge or touching a corner ---
+
+    it.each([
+        [ 'top edge', 0, 10, 100, 10 ],
+        [ 'bottom edge', 0, 50, 100, 50 ],
+        [ 'left edge', 10, 0, 10, 100 ],
+        [ 'right edge', 50, 0, 50, 100 ],
+        [ 'top-left corner', 0, 20, 20, 0 ],
+        [ 'top-right corner', 40, 0, 60, 20 ],
+        [ 'bottom-right corner', 40, 60, 60, 40 ],
+        [ 'bottom-left corner', 0, 40, 20, 60 ]
+    ])('should return true when the line touches the %s, in either direction', function (name, x1, y1, x2, y2)
+    {
+        expect(LineToRectangle({ x1: x1, y1: y1, x2: x2, y2: y2 }, rect)).toBe(true);
+        expect(LineToRectangle({ x1: x2, y1: y2, x2: x1, y2: y1 }, rect)).toBe(true);
+    });
+
     // --- Line exactly aligned with edges (outside the rectangle) ---
 
     it('should return false for a horizontal line passing exactly above the rectangle', function ()

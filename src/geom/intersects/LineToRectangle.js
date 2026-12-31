@@ -53,7 +53,7 @@ var LineToRectangle = function (line, rect)
         //  Left edge
         t = y1 + (y2 - y1) * (bx1 - x1) / (x2 - x1);
 
-        if (t > by1 && t <= by2)
+        if (t >= by1 && t <= by2)
         {
             return true;
         }
