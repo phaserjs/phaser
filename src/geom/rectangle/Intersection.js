@@ -30,10 +30,14 @@ var Intersection = function (rectA, rectB, out)
 
     if (Intersects(rectA, rectB))
     {
+        //  Cache the far edges before moving either input used as the output.
+        var right = Math.min(rectA.right, rectB.right);
+        var bottom = Math.min(rectA.bottom, rectB.bottom);
+
         out.x = Math.max(rectA.x, rectB.x);
         out.y = Math.max(rectA.y, rectB.y);
-        out.width = Math.min(rectA.right, rectB.right) - out.x;
-        out.height = Math.min(rectA.bottom, rectB.bottom) - out.y;
+        out.width = right - out.x;
+        out.height = bottom - out.y;
     }
     else
     {

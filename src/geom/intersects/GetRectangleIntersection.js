@@ -32,10 +32,14 @@ var GetRectangleIntersection = function (rectA, rectB, output)
 
     if (RectangleToRectangle(rectA, rectB))
     {
+        //  Cache the far edges before moving either input used as the output.
+        var right = Math.min(rectA.right, rectB.right);
+        var bottom = Math.min(rectA.bottom, rectB.bottom);
+
         output.x = Math.max(rectA.x, rectB.x);
         output.y = Math.max(rectA.y, rectB.y);
-        output.width = Math.min(rectA.right, rectB.right) - output.x;
-        output.height = Math.min(rectA.bottom, rectB.bottom) - output.y;
+        output.width = right - output.x;
+        output.height = bottom - output.y;
     }
 
     return output;

@@ -24,6 +24,21 @@ describe('Phaser.Geom.Rectangle.Intersection', function ()
         expect(result.height).toBe(50);
     });
 
+    it('should allow either input rectangle to hold the intersection', function ()
+    {
+        var a = new Rectangle(5, 0, 12, 12);
+        var b = new Rectangle(10, 7, 15, 19);
+        var expected = new Rectangle(10, 7, 7, 5);
+
+        expect(Intersection(a, b, a)).toBe(a);
+        expect(a).toEqual(expected);
+
+        a.setTo(5, 0, 12, 12);
+
+        expect(Intersection(b, a, a)).toBe(a);
+        expect(a).toEqual(expected);
+    });
+
     it('should return zero width and height when rectangles do not intersect', function ()
     {
         var a = new Rectangle(0, 0, 50, 50);
