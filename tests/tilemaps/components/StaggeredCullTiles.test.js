@@ -234,31 +234,26 @@ describe('Phaser.Tilemaps.Components.StaggeredCullTiles', function ()
         expect(result.length).toBe(4);
     });
 
-    it('should NOT override bounds when skipCull is true but scrollFactorX is not 1', function ()
+    it('should override bounds to full layer when skipCull is true and a scroll factor is not 1', function ()
     {
-        var farCamera = makeCamera(10000, 10000, 64, 64);
-
         layer.tilemapLayer.skipCull = true;
         layer.tilemapLayer.scrollFactorX = 0.5;
-        layer.tilemapLayer.scrollFactorY = 1;
 
-        var result = StaggeredCullTiles(layer, farCamera);
-
-        // Without override, the far camera culls all tiles
-        expect(result.length).toBe(0);
+        expect(StaggeredCullTiles(layer, makeCamera(10000, 10000, 64, 64)).length).toBe(4);
     });
 
-    it('should NOT override bounds when skipCull is true but scrollFactorY is not 1', function ()
+    it('should override bounds to full layer when scrollFactorX is not 1', function ()
     {
-        var farCamera = makeCamera(10000, 10000, 64, 64);
+        layer.tilemapLayer.scrollFactorX = 0.5;
 
-        layer.tilemapLayer.skipCull = true;
-        layer.tilemapLayer.scrollFactorX = 1;
+        expect(StaggeredCullTiles(layer, makeCamera(10000, 0, 64, 64)).length).toBe(4);
+    });
+
+    it('should override bounds to full layer when scrollFactorY is not 1', function ()
+    {
         layer.tilemapLayer.scrollFactorY = 2;
 
-        var result = StaggeredCullTiles(layer, farCamera);
-
-        expect(result.length).toBe(0);
+        expect(StaggeredCullTiles(layer, makeCamera(0, 10000, 64, 64)).length).toBe(4);
     });
 
     it('should NOT override bounds when skipCull is false even if scroll factors are 1', function ()
