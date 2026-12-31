@@ -778,13 +778,18 @@ var Vector2 = new Class({
         if (out === undefined) { out = new Vector2(); }
 
         var amt = ((this.x * vecB.x) + (this.y * vecB.y));
-    
+
         if (amt !== 0)
         {
             out.x = amt * vecB.x;
             out.y = amt * vecB.y;
         }
-    
+        else
+        {
+            out.x = 0;
+            out.y = 0;
+        }
+
         return out;
     }
 

@@ -1231,6 +1231,17 @@ describe('Vector2', function ()
             expect(result.y).toBeCloseTo(0);
         });
 
+        it('should clear a reused output vector when the next projection is orthogonal', function ()
+        {
+            var onto = new Vector2(1, 1).normalize();
+            var out = new Vector2(2, 2).projectUnit(onto);
+            var result = new Vector2(1, -1).projectUnit(onto, out);
+
+            expect(result).toBe(out);
+            expect(result.x).toBe(0);
+            expect(result.y).toBe(0);
+        });
+
         it('should not modify this vector', function ()
         {
             var v = new Vector2(3, 4);
