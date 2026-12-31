@@ -282,6 +282,34 @@ describe('Phaser.Tilemaps.Components.CreateFromTiles', function ()
         expect(setup.layer.data[0][2].index).toBe(30);
     });
 
+    it('should not replace a tile twice when a replacement is also a later index', function ()
+    {
+        var grid = makeGrid(3, 1, -1);
+        grid[0][0] = makeTile(1, 0, 0);
+        grid[0][1] = makeTile(2, 1, 0);
+        grid[0][2] = makeTile(5, 2, 0);
+
+        var setup = makeLayer(grid);
+        CreateFromTiles([ 1, 2 ], [ 2, 3 ], {}, setup.scene, {}, setup.layer);
+
+        expect(setup.layer.data[0][0].index).toBe(2);
+        expect(setup.layer.data[0][1].index).toBe(3);
+        expect(setup.layer.data[0][2].index).toBe(5);
+    });
+
+    it('should swap tile indexes when the replacements are the indexes reversed', function ()
+    {
+        var grid = makeGrid(2, 1, -1);
+        grid[0][0] = makeTile(1, 0, 0);
+        grid[0][1] = makeTile(2, 1, 0);
+
+        var setup = makeLayer(grid);
+        CreateFromTiles([ 1, 2 ], [ 2, 1 ], {}, setup.scene, {}, setup.layer);
+
+        expect(setup.layer.data[0][0].index).toBe(2);
+        expect(setup.layer.data[0][1].index).toBe(1);
+    });
+
     it('should not replace any tile indexes when replacements is null', function ()
     {
         var grid = makeGrid(2, 1, -1);

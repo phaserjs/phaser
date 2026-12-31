@@ -93,10 +93,16 @@ var CreateFromTiles = function (indexes, replacements, spriteConfig, scene, came
 
     if (Array.isArray(replacements))
     {
-        //  Assume 1 to 1 mapping with indexes array
-        for (i = 0; i < indexes.length; i++)
+        //  Assume 1 to 1 mapping with indexes array.
+        //  Each tile is replaced once, as a replacement can also be one of the indexes.
+        for (i = 0; i < tiles.length; i++)
         {
-            ReplaceByIndex(indexes[i], replacements[i], 0, 0, layerWidth, layerHeight, layer);
+            var mapping = indexes.indexOf(tiles[i].index);
+
+            if (mapping !== -1)
+            {
+                tiles[i].index = replacements[mapping];
+            }
         }
     }
     else if (replacements !== null && replacements !== undefined)
