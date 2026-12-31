@@ -138,10 +138,12 @@ var BitmapTextCanvasRenderer = function (renderer, src, camera, parentMatrix)
         x = glyph.xOffset + xAdvance;
         y = glyph.yOffset + yAdvance;
 
+        var kerningOffset = 0;
+
         if (lastGlyph !== null)
         {
-            var kerningOffset = glyph.kerning[lastCharCode];
-            x += (kerningOffset !== undefined) ? kerningOffset : 0;
+            kerningOffset = glyph.kerning[lastCharCode] || 0;
+            x += kerningOffset;
         }
 
         x *= scale;
@@ -149,7 +151,7 @@ var BitmapTextCanvasRenderer = function (renderer, src, camera, parentMatrix)
 
         x += lineOffsetX;
 
-        xAdvance += glyph.xAdvance + letterSpacing + ((kerningOffset !== undefined) ? kerningOffset : 0);
+        xAdvance += glyph.xAdvance + letterSpacing + kerningOffset;
         lastGlyph = glyph;
         lastCharCode = charCode;
 

@@ -587,6 +587,35 @@ describe('GetBitmapTextSize', function ()
             expect(out.local.width).toBe(18);
             expect(out.characters[1].x).toBe(8); // (xOffset + x) * scale = (0+8)*1
         });
+
+        it('should not carry the kerning at the end of a line over to the next line', function ()
+        {
+            // Both lines are 'AB', so they must have the same layout
+            var glyphB = makeGlyph(10);
+            glyphB.kerning[65] = -2;
+            var src = makeSrc('AB\nAB', { chars: { 65: makeGlyph(10), 66: glyphB } });
+            var out = makeOut();
+
+            GetBitmapTextSize(src, false, false, out);
+
+            expect(out.characters.map(function (c) { return c.x; })).toEqual([ 0, 8, 0, 8 ]);
+            expect(out.lines.lengths).toEqual([ 18, 18 ]);
+            expect(out.words[1].w).toBe(out.words[0].w);
+        });
+
+        it('should not carry the kerning over to a line made by word wrap', function ()
+        {
+            var glyphB = makeGlyph(10);
+            glyphB.kerning[65] = -2;
+            var chars = { 32: makeGlyph(5), 65: makeGlyph(10), 66: glyphB };
+            var src = makeSrc('AB AB', { chars: chars, maxWidth: 30 });
+            var out = makeOut();
+
+            GetBitmapTextSize(src, false, false, out);
+
+            expect(out.wrappedText).toBe('AB\nAB');
+            expect(out.characters.map(function (c) { return c.x; })).toEqual([ 0, 8, 0, 8 ]);
+        });
     });
 
     // -------------------------------------------------------------------------
