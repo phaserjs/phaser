@@ -468,13 +468,19 @@ var Timeline = new Class({
         //  Timeline is complete when there are no incomplete events remaining, and no running Tweens
         //  This can happen when all events are complete (and not removed),
         //  or when all once events have been removed (events.length === 0 but totalComplete > 0)
-        if (incompleteCount === 0 && !tweensRunning && (events.length > 0 || this.totalComplete > 0))
+        //  A Timeline stopped by one of its events is already complete, so it must not loop
+        if (!this.complete && incompleteCount === 0 && !tweensRunning && (events.length > 0 || this.totalComplete > 0))
         {
             if (this.loop !== 0 && (this.loop === -1 || this.loop > this.iteration))
             {
                 this.iteration++;
 
+                //  reset unpauses, so restore a pause made by one of the events in this step
+                var paused = this.paused;
+
                 this.reset(true);
+
+                this.paused = paused;
             }
             else
             {

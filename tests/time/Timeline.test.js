@@ -1170,4 +1170,44 @@ describe('Timeline', function ()
             expect(tl._tweens.length).toBe(0);
         });
     });
+
+    describe('stop and pause on the last event of a looping timeline', function ()
+    {
+        function run (config)
+        {
+            var tl = createTimeline(config);
+            tl.repeat().play();
+            tl.preUpdate(0, 200);
+            tl.update();
+
+            return tl;
+        }
+
+        it('should stay stopped when the event has stop set', function ()
+        {
+            var tl = run([ { at: 100, stop: true } ]);
+
+            expect(tl.isPlaying()).toBe(false);
+            expect(tl.complete).toBe(true);
+            expect(tl.iteration).toBe(0);
+        });
+
+        it('should stay stopped when run calls stop', function ()
+        {
+            var tl = run([ { at: 100, run: function () { this.stop(); } } ]);
+
+            expect(tl.isPlaying()).toBe(false);
+            expect(tl.complete).toBe(true);
+            expect(tl.iteration).toBe(0);
+        });
+
+        it('should loop and stay paused when run calls pause', function ()
+        {
+            var tl = run([ { at: 100, run: function () { this.pause(); } } ]);
+
+            expect(tl.paused).toBe(true);
+            expect(tl.complete).toBe(false);
+            expect(tl.iteration).toBe(1);
+        });
+    });
 });
