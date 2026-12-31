@@ -274,4 +274,22 @@ describe('Phaser.Display.Color.HSLToColor', function ()
             });
         });
     });
+    describe('hue wrapping', function ()
+    {
+        it('should give the same color for a hue several turns away', function ()
+        {
+            var hues = [ 2.25, -1.25, 5 + 1 / 3 ];
+
+            for (var i = 0; i < hues.length; i++)
+            {
+                var h = hues[i];
+                var result = HSLToColor(h, 1, 0.5);
+                var wrapped = HSLToColor(h - Math.floor(h), 1, 0.5);
+
+                expect(result.red).toBe(wrapped.red);
+                expect(result.green).toBe(wrapped.green);
+                expect(result.blue).toBe(wrapped.blue);
+            }
+        });
+    });
 });

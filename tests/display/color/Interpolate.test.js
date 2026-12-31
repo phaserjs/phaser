@@ -123,6 +123,16 @@ describe('Phaser.Display.Color.Interpolate.RGBWithRGB', function ()
             expect(result.b).toBeCloseTo(start.b, 0);
         });
 
+        it('should start at the first color when sign is positive and h1 > h2', function ()
+        {
+            //  Going up from 0.25 to 0.1 starts at a hue of -0.75, which is 0.25 (yellow-green)
+            var result = Interpolate.HSVWithHSV(0.25, 1, 1, 0.1, 1, 1, 100, 0, 1);
+
+            expect(result.r).toBe(128);
+            expect(result.g).toBe(255);
+            expect(result.b).toBe(0);
+        });
+
         it('should use nearest hue path when sign is 0 and hue diff > 0.5', function ()
         {
             // h1=0.9, h2=0.1 — nearest path wraps, so h1 becomes -0.1
