@@ -403,7 +403,8 @@ var Clock = new Class({
             //  In testing accurate to +- 1ms!
             event.elapsed += delta * event.timeScale;
 
-            if (event.elapsed >= event.delay)
+            //  One frame can cover several iterations, including the last one.
+            while (event.elapsed >= event.delay)
             {
                 var remainder = event.elapsed - event.delay;
 
@@ -415,42 +416,37 @@ var Clock = new Class({
                 {
                     event.hasDispatched = true;
                     event.callback.apply(event.callbackScope, event.args);
+
+                    //  The callback can reset, re-add or remove this event.
+                    if (!event.hasDispatched || (this._active[i] !== event && this._active.indexOf(event) === -1))
+                    {
+                        break;
+                    }
                 }
 
                 if (event.repeatCount > 0)
                 {
                     event.repeatCount--;
-
-                    // Very short delay
-                    if (remainder >= event.delay)
-                    {
-                        while ((remainder >= event.delay) && (event.repeatCount > 0))
-                        {
-                            if (event.callback)
-                            {
-                                event.callback.apply(event.callbackScope, event.args);
-                            }
-
-                            remainder -= event.delay;
-                            event.repeatCount--;
-                        }
-                    }
-
-                    event.elapsed = remainder;
+                    event.elapsed = event.paused ? 0 : remainder;
                     event.hasDispatched = false;
                 }
-                else if (event.hasDispatched)
+                else
                 {
-                    this._pendingRemoval.push(event);
-                }
+                    if (event.hasDispatched)
+                    {
+                        this._pendingRemoval.push(event);
+                    }
 
-                //  The callback may have removed an event from the active list,
-                //  such as by re-adding this event with addEvent, so step back
-                //  to avoid skipping the event that moved into this slot
-                if (this._active[i] !== event)
-                {
-                    i--;
+                    break;
                 }
+            }
+
+            //  The callback may have removed an event from the active list,
+            //  such as by re-adding this event with addEvent, so step back
+            //  to avoid skipping the event that moved into this slot
+            if (this._active[i] !== event)
+            {
+                i--;
             }
         }
     },
