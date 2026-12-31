@@ -1047,6 +1047,36 @@ describe('AnimationState', function ()
             expect(state.currentFrame).toBe(anim.frames[anim.frames.length - 1]);
         });
 
+        it('should set currentFrame to the startFrame', function ()
+        {
+            var state = createAnimationState();
+            var anim = createMockAnimation('walk', 3);
+
+            state.anims = new CustomMap();
+            state.anims.set('walk', anim);
+
+            state.load({ key: 'walk', startFrame: 2 });
+
+            expect(state.currentFrame).toBe(anim.frames[2]);
+        });
+
+        it('should set currentFrame to the first frame when the startFrame is the number of frames or higher', function ()
+        {
+            var state = createAnimationState();
+            var anim = createMockAnimation('walk', 3);
+
+            state.anims = new CustomMap();
+            state.anims.set('walk', anim);
+
+            state.load({ key: 'walk', startFrame: 3 });
+
+            expect(state.currentFrame).toBe(anim.frames[0]);
+
+            state.load({ key: 'walk', startFrame: 4 });
+
+            expect(state.currentFrame).toBe(anim.frames[0]);
+        });
+
         it('should stop a playing animation, and emit ANIMATION_STOP, before loading a new one', function ()
         {
             var state = createAnimationState();

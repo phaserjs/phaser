@@ -640,7 +640,7 @@ var AnimationState = new Class({
 
             var startFrame = GetFastValue(key, 'startFrame', 0);
 
-            if (startFrame > totalFrames)
+            if (startFrame >= totalFrames)
             {
                 startFrame = 0;
             }
