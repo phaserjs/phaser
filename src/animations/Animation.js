@@ -257,7 +257,7 @@ var Animation = new Class({
         {
             //  No duration or frameRate given, use default frameRate of 24fps
             target.frameRate = 24;
-            target.duration = (24 / totalFrames) * 1000;
+            target.duration = (totalFrames / target.frameRate) * 1000;
         }
         else if (duration && frameRate === null)
         {
