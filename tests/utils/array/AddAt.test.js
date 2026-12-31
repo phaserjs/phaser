@@ -61,12 +61,22 @@ describe('Phaser.Utils.Array.AddAt', function ()
     it('should filter out duplicate items from the inserted array', function ()
     {
         var arr = [1, 2, 3];
-        var items = [4, 5, 1];  // duplicate (1) is last so pop() removes it correctly
+        var items = [4, 5, 1];
         var result = AddAt(arr, items, 0);
         expect(Array.isArray(result)).toBe(true);
         expect(arr.indexOf(4)).not.toBe(-1);
         expect(arr.indexOf(5)).not.toBe(-1);
         expect(arr.length).toBe(5);
+    });
+
+    it('should only filter out the duplicates when they are not last in the inserted array', function ()
+    {
+        var arr = ['a', 'b'];
+        var called = [];
+        var result = AddAt(arr, ['b', 'c', 'a', 'd'], 1, 0, function (item) { called.push(item); });
+        expect(result).toEqual(['c', 'd']);
+        expect(arr).toEqual(['a', 'c', 'd', 'b']);
+        expect(called.sort()).toEqual(['c', 'd']);
     });
 
     it('should return null when the array is at the limit', function ()
