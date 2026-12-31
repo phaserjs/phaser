@@ -140,6 +140,16 @@ var Flash = new Class({
         this._alpha;
 
         /**
+         * The value `this.alpha` was last set to by the running effect. If they differ, it was changed from outside.
+         *
+         * @name Phaser.Cameras.Scene2D.Effects.Flash#_fadedAlpha
+         * @type {number}
+         * @private
+         * @since 4.4.0
+         */
+        this._fadedAlpha;
+
+        /**
          * This callback is invoked every frame for the duration of the effect.
          *
          * @name Phaser.Cameras.Scene2D.Effects.Flash#_onUpdate
@@ -195,6 +205,8 @@ var Flash = new Class({
             return this.camera;
         }
 
+        this.restoreAlpha();
+
         this.isRunning = true;
         this.duration = duration;
         this.progress = 0;
@@ -204,6 +216,7 @@ var Flash = new Class({
         this.blue = blue;
 
         this._alpha = this.alpha;
+        this._fadedAlpha = this.alpha;
         this._elapsed = 0;
 
         this._onUpdate = callback;
@@ -242,6 +255,7 @@ var Flash = new Class({
         if (this._elapsed < this.duration)
         {
             this.alpha = this._alpha * (1 - this.progress);
+            this._fadedAlpha = this.alpha;
         }
         else
         {
@@ -306,6 +320,22 @@ var Flash = new Class({
     },
 
     /**
+     * If the effect is running, sets `alpha` back to the value it had when the effect started,
+     * unless it was changed from outside since the last update.
+     *
+     * @method Phaser.Cameras.Scene2D.Effects.Flash#restoreAlpha
+     * @private
+     * @since 4.4.0
+     */
+    restoreAlpha: function ()
+    {
+        if (this.isRunning && this.alpha === this._fadedAlpha)
+        {
+            this.alpha = this._alpha;
+        }
+    },
+
+    /**
      * Resets this camera effect.
      * If it was previously running, it stops instantly without calling its onComplete callback or emitting an event.
      *
@@ -314,6 +344,8 @@ var Flash = new Class({
      */
     reset: function ()
     {
+        this.restoreAlpha();
+
         this.isRunning = false;
 
         this._onUpdate = null;
