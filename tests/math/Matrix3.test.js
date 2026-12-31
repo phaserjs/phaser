@@ -1,4 +1,7 @@
 var Matrix3 = require('../../src/math/Matrix3');
+var Matrix4 = require('../../src/math/Matrix4');
+var Quaternion = require('../../src/math/Quaternion');
+var Vector3 = require('../../src/math/Vector3');
 
 describe('Matrix3', function ()
 {
@@ -716,12 +719,27 @@ describe('Matrix3', function ()
             var m = new Matrix3();
             m.fromQuat({ x: 0, y: 0, z: half, w: half });
 
-            // fromQuat stores column-major: out[1]=xy-wz=-1, out[3]=xy+wz=1
+            // column-major: the first column is the rotated X axis, (0, 1, 0)
             expect(m.val[0]).toBeCloseTo(0);
-            expect(m.val[1]).toBeCloseTo(-1);
-            expect(m.val[3]).toBeCloseTo(1);
+            expect(m.val[1]).toBeCloseTo(1);
+            expect(m.val[3]).toBeCloseTo(-1);
             expect(m.val[4]).toBeCloseTo(0);
             expect(m.val[8]).toBeCloseTo(1);
+        });
+
+        it('should rotate a vector the same way as the quaternion and Matrix4.fromQuat', function ()
+        {
+            var q = new Quaternion(0.1, -0.5, 0.7, 0.3).normalize();
+            var expected = new Vector3(1, 2, 3).transformQuat(q);
+            var fromMat3 = new Vector3(1, 2, 3).transformMat3(new Matrix3().fromQuat(q));
+            var fromMat4 = new Vector3(1, 2, 3).transformMat4(new Matrix4().fromQuat(q));
+
+            expect(fromMat3.x).toBeCloseTo(expected.x, 5);
+            expect(fromMat3.y).toBeCloseTo(expected.y, 5);
+            expect(fromMat3.z).toBeCloseTo(expected.z, 5);
+            expect(fromMat4.x).toBeCloseTo(expected.x, 5);
+            expect(fromMat4.y).toBeCloseTo(expected.y, 5);
+            expect(fromMat4.z).toBeCloseTo(expected.z, 5);
         });
     });
 

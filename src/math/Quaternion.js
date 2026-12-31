@@ -490,15 +490,15 @@ var Quaternion = new Class({
         var m = tmpMat3.val;
 
         m[0] = right.x;
-        m[3] = right.y;
-        m[6] = right.z;
+        m[1] = right.y;
+        m[2] = right.z;
 
-        m[1] = up.x;
+        m[3] = up.x;
         m[4] = up.y;
-        m[7] = up.z;
+        m[5] = up.z;
 
-        m[2] = -view.x;
-        m[5] = -view.y;
+        m[6] = -view.x;
+        m[7] = -view.y;
         m[8] = -view.z;
 
         return this.fromMat3(tmpMat3).normalize();
@@ -1019,9 +1019,9 @@ var Quaternion = new Class({
 
             fRoot = 0.5 / fRoot; // 1/(4w)
 
-            this._x = (m[7] - m[5]) * fRoot;
-            this._y = (m[2] - m[6]) * fRoot;
-            this._z = (m[3] - m[1]) * fRoot;
+            this._x = (m[5] - m[7]) * fRoot;
+            this._y = (m[6] - m[2]) * fRoot;
+            this._z = (m[1] - m[3]) * fRoot;
         }
         else
         {
@@ -1053,7 +1053,7 @@ var Quaternion = new Class({
             this._x = tmp[0];
             this._y = tmp[1];
             this._z = tmp[2];
-            this._w = (m[k * 3 + j] - m[j * 3 + k]) * fRoot;
+            this._w = (m[j * 3 + k] - m[k * 3 + j]) * fRoot;
         }
 
         this.onChangeCallback(this);
