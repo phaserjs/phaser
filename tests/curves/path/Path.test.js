@@ -603,6 +603,27 @@ describe('Path', function ()
             var tangent = path.getTangent(0.5);
             expect(tangent).toBeNull();
         });
+
+        it('should return the tangent of the first curve at t=0 when the path starts with moveTo', function ()
+        {
+            var path = new Path(0, 0).moveTo(50, 50).lineTo(50, 150).lineTo(150, 150);
+            var tangent = path.getTangent(0);
+            expect(tangent.x).toBeCloseTo(0);
+            expect(tangent.y).toBeCloseTo(1);
+        });
+
+        it('should return the tangent of the last curve at t=1 when the path ends with moveTo', function ()
+        {
+            var path = new Path(0, 0).lineTo(100, 0).moveTo(200, 50);
+            var tangent = path.getTangent(1);
+            expect(tangent.x).toBeCloseTo(1);
+            expect(tangent.y).toBeCloseTo(0);
+        });
+
+        it('should return null when the path only has a moveTo', function ()
+        {
+            expect(new Path(0, 0).moveTo(50, 50).getTangent(0)).toBeNull();
+        });
     });
 
     describe('getBounds', function ()
