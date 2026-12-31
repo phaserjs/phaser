@@ -228,6 +228,27 @@ describe('TweenManager', function ()
             var result = manager.getTweensOf([ targetA, targetB ]);
             expect(result.length).toBe(2);
         });
+
+        it('should find the same tweens for many targets as for each target alone', function ()
+        {
+            var targets = [];
+
+            for (var i = 0; i < 40; i++) { targets.push({ x: 0 }); }
+
+            var single = manager.add({ targets: targets[3], x: 1 });
+            var shared = manager.add({ targets: [ targets[5], targets[6], targets[5] ], x: 1 });
+            var destroyed = manager.add({ targets: targets[7], x: 1 });
+            var chain = manager.chain({ tweens: [ { targets: targets[8], x: 1 }, { targets: targets[9], x: 1 } ] });
+
+            manager.add({ targets: { x: 0 }, x: 1 });
+
+            destroyed.destroy();
+
+            //  Given twice, so returned twice
+            targets.push(targets[3]);
+
+            expect(manager.getTweensOf(targets)).toEqual([ single, single, shared, shared, chain, chain ]);
+        });
     });
 
     describe('getGlobalTimeScale', function ()
