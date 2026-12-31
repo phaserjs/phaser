@@ -111,6 +111,7 @@ var GetBitmapTextSize = function (src, round, updateOrigin, out)
     var measureTextWidth = function (text, fontData)
     {
         var width = 0;
+        var advance = 0;
 
         for (var i = 0; i < text.length; i++)
         {
@@ -119,7 +120,8 @@ var GetBitmapTextSize = function (src, round, updateOrigin, out)
 
             if (glyph)
             {
-                width += glyph.xAdvance;
+                width = advance + glyph.xAdvance;
+                advance += glyph.xAdvance + letterSpacing;
             }
         }
 
