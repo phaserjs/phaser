@@ -242,4 +242,35 @@ describe('Phaser.Geom.Intersects.GetCircleToCircle', function ()
             expect(db).toBeCloseTo(b.radius, 4);
         });
     });
+
+    it('should return points on both circles when the centers are almost level', function ()
+    {
+        [ 1e-3, 1e-6, 1e-9, 1e-12 ].forEach(function (offset)
+        {
+            var a = makeCircle(400, 300, 50);
+            var b = makeCircle(440, 300 + offset, 40);
+            var result = GetCircleToCircle(a, b);
+            expect(result.length).toBe(2);
+            result.forEach(function (pt)
+            {
+                var da = Math.sqrt((pt.x - a.x) * (pt.x - a.x) + (pt.y - a.y) * (pt.y - a.y));
+                var db = Math.sqrt((pt.x - b.x) * (pt.x - b.x) + (pt.y - b.y) * (pt.y - b.y));
+                expect(da).toBeCloseTo(a.radius, 6);
+                expect(db).toBeCloseTo(b.radius, 6);
+            });
+        });
+    });
+
+    it('should return the point with the larger x first, or the larger y when the centers are level', function ()
+    {
+        var diagonal = GetCircleToCircle(makeCircle(0, 0, 5), makeCircle(4, 4, 5));
+        expect(diagonal[0].x).toBeGreaterThan(diagonal[1].x);
+
+        var swapped = GetCircleToCircle(makeCircle(4, 4, 5), makeCircle(0, 0, 5));
+        expect(swapped[0].x).toBeGreaterThan(swapped[1].x);
+
+        var level = GetCircleToCircle(makeCircle(0, 0, 5), makeCircle(6, 0, 5));
+        expect(level[0].y).toBeCloseTo(4, 10);
+        expect(level[1].y).toBeCloseTo(-4, 10);
+    });
 });
