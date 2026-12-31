@@ -575,4 +575,20 @@ describe('Ellipse', function ()
             expect(curve._rotation).toBeCloseTo(Math.PI / 2);
         });
     });
+
+    describe('getBounds', function ()
+    {
+        it('should cover the whole ellipse, however small it is', function ()
+        {
+            [ 3, 10, 100 ].forEach(function (radius)
+            {
+                var bounds = new EllipseCurve(50, 40, radius, radius / 2).getBounds();
+
+                expect(bounds.x).toBeCloseTo(50 - radius, 5);
+                expect(bounds.y).toBeCloseTo(40 - radius / 2, 5);
+                expect(bounds.width).toBeCloseTo(radius * 2, 5);
+                expect(bounds.height).toBeCloseTo(radius, 5);
+            });
+        });
+    });
 });

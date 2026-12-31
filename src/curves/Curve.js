@@ -145,14 +145,15 @@ var Curve = new Class({
     /**
      * Returns a Rectangle where the position and dimensions match the bounds of this Curve.
      *
-     * You can control the accuracy of the bounds. The value given is used to work out how many points
-     * to plot across the curve. Higher values are more accurate at the cost of calculation speed.
+     * The bounds are calculated from points plotted across the curve. You can control the accuracy with the value given,
+     * which is the average distance between those points, in pixels. Lower values are more accurate at the cost of
+     * calculation speed. At least 32 divisions are always used, the same as `Curve#draw`.
      *
      * @method Phaser.Curves.Curve#getBounds
      * @since 3.0.0
      *
      * @param {Phaser.Geom.Rectangle} [out] - The Rectangle to store the bounds in. If falsey a new object will be created.
-     * @param {number} [accuracy=16] - The accuracy of the bounds calculations.
+     * @param {number} [accuracy=16] - The average distance, in pixels, between the points used to calculate the bounds. Lower values are more accurate.
      *
      * @return {Phaser.Geom.Rectangle} A Rectangle object holding the bounds of this curve. If `out` was given it will be this object.
      */
@@ -161,19 +162,12 @@ var Curve = new Class({
         if (!out) { out = new Rectangle(); }
         if (accuracy === undefined) { accuracy = 16; }
 
-        var len = this.getLength();
-
-        if (accuracy > len)
-        {
-            accuracy = len / 2;
-        }
-
         //  The length of the curve in pixels
-        //  So we'll have 1 spaced point per 'accuracy' pixels
+        //  So we'll have 1 point per 'accuracy' pixels, but never so few that a short curve loses its shape
 
-        var spaced = Math.max(1, Math.round(len / accuracy));
+        var divisions = Math.max(32, Math.round(this.getLength() / accuracy));
 
-        return FromPoints(this.getSpacedPoints(spaced), out);
+        return FromPoints(this.getPoints(divisions), out);
     },
 
     /**

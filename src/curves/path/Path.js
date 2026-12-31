@@ -409,7 +409,7 @@ var Path = new Class({
      * @generic {Phaser.Math.Vector2} O - [out,$return]
      *
      * @param {Phaser.Geom.Rectangle} [out] - The Rectangle to store the bounds in.
-     * @param {number} [accuracy=16] - The accuracy of the bounds calculations. Higher values are more accurate at the cost of calculation speed.
+     * @param {number} [accuracy=16] - The average distance, in pixels, between the points used to calculate the bounds of each Curve. Lower values are more accurate at the cost of calculation speed.
      *
      * @return {Phaser.Geom.Rectangle} The modified `out` Rectangle, or a new Rectangle if none was provided.
      */
