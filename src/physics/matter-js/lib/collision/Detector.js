@@ -13,6 +13,8 @@ var Collision = require('./Collision');
 
 (function() {
 
+    Detector._movers = [];
+
     /**
      * Creates a new collision detector.
      * @method create
@@ -66,10 +68,21 @@ var Collision = require('./Collision');
             collides = Collision.collides,
             collisions = detector.collisions,
             collisionIndex = 0,
+            movers = Detector._movers,
+            moversLength = 0,
+            moverIndex = 0,
             i,
             j;
 
         bodies.sort(Detector._compareBoundsX);
+
+        // two static or sleeping bodies never collide, so these only need testing
+        // against the bodies that can move, kept in the same sorted order
+        for (i = 0; i < bodiesLength; i++) {
+            if (!bodies[i].isStatic && !bodies[i].isSleeping) {
+                movers[moversLength++] = bodies[i];
+            }
+        }
 
         for (i = 0; i < bodiesLength; i++) {
             var bodyA = bodies[i],
@@ -79,10 +92,17 @@ var Collision = require('./Collision');
                 boundYMin = bodyA.bounds.min.y,
                 bodyAStatic = bodyA.isStatic || bodyA.isSleeping,
                 partsALength = bodyA.parts.length,
-                partsASingle = partsALength === 1;
+                partsASingle = partsALength === 1,
+                others = bodyAStatic ? movers : bodies,
+                othersLength = bodyAStatic ? moversLength : bodiesLength;
 
-            for (j = i + 1; j < bodiesLength; j++) {
-                var bodyB = bodies[j],
+            // movers before moverIndex are sorted before bodyA, and have already been tested against it
+            if (!bodyAStatic) {
+                moverIndex++;
+            }
+
+            for (j = bodyAStatic ? moverIndex : i + 1; j < othersLength; j++) {
+                var bodyB = others[j],
                     boundsB = bodyB.bounds;
 
                 if (boundsB.min.x > boundXMax) {
@@ -90,10 +110,6 @@ var Collision = require('./Collision');
                 }
 
                 if (boundYMax < boundsB.min.y || boundYMin > boundsB.max.y) {
-                    continue;
-                }
-
-                if (bodyAStatic && (bodyB.isStatic || bodyB.isSleeping)) {
                     continue;
                 }
 
@@ -136,6 +152,9 @@ var Collision = require('./Collision');
                 }
             }
         }
+        // don't hold on to the bodies between updates
+        movers.length = 0;
+
         if (collisions.length !== collisionIndex) {
             collisions.length = collisionIndex;
         }
