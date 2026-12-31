@@ -36,6 +36,25 @@ var TransformMatrix = require('../../gameobjects/components/TransformMatrix');
 var Vector2 = require('../../math/Vector2');
 var Wrap = require('../../math/Wrap');
 
+//  Adding the body size back to its separated position can leave the two edges
+//  slightly overlapping. Ignore that residue only before trying the other axis.
+var HasRoundingOverlap = function (body1, body2, horizontal)
+{
+    if (body1.isCircle || body2.isCircle || (body1.immovable && body2.immovable))
+    {
+        return false;
+    }
+
+    if (horizontal)
+    {
+        return body1.overlapX !== 0 && !body1.customSeparateX && !body2.customSeparateX &&
+            (body1.overlapX > 0 ? body1.right - body2.left : body2.right - body1.left) <= MATH_CONST.EPSILON;
+    }
+
+    return body1.overlapY !== 0 && !body1.customSeparateY && !body2.customSeparateY &&
+        (body1.overlapY > 0 ? body1.bottom - body2.top : body2.bottom - body1.top) <= MATH_CONST.EPSILON;
+};
+
 /**
  * @classdesc
  * The Arcade Physics World.
@@ -1503,7 +1522,7 @@ var World = new Class({
                 resultX = SeparateX(body1, body2, overlapOnly, bias, overlapX);
 
                 //  Are they still intersecting? Let's do the other axis then
-                if (this.intersects(body1, body2))
+                if (this.intersects(body1, body2) && !(resultX && HasRoundingOverlap(body1, body2, true)))
                 {
                     resultY = SeparateY(body1, body2, overlapOnly, bias, overlapY);
                 }
@@ -1513,7 +1532,7 @@ var World = new Class({
                 resultY = SeparateY(body1, body2, overlapOnly, bias, overlapY);
 
                 //  Are they still intersecting? Let's do the other axis then
-                if (this.intersects(body1, body2))
+                if (this.intersects(body1, body2) && !(resultY && HasRoundingOverlap(body1, body2, false)))
                 {
                     resultX = SeparateX(body1, body2, overlapOnly, bias, overlapX);
                 }
