@@ -733,6 +733,28 @@ describe('MultiAtlasFile', function ()
             expect(args[2].length).toBe(2);
         });
 
+        it('should match the atlas textures when the loader prefix contains an underscore', function ()
+        {
+            var loader = createMockLoader();
+            loader.prefix = 'menu_';
+
+            var file = new MultiAtlasFile(loader, 'atlas1', 'atlas.json');
+            var json = file.files[0];
+            var item = { image: 'sheet_0.png', frames: [] };
+
+            json.data = { textures: [ item ] };
+
+            file.onFileComplete(json);
+
+            var image = file.files[1];
+            image.data = {};
+            file.pending = 0;
+
+            file.addToCache();
+
+            expect(loader.textureManager.addAtlasJSONArray).toHaveBeenCalledWith('menu_atlas1', [ image.data ], [ item ], undefined);
+        });
+
         it('should correctly extract texture key by stripping the MA prefix', function ()
         {
             var loader = createMockLoader();
