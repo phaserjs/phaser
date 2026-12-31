@@ -44,7 +44,10 @@ var CaptureFrameWebGLRenderer = function (renderer, src, drawingContext)
     var defaultRenderNodes = src.defaultRenderNodes;
 
     // Ensure capture drawing context is the same size as the current drawing context.
-    src.drawingContext.resize(width, height);
+    if (src.drawingContext.width !== width || src.drawingContext.height !== height)
+    {
+        src.drawingContext.resize(width, height);
+    }
 
     src.drawingContext.use();
 

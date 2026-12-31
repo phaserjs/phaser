@@ -241,6 +241,16 @@ describe('CaptureFrameWebGLRenderer', function ()
         expect(args[8]).toBe(1920);  // BR x = width
     });
 
+    it('should not resize src drawingContext when dimensions already match', function ()
+    {
+        mockSrcDrawingContext.width = 800;
+        mockSrcDrawingContext.height = 600;
+
+        CaptureFrameWebGLRenderer(renderer, src, drawingContext);
+
+        expect(mockSrcDrawingContext.resize).not.toHaveBeenCalled();
+    });
+
     it('should not produce unexpected side effects when called multiple times with useCanvas false', function ()
     {
         CaptureFrameWebGLRenderer(renderer, src, drawingContext);

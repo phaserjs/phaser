@@ -286,7 +286,7 @@ var WebGLFramebufferWrapper = new Class({
      */
     resize: function (width, height)
     {
-        if (this.useCanvas)
+        if (this.useCanvas || (this.width === width && this.height === height))
         {
             return;
         }

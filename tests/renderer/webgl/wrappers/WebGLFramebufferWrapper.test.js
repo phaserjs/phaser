@@ -408,6 +408,20 @@ describe('WebGLFramebufferWrapper', function ()
             expect(gl.createFramebuffer.mock.calls.length).toBeGreaterThan(callCount);
         });
 
+        it('should not call renderTexture.resize or createResource when dimensions are unchanged', function ()
+        {
+            var gl = createMockGL();
+            var renderer = createMockRenderer(gl, createMockGLWrapper());
+            var texture = createMockTexture(256, 256);
+            var wrapper = new WebGLFramebufferWrapper(renderer, [ texture ]);
+
+            var callCount = gl.createFramebuffer.mock.calls.length;
+            wrapper.resize(256, 256);
+
+            expect(texture.resize).not.toHaveBeenCalled();
+            expect(gl.createFramebuffer.mock.calls.length).toBe(callCount);
+        });
+
         it('should not call renderTexture.resize when useCanvas is true', function ()
         {
             var renderer = createMockRenderer();
