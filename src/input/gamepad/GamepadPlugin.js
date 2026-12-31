@@ -392,9 +392,28 @@ var GamepadPlugin = new Class({
                 else if (currentPad.id !== id)
                 {
                     //  A new Gamepad with a different vendor string, but it has got the same index as an old one
-                    currentPad.destroy();
+                    var replacementPad = new Gamepad(this, livePad);
 
-                    currentPads[index] = new Gamepad(this, livePad);
+                    currentPads[index] = replacementPad;
+
+                    if (this._pad1 === currentPad)
+                    {
+                        this._pad1 = replacementPad;
+                    }
+                    else if (this._pad2 === currentPad)
+                    {
+                        this._pad2 = replacementPad;
+                    }
+                    else if (this._pad3 === currentPad)
+                    {
+                        this._pad3 = replacementPad;
+                    }
+                    else if (this._pad4 === currentPad)
+                    {
+                        this._pad4 = replacementPad;
+                    }
+
+                    currentPad.destroy();
                 }
                 else
                 {
