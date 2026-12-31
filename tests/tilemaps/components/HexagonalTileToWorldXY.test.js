@@ -1,4 +1,7 @@
 var HexagonalTileToWorldXY = require('../../../src/tilemaps/components/HexagonalTileToWorldXY');
+var HexagonalWorldToTileXY = require('../../../src/tilemaps/components/HexagonalWorldToTileXY');
+var Tile = require('../../../src/tilemaps/Tile');
+var CONST = require('../../../src/tilemaps/const/ORIENTATION_CONST');
 var Vector2 = require('../../../src/math/Vector2');
 
 describe('Phaser.Tilemaps.Components.HexagonalTileToWorldXY', function ()
@@ -154,45 +157,48 @@ describe('Phaser.Tilemaps.Components.HexagonalTileToWorldXY', function ()
         it('should calculate world position for tile (0, 0) — even row, even stagger', function ()
         {
             var layer = makeLayer('y', 'even');
-            // x = 64; tileY=0 even, not odd stagger → x += 32 → 96
+            // x = 0 + (64*0) + 32 = 32; tileY=0 even, no adjustment
             // y = 32
             var result = HexagonalTileToWorldXY(0, 0, null, null, layer);
 
-            expect(result.x).toBeCloseTo(96);
+            expect(result.x).toBeCloseTo(32);
             expect(result.y).toBeCloseTo(32);
         });
 
         it('should calculate world position for tile (1, 0) — even row, even stagger', function ()
         {
             var layer = makeLayer('y', 'even');
-            // x = 128; even, even → x += 32 → 160
+            // x = 0 + (64*1) + 32 = 96; tileY=0 even, no adjustment
             // y = 32
             var result = HexagonalTileToWorldXY(1, 0, null, null, layer);
 
-            expect(result.x).toBeCloseTo(160);
+            expect(result.x).toBeCloseTo(96);
             expect(result.y).toBeCloseTo(32);
         });
 
-        it('should calculate world position for tile (0, 1) — odd row, no x adjustment', function ()
+        it('should calculate world position for tile (0, 1) — odd row, even stagger', function ()
         {
             var layer = makeLayer('y', 'even');
-            // x = 64; tileY=1 odd, no adjustment
+            // x = 32; tileY=1 odd, even stagger → x -= 32 → 0
             // y = 80
             var result = HexagonalTileToWorldXY(0, 1, null, null, layer);
 
-            expect(result.x).toBeCloseTo(64);
+            expect(result.x).toBeCloseTo(0);
             expect(result.y).toBeCloseTo(80);
         });
 
-        it('should produce different x for even rows compared to odd stagger', function ()
+        it('should move odd rows the other way compared to odd stagger', function ()
         {
             var layerOdd = makeLayer('y', 'odd');
             var layerEven = makeLayer('y', 'even');
-            var rOdd = HexagonalTileToWorldXY(0, 0, null, null, layerOdd);
-            var rEven = HexagonalTileToWorldXY(0, 0, null, null, layerEven);
 
-            // odd offsets left by half, even offsets right by half — 64px difference
-            expect(rEven.x - rOdd.x).toBeCloseTo(64);
+            var evenRow = HexagonalTileToWorldXY(0, 0, null, null, layerEven);
+            expect(evenRow.x).toBeCloseTo(HexagonalTileToWorldXY(0, 0, null, null, layerOdd).x);
+
+            // odd stagger moves odd rows right by half, even stagger moves them left by half — 64px difference
+            var rOdd = HexagonalTileToWorldXY(0, 1, null, null, layerOdd);
+            var rEven = HexagonalTileToWorldXY(0, 1, null, null, layerEven);
+            expect(rOdd.x - rEven.x).toBeCloseTo(64);
             expect(rEven.y).toBeCloseTo(rOdd.y);
         });
     });
@@ -203,39 +209,38 @@ describe('Phaser.Tilemaps.Components.HexagonalTileToWorldXY', function ()
 
     describe('staggerAxis x, staggerIndex odd, no tilemapLayer', function ()
     {
-        it('should calculate world position for tile (0, 0) — even col, odd stagger', function ()
+        it('should calculate world position for tile (0, 0) — even col, no y adjustment', function ()
         {
             var layer = makeLayer('x', 'odd');
             // tileWidthHalf=32, tileHeightHalf=32
             // x = 0 + (1.5*0*32) + 32 = 32
-            // y = 0 + (64*0) + 64 = 64
-            // tileX=0 even, odd stagger → y -= 32 → y=32
+            // y = 0 + (64*0) + 32 = 32; tileX=0 even, no adjustment
             var result = HexagonalTileToWorldXY(0, 0, null, null, layer);
 
             expect(result.x).toBeCloseTo(32);
             expect(result.y).toBeCloseTo(32);
         });
 
-        it('should calculate world position for tile (1, 0) — odd col, no y adjustment', function ()
+        it('should calculate world position for tile (1, 0) — odd col, odd stagger', function ()
         {
             var layer = makeLayer('x', 'odd');
             // x = 0 + (1.5*1*32) + 32 = 48 + 32 = 80
-            // y = 0 + (64*1) + 64 = 128; tileX=1 odd, no adjustment
+            // y = 0 + (64*0) + 32 = 32; tileX=1 odd, odd stagger → y += 32 → 64
             var result = HexagonalTileToWorldXY(1, 0, null, null, layer);
 
             expect(result.x).toBeCloseTo(80);
-            expect(result.y).toBeCloseTo(128);
+            expect(result.y).toBeCloseTo(64);
         });
 
-        it('should calculate world position for tile (2, 0) — even col, odd stagger', function ()
+        it('should calculate world position for tile (2, 0) — even col, no y adjustment', function ()
         {
             var layer = makeLayer('x', 'odd');
             // x = 0 + (1.5*2*32) + 32 = 96 + 32 = 128
-            // y = 0 + (64*2) + 64 = 192; tileX=2 even, odd → y-=32 → 160
+            // y = 0 + (64*0) + 32 = 32; tileX=2 even, no adjustment
             var result = HexagonalTileToWorldXY(2, 0, null, null, layer);
 
             expect(result.x).toBeCloseTo(128);
-            expect(result.y).toBeCloseTo(160);
+            expect(result.y).toBeCloseTo(32);
         });
     });
 
@@ -370,11 +375,68 @@ describe('Phaser.Tilemaps.Components.HexagonalTileToWorldXY', function ()
         it('x axis: x position advances by 1.5 * tileWidthHalf per column', function ()
         {
             var layer = makeLayer('x', 'odd');
-            // For odd cols (no y adjustment), x step = 1.5 * tileWidthHalf = 1.5 * 32 = 48
+            // x step = 1.5 * tileWidthHalf = 1.5 * 32 = 48
             var r1 = HexagonalTileToWorldXY(1, 0, null, null, layer);
             var r3 = HexagonalTileToWorldXY(3, 0, null, null, layer);
 
             expect(r3.x - r1.x).toBeCloseTo(48 * 2);
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Agreement with the drawn tiles and with HexagonalWorldToTileXY
+    // -------------------------------------------------------------------------
+
+    [ 'y', 'x' ].forEach(function (staggerAxis)
+    {
+        [ 'odd', 'even' ].forEach(function (staggerIndex)
+        {
+            describe('staggerAxis ' + staggerAxis + ', staggerIndex ' + staggerIndex + ', compared to the drawn tiles', function ()
+            {
+                var layer;
+
+                beforeEach(function ()
+                {
+                    layer = makeLayer(staggerAxis, staggerIndex, 48, 64);
+                    layer.orientation = CONST.HEXAGONAL;
+                    layer.hexSideLength = (staggerAxis === 'y') ? 32 : 24;
+                });
+
+                it('should return the center of the tile as it is drawn', function ()
+                {
+                    for (var tileY = 0; tileY < 5; tileY++)
+                    {
+                        for (var tileX = 0; tileX < 5; tileX++)
+                        {
+                            var tile = new Tile(layer, 1, tileX, tileY, 48, 64, 48, 64);
+                            var result = HexagonalTileToWorldXY(tileX, tileY, null, null, layer);
+
+                            expect(result.x).toBeCloseTo(tile.pixelX + 24);
+                            expect(result.y).toBeCloseTo(tile.pixelY + 32);
+                        }
+                    }
+                });
+
+                it('should be reversed by HexagonalWorldToTileXY', function ()
+                {
+                    for (var tileY = 0; tileY < 5; tileY++)
+                    {
+                        for (var tileX = 0; tileX < 5; tileX++)
+                        {
+                            var world = HexagonalTileToWorldXY(tileX, tileY, null, null, layer);
+
+                            // Also try points a little away from the center
+                            [ [ 0, 0 ], [ 9, -7 ], [ -9, 7 ] ].forEach(function (offset)
+                            {
+                                var result = HexagonalWorldToTileXY(world.x + offset[0], world.y + offset[1], true, null, null, layer);
+
+                                expect(result.x).toBeCloseTo(tileX);
+                                expect(result.y).toBeCloseTo(tileY);
+                            });
+                        }
+                    }
+                });
+            });
         });
     });
 });

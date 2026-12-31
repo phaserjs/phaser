@@ -46,7 +46,7 @@ var HexagonalWorldToTileXY = function (worldX, worldY, snapToFloor, point, camer
         tileHeight *= tilemapLayer.scaleY;
     }
 
-    //  Hard-coded orientation values for Pointy-Top Hexagons only
+    //  Hard-coded orientation values
     var b0 = 0.5773502691896257; // Math.sqrt(3) / 3
     var b1 = -0.3333333333333333; // -1 / 3
     var b2 = 0;
@@ -115,7 +115,8 @@ var HexagonalWorldToTileXY = function (worldX, worldY, snapToFloor, point, camer
         x = (y % 2 === 0) ? (ri / 2) + qi : (ri / 2) + qi + 0.5;
     }
 
-    return point.set(x, y);
+    //  With a stagger axis of 'x' the hexagons are Flat-Top, so 'ri' is the column and 'x' is the row
+    return (layer.staggerAxis === 'y') ? point.set(x, y) : point.set(y, x);
 };
 
 module.exports = HexagonalWorldToTileXY;
