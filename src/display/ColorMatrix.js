@@ -336,7 +336,9 @@ var ColorMatrix = new Class({
         if (multiply === undefined) { multiply = false; }
 
         var v = value + 1;
-        var o = -0.5 * (v - 1);
+
+        //  Half of 255, as getData divides the addition column by 255, so middle gray does not change
+        var o = -127.5 * (v - 1);
 
         return this.multiply([
             v, 0, 0, 0, o,
