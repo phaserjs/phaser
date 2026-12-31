@@ -64,6 +64,10 @@ There is an ESLint configuration and an Editor Configuration in the v3 folder. *
 
 To test if your code passes our lint config issue the command `npm run lint`.
 
+## Changing the GitHub Actions workflows
+
+The actions used by the workflows in `.github/workflows` are recorded in `.github/workflows/actions.lock`, GitHub's [workflow dependency lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), and GitHub expects every action a workflow uses to be in it. If you add or change a `uses:` line, install the GitHub CLI extension with `gh extension install github/gh-actions-lock`, run `gh actions-lock` at the root of the repository ([how-to](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies)), and commit the updated lockfile with your change.
+
 ## Coding style preferences are not contributions
 
 If your PR is doing little more than changing the Phaser source code into a format / coding style that you prefer then we will automatically close it. All PRs must adhere to the coding style already set-out across the thousands of lines of code in Phaser. Your personal preferences for how things should "look" or be structured do not apply here, sorry. PRs should fix bugs, fix documentation or add features. No changes for the sake of change.
