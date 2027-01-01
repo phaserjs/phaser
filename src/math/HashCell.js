@@ -88,7 +88,7 @@ var worley = function (vector, config, scale)
     {
         var c = vector[i] * scale * cells[i];
         point[i] = Math.floor(c);
-        frac[i] = c % 1;
+        frac[i] = c - point[i];
     }
 
     var value = 0;
@@ -181,7 +181,9 @@ var jitter = function (axes, point, neighbor, config, scale)
 
         if (wrapped)
         {
-            cell[i] %= wrap[i] * scale;
+            //  Keep negative cells in range too, so cell -1 is the last cell of the previous repeat
+            var size = wrap[i] * scale;
+            cell[i] = ((cell[i] % size) + size) % size;
         }
     }
     for (i = 0; i < axes; i++)

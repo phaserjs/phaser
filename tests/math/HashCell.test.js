@@ -325,6 +325,59 @@ describe('Phaser.Math.HashCell', function ()
         });
     });
 
+    describe('repeats and negative input', function ()
+    {
+        //  The distance to a cell changes smoothly, so two inputs this close must give almost the same value
+        var step = 1e-9;
+
+        function expectContinuousAt (edge, config)
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                var other = (i + 0.5) / 20;
+
+                expect(HashCell(edge - step, config)).toBeCloseTo(HashCell(edge, config), 5);
+                expect(HashCell([ edge - step, other ], config)).toBeCloseTo(HashCell([ edge, other ], config), 5);
+                expect(HashCell([ other, edge - step ], config)).toBeCloseTo(HashCell([ other, edge ], config), 5);
+                expect(HashCell([ edge - step, other, 0.3 ], config)).toBeCloseTo(HashCell([ edge, other, 0.3 ], config), 5);
+            }
+        }
+
+        it('should give the same values in the first cell as in its repeat', function ()
+        {
+            var config = { noiseCells: [ 4, 4, 4 ] };
+
+            for (var i = 0; i < 20; i++)
+            {
+                var first = i / 80;
+                var other = (i + 0.5) / 20;
+
+                expect(HashCell(first, config)).toBeCloseTo(HashCell(first + 1, config), 10);
+                expect(HashCell([ first, other ], config)).toBeCloseTo(HashCell([ first + 1, other ], config), 10);
+                expect(HashCell([ other, first ], config)).toBeCloseTo(HashCell([ other, first + 1 ], config), 10);
+                expect(HashCell([ first, other, 0.3 ], config)).toBeCloseTo(HashCell([ first + 1, other, 0.3 ], config), 10);
+            }
+        });
+
+        it('should have no seam at zero', function ()
+        {
+            expectContinuousAt(0);
+            expectContinuousAt(0, { noiseWrap: false });
+        });
+
+        it('should have no seam between cells with negative input', function ()
+        {
+            expectContinuousAt(-0.25, { noiseCells: [ 4, 4, 4 ], noiseWrap: false });
+        });
+
+        it('should repeat for negative input', function ()
+        {
+            var config = { noiseCells: [ 4, 4 ] };
+
+            expect(HashCell([ -0.3, -0.6 ], config)).toBeCloseTo(HashCell([ 0.7, 0.4 ], config), 10);
+        });
+    });
+
     describe('noiseVariation config', function ()
     {
         it('should give the same result with a variation of 1 as by default', function ()
