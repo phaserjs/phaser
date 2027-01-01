@@ -241,7 +241,7 @@ var TweenManager = new Class({
         this.timeScale = 1;
         this.paused = false;
 
-        this.startTime = Date.now();
+        this.startTime = window.performance.now();
         this.prevTime = this.startTime;
         this.nextTime = this.gap;
 
@@ -653,7 +653,7 @@ var TweenManager = new Class({
      */
     getDelta: function (tick)
     {
-        var elapsed = Date.now() - this.prevTime;
+        var elapsed = window.performance.now() - this.prevTime;
 
         if (elapsed > this.maxLag)
         {
