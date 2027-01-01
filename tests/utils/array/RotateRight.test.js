@@ -49,6 +49,22 @@ describe('Phaser.Utils.Array.RotateRight', function ()
         expect(result).toBeNull();
     });
 
+    it('should leave an empty array unchanged when rotating', function ()
+    {
+        var arr = [];
+        var result = RotateRight(arr);
+        expect(arr).toEqual([]);
+        expect(result).toBeUndefined();
+
+        result = RotateRight(arr, 3);
+        expect(arr).toEqual([]);
+        expect(result).toBeUndefined();
+
+        result = RotateRight(arr, 0);
+        expect(arr).toEqual([]);
+        expect(result).toBeNull();
+    });
+
     it('should work with a single element array', function ()
     {
         var arr = [42];

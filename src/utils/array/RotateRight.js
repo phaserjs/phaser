@@ -21,6 +21,12 @@ var RotateRight = function (array, total)
 {
     if (total === undefined) { total = 1; }
 
+    // There is no element to move in an empty array.
+    if (array.length === 0 && total > 0)
+    {
+        return undefined;
+    }
+
     var element = null;
 
     for (var i = 0; i < total; i++)
