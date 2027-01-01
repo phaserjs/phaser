@@ -580,6 +580,111 @@ describe('Phaser.Math.Matrix4', function ()
         });
     });
 
+    describe('multiplyToMat4', function ()
+    {
+        it('should preserve all components when multiplying by identity', function ()
+        {
+            var a = new Matrix4();
+            a.setValues(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+
+            var identity = new Matrix4();
+            var out = new Matrix4().zero();
+
+            var result = a.multiplyToMat4(identity, out);
+
+            expect(result).toBe(out);
+
+            for (var i = 0; i < 16; i++)
+            {
+                expect(out.val[i]).toBeCloseTo(a.val[i], 5);
+            }
+        });
+
+        it('should match multiply for general 4x4 matrices without mutating operands', function ()
+        {
+            var a = new Matrix4();
+            a.setValues(
+                1, 2, 3, 4,
+                5, 6, 7, 8,
+                9, 10, 11, 12,
+                13, 14, 15, 16
+            );
+
+            var b = new Matrix4();
+            b.setValues(
+                2, -1, 3, 0.5,
+                4, 5, -2, 1,
+                -3, 1, 2, 4,
+                0.5, -2, 6, 3
+            );
+
+            var expected = a.clone().multiply(b);
+            var aBefore = Array.from(a.val);
+            var bBefore = Array.from(b.val);
+            var out = new Matrix4();
+
+            var result = a.multiplyToMat4(b, out);
+
+            expect(result).toBe(out);
+
+            for (var i = 0; i < 16; i++)
+            {
+                expect(out.val[i]).toBeCloseTo(expected.val[i], 4);
+                expect(a.val[i]).toBe(aBefore[i]);
+                expect(b.val[i]).toBe(bBefore[i]);
+            }
+        });
+
+        it('should match multiplyMatrices for combined rotation and translation transforms', function ()
+        {
+            var a = new Matrix4().rotateZ(Math.PI / 3).translateXYZ(2, -4, 6);
+            var b = new Matrix4().rotateX(Math.PI / 5).translateXYZ(-1, 3, 5);
+
+            var expected = new Matrix4().multiplyMatrices(a, b);
+            var out = new Matrix4();
+
+            a.multiplyToMat4(b, out);
+
+            for (var i = 0; i < 16; i++)
+            {
+                expect(out.val[i]).toBeCloseTo(expected.val[i], 5);
+            }
+        });
+
+        it('should produce the correct result when out aliases this or src', function ()
+        {
+            var a = new Matrix4();
+            a.setValues(
+                1, 2, 3, 4,
+                5, 6, 7, 8,
+                9, 10, 11, 12,
+                13, 14, 15, 16
+            );
+
+            var b = new Matrix4();
+            b.setValues(
+                2, -1, 3, 0.5,
+                4, 5, -2, 1,
+                -3, 1, 2, 4,
+                0.5, -2, 6, 3
+            );
+
+            var expected = a.clone().multiply(b);
+
+            var aliasA = a.clone();
+            aliasA.multiplyToMat4(b, aliasA);
+
+            var aliasB = b.clone();
+            a.multiplyToMat4(aliasB, aliasB);
+
+            for (var i = 0; i < 16; i++)
+            {
+                expect(aliasA.val[i]).toBeCloseTo(expected.val[i], 4);
+                expect(aliasB.val[i]).toBeCloseTo(expected.val[i], 4);
+            }
+        });
+    });
+
     describe('adjoint', function ()
     {
         it('should return the identity for the identity matrix (scaled by det=1)', function ()

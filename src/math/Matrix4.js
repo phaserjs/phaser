@@ -1654,9 +1654,9 @@ var Matrix4 = new Class({
 
         return out.setValues(
             b00 * a00 + b01 * a10 + b02 * a20 + b03 * a30,
-            b01 * a01 + b01 * a11 + b02 * a21 + b03 * a31,
-            b02 * a02 + b01 * a12 + b02 * a22 + b03 * a32,
-            b03 * a03 + b01 * a13 + b02 * a23 + b03 * a33,
+            b00 * a01 + b01 * a11 + b02 * a21 + b03 * a31,
+            b00 * a02 + b01 * a12 + b02 * a22 + b03 * a32,
+            b00 * a03 + b01 * a13 + b02 * a23 + b03 * a33,
 
             b10 * a00 + b11 * a10 + b12 * a20 + b13 * a30,
             b10 * a01 + b11 * a11 + b12 * a21 + b13 * a31,
