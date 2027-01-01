@@ -219,7 +219,11 @@ var EllipseCurve = new Class({
             deltaAngle -= twoPi;
         }
 
-        if (deltaAngle < Number.EPSILON)
+        //  end - start rounds, so a full turn such as 2 to 362 degrees can wrap to a few ULPs instead of 0.
+        //  Treat anything that small, relative to the angles, as a full turn.
+        var tolerance = 4 * Number.EPSILON * Math.max(1, Math.abs(this._startAngle), Math.abs(this._endAngle));
+
+        if (deltaAngle < tolerance)
         {
             if (samePoints)
             {
@@ -233,7 +237,8 @@ var EllipseCurve = new Class({
 
         if (this._clockwise && !samePoints)
         {
-            if (deltaAngle === twoPi)
+            //  The same rounding can leave a full turn a few ULPs short of 2 PI
+            if (twoPi - deltaAngle < tolerance)
             {
                 deltaAngle = - twoPi;
             }
