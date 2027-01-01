@@ -7,7 +7,7 @@
 
 /**
  * Calculate the distance between two sets of coordinates using the generalized power formula:
- * `sqrt((x2 - x1)^pow + (y2 - y1)^pow)`. When `pow` is `2` this is equivalent to standard
+ * `sqrt(|x2 - x1|^pow + |y2 - y1|^pow)`. When `pow` is `2` this is equivalent to standard
  * Euclidean distance. Increasing `pow` emphasizes larger axis differences.
  *
  * @function Phaser.Math.Distance.Power
@@ -25,7 +25,7 @@ var DistancePower = function (x1, y1, x2, y2, pow)
 {
     if (pow === undefined) { pow = 2; }
 
-    return Math.sqrt(Math.pow(x2 - x1, pow) + Math.pow(y2 - y1, pow));
+    return Math.sqrt(Math.pow(Math.abs(x2 - x1), pow) + Math.pow(Math.abs(y2 - y1), pow));
 };
 
 module.exports = DistancePower;
