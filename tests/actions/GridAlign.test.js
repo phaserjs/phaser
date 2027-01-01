@@ -342,4 +342,47 @@ describe('Phaser.Actions.GridAlign', function ()
         expect(items[2].x).toBe(200);
         expect(items[2].y).toBe(300);
     });
+
+    it('should wrap to the next row when cellWidth is fractional', function ()
+    {
+        var items = createItems(14);
+        var cellWidth = 800 / 6;
+
+        GridAlign(items, { width: 6, height: 3, cellWidth: cellWidth, cellHeight: 50, x: 0, y: 0 });
+
+        for (var i = 0; i < items.length; i++)
+        {
+            expect(items[i].x).toBeCloseTo((i % 6) * cellWidth, 6);
+            expect(items[i].y).toBe(Math.floor(i / 6) * 50);
+        }
+    });
+
+    it('should advance to the next column when cellHeight is fractional and only height is set', function ()
+    {
+        var items = createItems(14);
+        var cellHeight = 800 / 6;
+
+        GridAlign(items, { height: 6, cellWidth: 50, cellHeight: cellHeight, x: 0, y: 0 });
+
+        for (var i = 0; i < items.length; i++)
+        {
+            expect(items[i].x).toBe(Math.floor(i / 6) * 50);
+            expect(items[i].y).toBeCloseTo((i % 6) * cellHeight, 6);
+        }
+    });
+
+    it('should stop placing items when a grid with a fractional cellHeight is full', function ()
+    {
+        var items = createItems(8);
+
+        items[6].x = 999;
+        items[7].x = 999;
+
+        GridAlign(items, { width: 1, height: 6, cellWidth: 50, cellHeight: 800 / 6, x: 0, y: 0 });
+
+        expect(items[5].x).toBe(0);
+        expect(items[5].y).toBeCloseTo(5 * 800 / 6, 6);
+        expect(items[6].x).toBe(999);
+        expect(items[7].x).toBe(999);
+    });
 });
