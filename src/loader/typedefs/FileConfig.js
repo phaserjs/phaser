@@ -19,7 +19,7 @@
  * @property {Phaser.Types.Loader.XHRSettingsObject} [atlasXhrSettings] - Extra XHR Settings specifically for the atlas json file.
  * @property {string} [normalMap] - The filename of an associated normal map. It uses the same path and url to load as the texture image.
  * @property {AudioContext} [context] - The optional AudioContext this file will use to process itself (only used by Sound objects).
- * @property {string} [jsonURL] - The absolute or relative URL to load the json file from. Or a well formed JSON object to use instead.
+ * @property {object|string} [jsonURL] - The absolute or relative URL to load the json file from. Or a well formed JSON object to use instead.
  * @property {Phaser.Types.Loader.XHRSettingsObject} [jsonXhrSettings] - Extra XHR Settings specifically for the json file.
  * @property {{(string|string[])}} [audioURL] - The absolute or relative URL to load the audio file from.
  * @property {any} [audioConfig] - The audio configuration options.

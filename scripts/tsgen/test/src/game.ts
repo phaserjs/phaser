@@ -36,6 +36,15 @@ class BootScene extends Phaser.Scene {
         this.load.html('form', 'assets/form.html');
         this.load.video('intro', 'assets/intro.mp4');
 
+        // Loader - JSON data passed as an object instead of a URL (#7493)
+        const atlasData = { textures: [{ image: 'tiles.png', format: 'RGBA8888', size: { w: 32, h: 32 }, scale: 1, frames: [] }] };
+        const audioSpriteData = { resources: ['beep.wav'], spritemap: { beep: { start: 0, end: 0.2, loop: false } } };
+        this.load.multiatlas('multi', atlasData);
+        this.load.multiatlas({ key: 'multiConfig', atlasURL: atlasData });
+        this.load.audioSprite('sprite', audioSpriteData, 'beep.wav');
+        this.load.audioSprite({ key: 'spriteConfig', jsonURL: audioSpriteData, audioURL: 'beep.wav' });
+        this.load.audioSprite({ key: 'spriteConfigUrl', jsonURL: 'sounds.json', audioURL: 'beep.wav' });
+
         // Loader events
         this.load.on(Phaser.Loader.Events.COMPLETE, () => {});
         this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {});

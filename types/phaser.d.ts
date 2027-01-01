@@ -95387,7 +95387,7 @@ declare namespace Phaser {
                  * @param audioXhrSettings An XHR Settings configuration object for the audio file. Used in replacement of the Loaders default XHR Settings.
                  * @param jsonXhrSettings An XHR Settings configuration object for the json file. Used in replacement of the Loaders default XHR Settings.
                  */
-                constructor(loader: Phaser.Loader.LoaderPlugin, key: string | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig, jsonURL: string, audioURL?: Object, audioConfig?: any, audioXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, jsonXhrSettings?: Phaser.Types.Loader.XHRSettingsObject);
+                constructor(loader: Phaser.Loader.LoaderPlugin, key: string | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig, jsonURL?: object | string, audioURL?: Object, audioConfig?: any, audioXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, jsonXhrSettings?: Phaser.Types.Loader.XHRSettingsObject);
 
                 /**
                  * Called by each File when it finishes loading.
@@ -95830,7 +95830,7 @@ declare namespace Phaser {
                  * @param atlasXhrSettings Extra XHR Settings specifically for the atlas json file.
                  * @param textureXhrSettings Extra XHR Settings specifically for the texture files.
                  */
-                constructor(loader: Phaser.Loader.LoaderPlugin, key: string | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig, atlasURL?: string, path?: string, baseURL?: string, atlasXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, textureXhrSettings?: Phaser.Types.Loader.XHRSettingsObject);
+                constructor(loader: Phaser.Loader.LoaderPlugin, key: string | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig, atlasURL?: object | string, path?: string, baseURL?: string, atlasXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, textureXhrSettings?: Phaser.Types.Loader.XHRSettingsObject);
 
                 /**
                  * Called by each File when it finishes loading. When the JSON atlas file completes, this method
@@ -97021,7 +97021,7 @@ declare namespace Phaser {
              * @param jsonXhrSettings An XHR Settings configuration object for the json file. Used in replacement of the Loaders default XHR Settings.
              * @returns The Loader.
              */
-            audioSprite(key: string | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig[], jsonURL: string, audioURL?: string | string[], audioConfig?: any, audioXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, jsonXhrSettings?: Phaser.Types.Loader.XHRSettingsObject): this;
+            audioSprite(key: string | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig | Phaser.Types.Loader.FileTypes.AudioSpriteFileConfig[], jsonURL?: object | string, audioURL?: string | string[], audioConfig?: any, audioXhrSettings?: Phaser.Types.Loader.XHRSettingsObject, jsonXhrSettings?: Phaser.Types.Loader.XHRSettingsObject): this;
 
             /**
              * Adds a Binary file, or array of Binary files, to the current load queue.
@@ -97914,7 +97914,7 @@ declare namespace Phaser {
              * @param atlasXhrSettings An XHR Settings configuration object for the atlas json file. Used in replacement of the Loaders default XHR Settings.
              * @returns The Loader instance.
              */
-            multiatlas(key: string | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig[], atlasURL?: string, path?: string, baseURL?: string, atlasXhrSettings?: Phaser.Types.Loader.XHRSettingsObject): this;
+            multiatlas(key: string | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig | Phaser.Types.Loader.FileTypes.MultiAtlasFileConfig[], atlasURL?: object | string, path?: string, baseURL?: string, atlasXhrSettings?: Phaser.Types.Loader.XHRSettingsObject): this;
 
             /**
              * Adds an array of Script files to the current load queue.
@@ -109351,7 +109351,7 @@ declare namespace Phaser {
                     /**
                      * The absolute or relative URL to load the json file from. Or a well formed JSON object to use instead.
                      */
-                    jsonURL: string;
+                    jsonURL: object | string;
                     /**
                      * Extra XHR Settings specifically for the json file.
                      */
@@ -109698,11 +109698,11 @@ declare namespace Phaser {
                     /**
                      * The absolute or relative URL to load the multi atlas json file from. Or, a well formed JSON object.
                      */
-                    atlasURL?: string;
+                    atlasURL?: object | string;
                     /**
                      * An alias for 'atlasURL'. If given, it overrides anything set in 'atlasURL'.
                      */
-                    url?: string;
+                    url?: object | string;
                     /**
                      * The default file extension to use for the atlas json if no url is provided.
                      */
@@ -110224,7 +110224,7 @@ declare namespace Phaser {
                 /**
                  * The absolute or relative URL to load the json file from. Or a well formed JSON object to use instead.
                  */
-                jsonURL?: string;
+                jsonURL?: object | string;
                 /**
                  * Extra XHR Settings specifically for the json file.
                  */
