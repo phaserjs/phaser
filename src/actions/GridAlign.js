@@ -55,10 +55,9 @@ var GridAlign = function (items, options)
     var x = GetFastValue(options, 'x', 0);
     var y = GetFastValue(options, 'y', 0);
 
-    var cx = 0;
-    var cy = 0;
-    var w = (width * cellWidth);
-    var h = (height * cellHeight);
+    //  Count whole columns and rows, as adding up fractional cell sizes may never equal the full grid size
+    var column = 0;
+    var row = 0;
 
     tempZone.setPosition(x, y);
     tempZone.setSize(cellWidth, cellHeight);
@@ -80,17 +79,17 @@ var GridAlign = function (items, options)
         else if (heightSet && !widthSet)
         {
             //  We keep laying them out until we hit the column limit
-            cy += cellHeight;
+            row++;
             tempZone.y += cellHeight;
 
-            if (cy === h)
+            if (row === height)
             {
-                cy = 0;
-                cx += cellWidth;
+                row = 0;
+                column++;
                 tempZone.y = y;
                 tempZone.x += cellWidth;
 
-                if (cx === w)
+                if (column === width)
                 {
                     //  We've hit the column limit, so return, even if there are items left
                     break;
@@ -100,17 +99,17 @@ var GridAlign = function (items, options)
         else
         {
             //  We keep laying them out until we hit the column limit
-            cx += cellWidth;
+            column++;
             tempZone.x += cellWidth;
 
-            if (cx === w)
+            if (column === width)
             {
-                cx = 0;
-                cy += cellHeight;
+                column = 0;
+                row++;
                 tempZone.x = x;
                 tempZone.y += cellHeight;
 
-                if (cy === h)
+                if (row === height)
                 {
                     //  We've hit the column limit, so return, even if there are items left
                     break;
