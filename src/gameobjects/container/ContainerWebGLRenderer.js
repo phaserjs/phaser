@@ -115,7 +115,10 @@ var ContainerWebGLRenderer = function (renderer, container, drawingContext, pare
                 if (currentContext !== baseContext)
                 {
                     currentContext = baseContext;
-                    currentContext.use();
+
+                    //  Flush the previous sibling's batch without calling use(),
+                    //  which would clear baseContext when it is an auto-clearing framebuffer
+                    renderer.renderNodes.finishBatch();
                 }
             }
             else if (child.blendMode !== currentContext.blendMode)

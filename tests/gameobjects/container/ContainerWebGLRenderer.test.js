@@ -484,11 +484,31 @@ describe('ContainerWebGLRenderer', function ()
             var nested = makeChild({ blendMode: -1 }); // e.g. a nested Container
             var container = makeContainer([ blended, nested ], { blendMode: -1 });
 
-            ContainerWebGLRenderer({}, container, ctx, null, 0, [], 0);
+            var renderer = { renderNodes: { finishBatch: vi.fn() } };
+
+            ContainerWebGLRenderer(renderer, container, ctx, null, 0, [], 0);
 
             expect(blended.renderWebGLStep.mock.calls[0][2]).toBe(addCtx);
             expect(nested.renderWebGLStep.mock.calls[0][2]).toBe(ctx);
-            expect(ctx.use).toHaveBeenCalled();
+            expect(renderer.renderNodes.finishBatch).toHaveBeenCalled();
+        });
+
+        it('should not call use() on the base context when returning to it from a blended sibling (#7457)', function ()
+        {
+            //  use() clears a context with autoClear set, such as the pooled framebuffer
+            //  of a filtered Container, which would erase the children drawn before
+            var addCtx = makeContext(1);
+            var ctx = makeContext(0);
+            ctx.getClone.mockReturnValue(addCtx);
+
+            var blended = makeChild({ blendMode: 1 });
+            var nested = makeChild({ blendMode: -1 });
+            var container = makeContainer([ blended, nested ], { blendMode: -1 });
+
+            ContainerWebGLRenderer({ renderNodes: { finishBatch: vi.fn() } }, container, ctx, null, 0, [], 0);
+
+            expect(nested.renderWebGLStep.mock.calls[0][2]).toBe(ctx);
+            expect(ctx.use).not.toHaveBeenCalled();
         });
 
         it('should keep the blend mode for consecutive siblings with the same blend mode', function ()
