@@ -241,6 +241,25 @@ describe('Phaser.Tilemaps.Parsers.Tiled.ParseObjectLayers', function ()
         expect(result[0].opacity).toBeCloseTo(0.25);
     });
 
+    it('should multiply the opacity of each group once through two levels of nesting', function ()
+    {
+        var json = makeJson([
+            makeGroupLayer('Outer', [
+                makeGroupLayer('Inner', [makeObjectLayer('Objects', [], { opacity: 0.5 })], { opacity: 0.8 })
+            ], { opacity: 0.5 })
+        ]);
+        var result = ParseObjectLayers(json);
+        expect(result[0].opacity).toBeCloseTo(0.2);
+    });
+
+    it('should not change the opacity of group layers in the map data', function ()
+    {
+        var inner = makeGroupLayer('Inner', [makeObjectLayer('Objects')], { opacity: 0.8 });
+        var json = makeJson([makeGroupLayer('Outer', [inner], { opacity: 0.5 })]);
+        ParseObjectLayers(json);
+        expect(inner.opacity).toBe(0.8);
+    });
+
     it('should set visibility to false when the parent group is hidden', function ()
     {
         var json = makeJson([
