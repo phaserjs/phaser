@@ -9,6 +9,9 @@ var Class = require('../utils/Class');
 var EventEmitter = require('eventemitter3');
 var Events = require('./events');
 
+//  Above this many removals in one update, a single pass over the active list is quicker
+var BULK_REMOVE = 16;
+
 /**
  * @classdesc
  * A Process Queue maintains three internal lists.
@@ -88,6 +91,26 @@ var ProcessQueue = new Class({
         this._destroy = [];
 
         /**
+         * The items in the `pending` list, so they can be looked up without searching it.
+         *
+         * @name Phaser.Structs.ProcessQueue#_pendingSet
+         * @type {Set.<*>}
+         * @private
+         * @since 4.4.0
+         */
+        this._pendingSet = new Set();
+
+        /**
+         * The items in the `active` list, so they can be looked up without searching it.
+         *
+         * @name Phaser.Structs.ProcessQueue#_activeSet
+         * @type {Set.<*>}
+         * @private
+         * @since 4.4.0
+         */
+        this._activeSet = new Set();
+
+        /**
          * The total number of items awaiting processing.
          *
          * @name Phaser.Structs.ProcessQueue#_toProcess
@@ -123,7 +146,7 @@ var ProcessQueue = new Class({
      */
     isActive: function (item)
     {
-        return (this._active.indexOf(item) > -1);
+        return this._activeSet.has(item);
     },
 
     /**
@@ -141,7 +164,7 @@ var ProcessQueue = new Class({
      */
     isPending: function (item)
     {
-        return (this._toProcess > 0 && this._pending.indexOf(item) > -1);
+        return this._pendingSet.has(item);
     },
 
     /**
@@ -186,6 +209,7 @@ var ProcessQueue = new Class({
         }
 
         this._pending.push(item);
+        this._pendingSet.add(item);
 
         this._toProcess++;
 
@@ -221,6 +245,8 @@ var ProcessQueue = new Class({
                 //  Remove directly, no need to wait for an update loop
                 pending.splice(idx, 1);
             }
+
+            this._pendingSet.delete(item);
         }
         else if (this.isActive(item))
         {
@@ -291,6 +317,11 @@ var ProcessQueue = new Class({
         var item;
 
         //  Clear the 'destroy' list
+        if (this.checkQueue && list.length > BULK_REMOVE)
+        {
+            this.bulkRemove();
+        }
+
         for (i = 0; i < list.length; i++)
         {
             item = list[i];
@@ -301,6 +332,12 @@ var ProcessQueue = new Class({
             if (idx !== -1)
             {
                 active.splice(idx, 1);
+
+                //  Without `checkQueue` the same item can be active more than once
+                if (this.checkQueue || active.indexOf(item) === -1)
+                {
+                    this._activeSet.delete(item);
+                }
 
                 this.emit(Events.PROCESS_QUEUE_REMOVE, item);
             }
@@ -317,20 +354,68 @@ var ProcessQueue = new Class({
         {
             item = list[i];
 
-            if (!this.checkQueue || (this.checkQueue && active.indexOf(item) === -1))
+            if (!this.checkQueue || (this.checkQueue && !this._activeSet.has(item)))
             {
                 active.push(item);
+                this._activeSet.add(item);
 
                 this.emit(Events.PROCESS_QUEUE_ADD, item);
             }
         }
 
         list.length = 0;
+        this._pendingSet.clear();
 
         this._toProcess = 0;
 
         //  The owner of this queue can now safely do whatever it needs to with the active list
         return active;
+    },
+
+    /**
+     * Removes every item in the 'destroy' list from the active list in a single pass, rather than
+     * searching and splicing the active list once per item.
+     *
+     * @method Phaser.Structs.ProcessQueue#bulkRemove
+     * @private
+     * @fires Phaser.Structs.Events#PROCESS_QUEUE_REMOVE
+     * @since 4.4.0
+     */
+    bulkRemove: function ()
+    {
+        var active = this._active;
+        var activeSet = this._activeSet;
+
+        //  The event handlers below can queue more items, so take the current ones
+        var list = this._destroy.splice(0);
+        var removed = [];
+        var i;
+
+        for (i = 0; i < list.length; i++)
+        {
+            //  An item can be in the list twice, but is only removed once
+            if (activeSet.delete(list[i]))
+            {
+                removed.push(list[i]);
+            }
+        }
+
+        var length = 0;
+
+        for (i = 0; i < active.length; i++)
+        {
+            if (activeSet.has(active[i]))
+            {
+                active[length++] = active[i];
+            }
+        }
+
+        active.length = length;
+
+        for (i = 0; i < removed.length; i++)
+        {
+            this.emit(Events.PROCESS_QUEUE_REMOVE, removed[i]);
+        }
     },
 
     /**
@@ -381,6 +466,9 @@ var ProcessQueue = new Class({
         this._pending = [];
         this._active = [];
         this._destroy = [];
+
+        this._pendingSet.clear();
+        this._activeSet.clear();
     }
 
 });

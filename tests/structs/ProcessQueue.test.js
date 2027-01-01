@@ -517,4 +517,75 @@ describe('ProcessQueue', function ()
             expect(queue.length).toBe(0);
         });
     });
+
+    describe('bulk removal', function ()
+    {
+        function fill (q, total)
+        {
+            var items = [];
+
+            for (var i = 0; i < total; i++) { items.push({ id: i }); q.add(items[i]); }
+
+            q.update();
+
+            return items;
+        }
+
+        it('should remove many items and keep the order of the rest', function ()
+        {
+            var q = new ProcessQueue();
+            q.checkQueue = true;
+            var items = fill(q, 100);
+            var removed = [];
+
+            q.on('remove', function (item) { removed.push(item.id); });
+
+            for (var i = 98; i >= 0; i -= 2) { q.remove(items[i]); q.remove(items[i]); }
+
+            q.update();
+
+            expect(q.getActive().map(function (o) { return o.id; })).toEqual(items.filter(function (o) { return o.id % 2; }).map(function (o) { return o.id; }));
+            expect(removed.length).toBe(50);
+            expect(removed[0]).toBe(98);
+            expect(q.isActive(items[0])).toBe(false);
+            expect(q.isActive(items[1])).toBe(true);
+        });
+
+        it('should process items removed and added by a remove handler', function ()
+        {
+            var q = new ProcessQueue();
+            q.checkQueue = true;
+            var items = fill(q, 100);
+            var extra = { id: 'extra' };
+
+            q.once('remove', function () { q.remove(items[99]); q.add(extra); });
+
+            for (var i = 0; i < 50; i++) { q.remove(items[i]); }
+
+            q.update();
+
+            expect(q.length).toBe(50);
+            expect(q.isActive(items[99])).toBe(false);
+            expect(q.getActive()[49]).toBe(extra);
+        });
+
+        it('should remove one copy at a time when checkQueue is off', function ()
+        {
+            var q = new ProcessQueue();
+            var item = { id: 1 };
+
+            q.add(item);
+            q.update();
+            q.add(item);
+            q.update();
+
+            expect(q.length).toBe(2);
+
+            q.remove(item);
+            q.update();
+
+            expect(q.length).toBe(1);
+            expect(q.isActive(item)).toBe(true);
+        });
+    });
 });

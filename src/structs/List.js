@@ -417,6 +417,14 @@ var List = new Class({
      */
     remove: function (child, skipCallback)
     {
+        var last = this.list.length - 1;
+
+        //  Clearing a list from the end would otherwise search all of it for every child
+        if (last >= 0 && this.list[last] === child)
+        {
+            return this.removeAt(last, skipCallback);
+        }
+
         if (skipCallback)
         {
             return ArrayUtils.Remove(this.list, child);
