@@ -64,6 +64,16 @@ describe('Phaser.Math.Snap.Floor', function ()
         expect(SnapFloor(1.9, 0.5)).toBeCloseTo(1.5);
     });
 
+    it('should not drop a step when value / gap is a rounding error below a whole number', function ()
+    {
+        //  0.7 / 0.1 is 6.999999999999999 in floating point
+        expect(SnapFloor(0.7, 0.1)).toBeCloseTo(0.7, 10);
+        expect(SnapFloor(-19.9, 0.1)).toBeCloseTo(-19.9, 10);
+        expect(SnapFloor(4.35, 0.05)).toBeCloseTo(4.35, 10);
+        expect(SnapFloor(0.7, 0.1, 0, true)).toBeCloseTo(7, 10);
+        expect(SnapFloor(0.69, 0.1)).toBeCloseTo(0.6, 10);
+    });
+
     it('should work with floating point values', function ()
     {
         expect(SnapFloor(12.9, 5)).toBe(10);

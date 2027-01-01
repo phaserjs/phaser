@@ -31,7 +31,18 @@ var SnapCeil = function (value, gap, start, divide)
     }
 
     value -= start;
-    value = gap * Math.ceil(value / gap);
+
+    var steps = value / gap;
+    var nearest = Math.round(steps);
+
+    //  value / gap can land a rounding error away from a whole number of steps
+    //  (0.7 / 0.07 is 10.000000000000002), which would ceil to the wrong step
+    if (Math.abs(steps - nearest) <= 1e-12 * Math.abs(nearest))
+    {
+        steps = nearest;
+    }
+
+    value = gap * Math.ceil(steps);
 
     return (divide) ? (start + value) / gap : start + value;
 };

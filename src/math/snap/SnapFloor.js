@@ -31,7 +31,18 @@ var SnapFloor = function (value, gap, start, divide)
     }
 
     value -= start;
-    value = gap * Math.floor(value / gap);
+
+    var steps = value / gap;
+    var nearest = Math.round(steps);
+
+    //  value / gap can land a rounding error away from a whole number of steps
+    //  (0.7 / 0.1 is 6.999999999999999), which would floor to the wrong step
+    if (Math.abs(steps - nearest) <= 1e-12 * Math.abs(nearest))
+    {
+        steps = nearest;
+    }
+
+    value = gap * Math.floor(steps);
 
     return (divide) ? (start + value) / gap : start + value;
 };
