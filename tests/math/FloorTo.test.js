@@ -82,4 +82,13 @@ describe('Phaser.Math.FloorTo', function ()
         expect(FloorTo(-1.55, -1)).toBeCloseTo(-1.6, 10);
         expect(FloorTo(-9.91, -1)).toBeCloseTo(-10.0, 10);
     });
+
+    it('should not drop a place when value * base^-place is a rounding error below a whole number', function ()
+    {
+        //  1.15 * 100 is 114.99999999999999 in floating point
+        expect(FloorTo(1.15, -2)).toBeCloseTo(1.15, 10);
+        expect(FloorTo(4.35, -2)).toBeCloseTo(4.35, 10);
+        expect(FloorTo(0.29, -2)).toBeCloseTo(0.29, 10);
+        expect(FloorTo(1.159, -2)).toBeCloseTo(1.15, 10);
+    });
 });

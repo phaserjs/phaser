@@ -93,4 +93,12 @@ describe('Phaser.Math.CeilTo', function ()
     {
         expect(CeilTo(3.2, 1)).toBe(CeilTo(3.2, 1, 10));
     });
+
+    it('should not add a place when value * base^-place is a rounding error above a whole number', function ()
+    {
+        //  0.07 * 100 is 7.000000000000001 in floating point
+        expect(CeilTo(0.07, -2)).toBeCloseTo(0.07, 10);
+        expect(CeilTo(-19.9, -2)).toBeCloseTo(-19.9, 10);
+        expect(CeilTo(0.071, -2)).toBeCloseTo(0.08, 10);
+    });
 });
