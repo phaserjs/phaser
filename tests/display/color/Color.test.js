@@ -439,6 +439,16 @@ describe('Phaser.Display.Color', function ()
             color.saturate(50);
             expect(color.s).toBeCloseTo(before + 0.5, 2);
         });
+
+        it('should not raise the saturation above 1', function ()
+        {
+            var color = new Color(200, 100, 100);
+            color.saturate(100);
+            expect(color.s).toBe(1);
+            expect(color.red).toBe(200);
+            expect(color.green).toBe(0);
+            expect(color.blue).toBe(0);
+        });
     });
 
     describe('desaturate', function ()
@@ -467,6 +477,16 @@ describe('Phaser.Display.Color', function ()
             var before = color.s;
             color.desaturate(50);
             expect(color.s).toBeCloseTo(before - 0.5, 2);
+        });
+
+        it('should not lower the saturation below 0', function ()
+        {
+            var color = new Color(200, 100, 100);
+            color.desaturate(100);
+            expect(color.s).toBe(0);
+            expect(color.red).toBe(200);
+            expect(color.green).toBe(200);
+            expect(color.blue).toBe(200);
         });
     });
 
@@ -497,6 +517,16 @@ describe('Phaser.Display.Color', function ()
             color.lighten(25);
             expect(color.v).toBeCloseTo(before + 0.25, 2);
         });
+
+        it('should not raise the value above 1', function ()
+        {
+            var color = new Color(200, 100, 100);
+            color.lighten(100);
+            expect(color.v).toBe(1);
+            expect(color.red).toBe(255);
+            expect(color.green).toBe(128);
+            expect(color.blue).toBe(128);
+        });
     });
 
     describe('darken', function ()
@@ -525,6 +555,16 @@ describe('Phaser.Display.Color', function ()
             var before = color.v;
             color.darken(25);
             expect(color.v).toBeCloseTo(before - 0.25, 2);
+        });
+
+        it('should not lower the value below 0', function ()
+        {
+            var color = new Color(100, 100, 100);
+            color.darken(100);
+            expect(color.v).toBe(0);
+            expect(color.red).toBe(0);
+            expect(color.green).toBe(0);
+            expect(color.blue).toBe(0);
         });
     });
 
