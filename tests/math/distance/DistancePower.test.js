@@ -74,4 +74,14 @@ describe('Phaser.Math.Distance.Power', function ()
         expect(DistancePower(0, 0, -3, -4)).toBeGreaterThanOrEqual(0);
         expect(DistancePower(100, 200, -50, -100)).toBeGreaterThanOrEqual(0);
     });
+
+    it('should be symmetric for odd powers', function ()
+    {
+        // Without absolute values, an odd power of a negative difference is
+        // negative, so swapping the points could make the sum negative and
+        // the square root NaN.
+        expect(DistancePower(3, 4, 0, 0, 1)).toBeCloseTo(Math.sqrt(7));
+        expect(DistancePower(3, 4, 0, 0, 3)).toBeCloseTo(Math.sqrt(91));
+        expect(DistancePower(1, 0, 0, 0, 3)).toBe(1);
+    });
 });
