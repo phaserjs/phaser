@@ -4,12 +4,12 @@ describe('Phaser.Math.Easing.Back.Out', function ()
 {
     it('should return 0 when v is 0', function ()
     {
-        expect(Out(0)).toBeCloseTo(0, 10);
+        expect(Out(0)).toBe(0);
     });
 
     it('should return 1 when v is 1', function ()
     {
-        expect(Out(1)).toBeCloseTo(1, 10);
+        expect(Out(1)).toBe(1);
     });
 
     it('should overshoot above 1 at mid-range values with default overshoot', function ()

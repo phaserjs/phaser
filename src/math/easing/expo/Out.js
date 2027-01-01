@@ -17,6 +17,16 @@
  */
 var Out = function (v)
 {
+    //  2^-10v only reaches 0 at infinity, so return the ends exactly
+    if (v === 0)
+    {
+        return 0;
+    }
+    else if (v === 1)
+    {
+        return 1;
+    }
+
     return 1 - Math.pow(2, -10 * v);
 };
 

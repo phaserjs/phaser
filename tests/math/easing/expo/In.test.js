@@ -2,15 +2,15 @@ var In = require('../../../../src/math/easing/expo/In');
 
 describe('Phaser.Math.Easing.Expo.In', function ()
 {
-    it('should return approximately 0.999 when v is 1', function ()
+    it('should return exactly 1 when v is 1', function ()
     {
-        expect(In(1)).toBeCloseTo(0.999, 5);
+        expect(In(1)).toBe(1);
     });
 
-    it('should return a near-zero negative value when v is 0', function ()
+    it('should return exactly 0 when v is 0', function ()
     {
-        // Math.pow(2, -10) - 0.001 ≈ -0.0000234375
-        expect(In(0)).toBeCloseTo(-0.0000234375, 5);
+        // The formula alone gives Math.pow(2, -10) - 0.001 ≈ -0.0000234375
+        expect(In(0)).toBe(0);
     });
 
     it('should return a small positive value when v is 0.5', function ()
@@ -51,9 +51,9 @@ describe('Phaser.Math.Easing.Expo.In', function ()
         expect(typeof In(1)).toBe('number');
     });
 
-    it('should return values less than 1 for all inputs in range [0, 1]', function ()
+    it('should return values less than 1 for all inputs in range [0, 1)', function ()
     {
-        for (var i = 0; i <= 10; i++)
+        for (var i = 0; i < 10; i++)
         {
             var v = i / 10;
             expect(In(v)).toBeLessThan(1);
