@@ -1,4 +1,6 @@
 var Matrix4 = require('../../src/math/Matrix4');
+var Quaternion = require('../../src/math/Quaternion');
+var Vector3 = require('../../src/math/Vector3');
 
 describe('Phaser.Math.Matrix4', function ()
 {
@@ -620,6 +622,43 @@ describe('Phaser.Math.Matrix4', function ()
             expect(v[0]).toBeCloseTo(-1, 5);
             expect(v[5]).toBeCloseTo(1, 5);
             expect(v[10]).toBeCloseTo(-1, 5);
+        });
+
+        it('should rotate 90 degrees around Z axis like rotateZ', function ()
+        {
+            var axis = { x: 0, y: 0, z: 1 };
+            var m = new Matrix4();
+            m.makeRotationAxis(axis, Math.PI / 2);
+            var v = m.val;
+
+            //  Column-major, same values as the rotateZ test
+            expect(v[0]).toBeCloseTo(0, 5);
+            expect(v[1]).toBeCloseTo(1, 5);
+            expect(v[4]).toBeCloseTo(-1, 5);
+            expect(v[5]).toBeCloseTo(0, 5);
+
+            //  (1, 0, 0) turns to (0, 1, 0)
+            var p = new Vector3(1, 0, 0).transformMat4(m);
+
+            expect(p.x).toBeCloseTo(0, 5);
+            expect(p.y).toBeCloseTo(1, 5);
+            expect(p.z).toBeCloseTo(0, 5);
+        });
+
+        it('should match rotate and fromQuat for any axis and angle', function ()
+        {
+            var axis = new Vector3(1, 2, 3).normalize();
+            var angle = 0.7;
+
+            var m = new Matrix4().makeRotationAxis(axis, angle);
+            var rotated = new Matrix4().rotate(angle, axis);
+            var fromQuat = new Matrix4().fromQuat(new Quaternion().setAxisAngle(axis, angle));
+
+            for (var i = 0; i < 16; i++)
+            {
+                expect(m.val[i]).toBeCloseTo(rotated.val[i], 5);
+                expect(m.val[i]).toBeCloseTo(fromQuat.val[i], 5);
+            }
         });
     });
 
