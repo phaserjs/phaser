@@ -39,14 +39,17 @@ var GetCentroid = function (points, out)
     }
     else
     {
+        var sumX = 0;
+        var sumY = 0;
+
         for (var i = 0; i < len; i++)
         {
-            out.x += points[i].x;
-            out.y += points[i].y;
+            sumX += points[i].x;
+            sumY += points[i].y;
         }
 
-        out.x /= len;
-        out.y /= len;
+        out.x = sumX / len;
+        out.y = sumY / len;
     }
 
     return out;

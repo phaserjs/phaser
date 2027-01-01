@@ -72,10 +72,21 @@ describe('Phaser.Math.GetCentroid', function ()
         expect(result.y).toBe(0);
     });
 
-    it('should accumulate into the out object x and y', function ()
+    it('should return the same centroid when reusing the output vector', function ()
     {
-        var out = new Vector2(0, 0);
-        GetCentroid([{ x: 2, y: 4 }, { x: 8, y: 10 }], out);
+        var points = [{ x: 2, y: 4 }, { x: 8, y: 10 }];
+        var out = GetCentroid(points);
+
+        expect(GetCentroid(points, out)).toBe(out);
+        expect(out.x).toBe(5);
+        expect(out.y).toBe(7);
+    });
+
+    it('should allow an input point to be used as the output vector', function ()
+    {
+        var out = new Vector2(8, 10);
+        GetCentroid([{ x: 2, y: 4 }, out], out);
+
         expect(out.x).toBe(5);
         expect(out.y).toBe(7);
     });
