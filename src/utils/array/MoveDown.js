@@ -25,7 +25,7 @@ var MoveDown = function (array, item)
     {
         var item2 = array[currentIndex - 1];
 
-        var index2 = array.indexOf(item2);
+        var index2 = currentIndex - 1;
 
         array[currentIndex] = item2;
         array[index2] = item;

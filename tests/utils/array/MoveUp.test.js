@@ -86,4 +86,15 @@ describe('Phaser.Utils.Array.MoveUp', function ()
         var result = MoveUp(arr, 3);
         expect(result).toEqual([1, 2, 3]);
     });
+
+    it('should move an element exactly one place when its neighbor is duplicated', function ()
+    {
+        var arr = [ 'a', 'b', 'a' ];
+        expect(MoveUp(arr, 'b')).toBe(arr);
+        expect(arr).toEqual([ 'a', 'a', 'b' ]);
+
+        arr = [ 'a', 'z', 'b', 'a' ];
+        expect(MoveUp(arr, 'b')).toBe(arr);
+        expect(arr).toEqual([ 'a', 'z', 'a', 'b' ]);
+    });
 });
